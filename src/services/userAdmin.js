@@ -108,70 +108,79 @@ async function deliverTempPasswordEmail(req, user, tempPassword, sendEmail, orga
   };
 }
 
-/**
- * @returns {{ user, tempPassword, email: {requested, sent, bypassed, smtpConfigured, via, error}, loginUrl }}
- */
-async function createAccount(req, { organizationId, email, name, role, employeeId, assignments, sendEmail }) {
+async function createAccountInTransaction(req, { organizationId, email, name, role, employeeId, assignments, passwordHash }, transaction) {
   role = role || (assignments ? 'EMPLOYEE' : null);
   const cleanEmail = normEmail(email);
   if (!cleanEmail || typeof name !== 'string' || !name.trim() || name.trim().length > 255 || !role) throw new UserAdminError(400, 'Email, name and role are required.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new UserAdminError(400, 'That email address is not valid.');
-  if (await User.findOne({ where: { email: cleanEmail } })) {
-    throw new UserAdminError(409, 'A user with this email already exists.');
+  if (await User.findOne({ where: { email: cleanEmail }, transaction })) {
+    throw new UserAdminError(409, `A user with email ${cleanEmail} already exists.`);
   }
-  if (organizationId) await assertCanAddUser(organizationId);
-  const tempPassword = generateTempPassword();
   const values = {
     organizationId: organizationId || null,
     email: cleanEmail,
     name: String(name).trim(),
     role,
     employeeId: employeeId || null,
-    passwordHash: await hashPassword(tempPassword),
+    passwordHash,
     mustChangePassword: true,
     status: 'ACTIVE',
   };
-  const user = await sequelize.transaction(async transaction => {
-    const organization = organizationId && await Organization.findByPk(organizationId, { transaction, lock: transaction.LOCK.UPDATE });
-    if (Array.isArray(assignments)) {
-      const { areRolesMutuallyExclusive } = require('./permissionCatalog');
-      for (const data of assignments) await validateAssignment(data, { id: null, employeeId, role }, { organizationId, transaction });
-      for (let i = 0; i < assignments.length; i++) {
-        for (let j = i + 1; j < assignments.length; j++) {
-          const roleA = await tenantResource(OrganizationRole, assignments[i].roleId, organizationId, transaction);
-          const roleB = await tenantResource(OrganizationRole, assignments[j].roleId, organizationId, transaction);
-          if (areRolesMutuallyExclusive(roleA.templateCode, roleB.templateCode)) {
-            bad(`Separation of duties violation: Cannot assign both '${roleA.name}' and '${roleB.name}' to the same user`, 409);
-          }
+  const organization = organizationId && await Organization.findByPk(organizationId, { transaction, lock: transaction.LOCK.UPDATE });
+  if (Array.isArray(assignments)) {
+    const { areRolesMutuallyExclusive } = require('./permissionCatalog');
+    for (const data of assignments) await validateAssignment(data, { id: null, employeeId, role }, { organizationId, transaction });
+    for (let i = 0; i < assignments.length; i++) {
+      for (let j = i + 1; j < assignments.length; j++) {
+        const roleA = await tenantResource(OrganizationRole, assignments[i].roleId, organizationId, transaction);
+        const roleB = await tenantResource(OrganizationRole, assignments[j].roleId, organizationId, transaction);
+        if (areRolesMutuallyExclusive(roleA.templateCode, roleB.templateCode)) {
+          bad(`Separation of duties violation: Cannot assign both '${roleA.name}' and '${roleB.name}' to the same user`, 409);
         }
       }
     }
-    if (organization && req.user && req.user.role !== 'SUPER_ADMIN') {
-      await authorizeAccess({ organizationId, transaction, actor: req.user }, 'users.manage');
-      if (assignments !== undefined) await authorizeAccess({ organizationId, transaction, actor: req.user });
-    }
-    if (organization && req.user) {
-      if (!employeeId && role !== 'ORG_ADMIN') bad('An active employee link and initial role assignments are required');
-      const legacyOwnBaseline = organization.accessControlMode === 'LEGACY' && role === 'EMPLOYEE' && employeeId && assignments === undefined;
-      if (employeeId && !legacyOwnBaseline && (!Array.isArray(assignments) || !assignments.length)) bad('Initial role assignments are required');
-      if (!employeeId && (organization.accessControlMode !== 'LEGACY' || assignments?.length || await User.count({ where: { organizationId, role: 'ORG_ADMIN', employeeId: null, status: 'ACTIVE' }, transaction }))) bad('Only one protected bootstrap Organisation Admin is allowed');
-    }
-    if (organization?.maxUsers != null && await User.count({ where: { organizationId, status: 'ACTIVE' }, transaction }) >= organization.maxUsers) throw new UserAdminError(403, 'User limit reached', 'LICENSE_USER_LIMIT');
-    if (employeeId) await assertEmployeeLink(organizationId, employeeId, null, transaction);
-    const created = await User.create(values, { transaction });
-    if (organization?.accessControlMode === 'LEGACY') {
-      await require('./accessBootstrap').bootstrapOrganizationAccess({ organizationId, transaction });
-    }
-    if (assignments !== undefined) {
-      if (!Array.isArray(assignments) || !assignments.length) bad('Initial role assignments are required');
-      const o = { organizationId, transaction, actor: req.user };
-      await endUserAssignments(created, o);
-      for (const assignment of assignments) await saveAssignment(created, assignment, o);
-      await baseline(created, o); await synchronizeRole(created, o);
-    }
-    await AuditLog.create({ organizationId: created.organizationId, actorUserId: req.user?.id || null, action: 'user.create', targetType: 'user', targetId: String(created.id), details: { email: created.email, role: created.role, employeeId: created.employeeId } }, { transaction });
-    return created;
-  });
+  }
+  if (organization && req.user && req.user.role !== 'SUPER_ADMIN') {
+    await authorizeAccess({ organizationId, transaction, actor: req.user }, 'users.manage');
+    if (assignments !== undefined) await authorizeAccess({ organizationId, transaction, actor: req.user });
+  }
+  if (organization && req.user) {
+    if (!employeeId && role !== 'ORG_ADMIN') bad('An active employee link and initial role assignments are required');
+    const legacyOwnBaseline = organization.accessControlMode === 'LEGACY' && role === 'EMPLOYEE' && employeeId && assignments === undefined;
+    if (employeeId && !legacyOwnBaseline && (!Array.isArray(assignments) || !assignments.length)) bad('Initial role assignments are required');
+    if (!employeeId && (organization.accessControlMode !== 'LEGACY' || assignments?.length || await User.count({ where: { organizationId, role: 'ORG_ADMIN', employeeId: null, status: 'ACTIVE' }, transaction }))) bad('Only one protected bootstrap Organisation Admin is allowed');
+  }
+  if (organization?.maxUsers != null && await User.count({ where: { organizationId, status: 'ACTIVE' }, transaction }) >= organization.maxUsers) throw new UserAdminError(403, 'User limit reached', 'LICENSE_USER_LIMIT');
+  if (employeeId) await assertEmployeeLink(organizationId, employeeId, null, transaction);
+  const created = await User.create(values, { transaction });
+  if (organization?.accessControlMode === 'LEGACY') {
+    await require('./accessBootstrap').bootstrapOrganizationAccess({ organizationId, transaction });
+  }
+  if (assignments !== undefined) {
+    if (!Array.isArray(assignments) || !assignments.length) bad('Initial role assignments are required');
+    const o = { organizationId, transaction, actor: req.user };
+    await endUserAssignments(created, o);
+    for (const assignment of assignments) await saveAssignment(created, assignment, o);
+    await baseline(created, o); await synchronizeRole(created, o);
+  }
+  await AuditLog.create({ organizationId: created.organizationId, actorUserId: req.user?.id || null, action: 'user.create', targetType: 'user', targetId: String(created.id), details: { email: created.email, role: created.role, employeeId: created.employeeId } }, { transaction });
+  return created;
+}
+
+/**
+ * @returns {{ user, tempPassword, email: {requested, sent, bypassed, smtpConfigured, via, error}, loginUrl }}
+ */
+async function createAccount(req, { organizationId, email, name, role, employeeId, assignments, sendEmail }) {
+  const cleanEmail = normEmail(email);
+  if (!cleanEmail || typeof name !== 'string' || !name.trim() || name.trim().length > 255 || !(role || (assignments ? 'EMPLOYEE' : null))) {
+    throw new UserAdminError(400, 'Email, name and role are required.');
+  }
+  if (organizationId) await assertCanAddUser(organizationId);
+  const tempPassword = generateTempPassword();
+  const passwordHash = await hashPassword(tempPassword);
+  const user = await sequelize.transaction(transaction =>
+    createAccountInTransaction(req, { organizationId, email: cleanEmail, name, role, employeeId, assignments, passwordHash }, transaction)
+  );
 
   const { emailResult, loginUrl } = await deliverTempPasswordEmail(req, user, tempPassword, sendEmail, organizationId);
   return { user, tempPassword, email: emailResult, loginUrl };
@@ -699,5 +708,5 @@ async function updateOrganizationUser(req, user, data) {
 
 module.exports = {
   inputShape, tenantResource, listRoles, readRole, writeRole, previewRoleImpact, changeRoleAssignment, listRoleAssignments, previewUserAccess, previewAccessReadiness, activatePermissionMode, updateOrganizationUser,
-  publicUser, createAccount, assertEmployeeLink, withEmployeeLink, revokeEmployeeDevices, invalidateUserAccess, resetPassword, resetMfa, setStatus, hardDelete, sendError, loginUrlFor, smtpAvailability, UserAdminError,
+  publicUser, createAccount, createAccountInTransaction, deliverTempPasswordEmail, normEmail, assertEmployeeLink, withEmployeeLink, revokeEmployeeDevices, invalidateUserAccess, resetPassword, resetMfa, setStatus, hardDelete, sendError, loginUrlFor, smtpAvailability, UserAdminError,
 };

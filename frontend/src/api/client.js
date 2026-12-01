@@ -210,6 +210,7 @@ export const authApi = {
   verifyMfa: (challengeToken, code) =>
     api.post('/auth/mfa/verify-login', { mfaToken: challengeToken, code }),
   me: () => api.get('/auth/me'),
+  updateThemePreference: (preference) => api.put('/auth/me/theme', { preference }),
   changePassword: (currentPassword, newPassword) =>
     api.post('/auth/change-password', { currentPassword, newPassword }),
   forgotPassword: (email, orgCode) =>
@@ -278,6 +279,7 @@ export const orgApi = {
     return api.get(`/org/dashboard-analytics/branches/${encodeURIComponent(branchId)}${query.size ? `?${query}` : ''}`);
   },
   updateSettings: (data) => api.put('/org/settings', data),
+  updateBrandPalette: (palette) => api.put('/org/settings/brand-palette', { palette }),
   smtp: () => api.get('/org/settings/smtp'),
   updateSmtp: (data) => api.put('/org/settings/smtp', data),
   payrollSettings: () => api.get('/org/settings/payroll'),
@@ -310,6 +312,26 @@ export const usersApi = {
   remove: (orgId, id) => api.delete(`/organizations/${orgId}/users/${id}`),
   resetPassword: (orgId, id, data) => api.postRaw(`/organizations/${orgId}/users/${id}/reset-password`, data),
   resetMfa: (orgId, id) => api.post(`/organizations/${orgId}/users/${id}/reset-mfa`),
+  downloadBulkTemplate: (orgId) => downloadFile(`/organizations/${orgId}/users/bulk-template.xlsx`, 'users-bulk-upload.xlsx'),
+  previewBulkImport: async (orgId, file) => {
+    if (!file || !/\.xlsx$/i.test(file.name || '') || file.size > 2 * 1024 * 1024) {
+      throw new ApiError('Choose an .xlsx workbook of at most 2 MiB.', 400, null);
+    }
+    const res = await fetch(`${BASE}/organizations/${orgId}/users/bulk-import/preview`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${sessionStorage.getItem('token')}`,
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'X-Import-Filename': file.name || 'users-bulk-upload.xlsx',
+      },
+      credentials: 'same-origin',
+      body: file,
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(payload?.message || `Request failed (${res.status})`, res.status, payload);
+    return payload?.data ?? payload;
+  },
+  applyBulkImport: (orgId, body) => api.post(`/organizations/${orgId}/users/bulk-import/apply`, body),
 };
 
 /* Master data API */

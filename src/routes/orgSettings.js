@@ -133,6 +133,7 @@ router.get('/settings', requireFeaturePermission('settings.view', ['ORG_ADMIN'])
         usage,
         logo,
         favicon,
+        brandPalette: org.brandPalette || null,
         logoLimitBytes: brand.LIMITS.LOGO,
         faviconLimitBytes: brand.LIMITS.FAVICON,
         smtp: mailer.publicView(smtpRow),
@@ -149,6 +150,26 @@ router.put('/settings', requireFeaturePermission('settings.configure', ['ORG_ADM
     await org.save();
     await audit(req, 'org.profile.update', { targetType: 'organization', targetId: org.id });
     res.json({ status: 'ok' });
+  } catch (err) { sendError(res, err); }
+});
+
+router.put('/settings/brand-palette', requireFeaturePermission('settings.configure', ['ORG_ADMIN']), async (req, res) => {
+  try {
+    const palette = req.body?.palette;
+    const luminance = (hex) => {
+      const channels = hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+    };
+    if (palette !== null && (!palette || typeof palette !== 'object' || Array.isArray(palette) || !['primary', 'accent'].every(k => /^#[0-9a-fA-F]{6}$/.test(palette[k] || '')))) {
+      return res.status(400).json({ status: 'error', message: 'Palette requires valid six-digit primary and accent hex colours.' });
+    }
+    if (palette && (1.05 / (luminance(palette.primary) + 0.05)) < 4.5) return res.status(400).json({ status: 'error', message: 'Primary colour is too light for readable button text. Choose a darker colour.' });
+    const org = await ownOrg(req);
+    const previous = org.brandPalette || null;
+    org.brandPalette = palette ? { primary: palette.primary.toLowerCase(), accent: palette.accent.toLowerCase() } : null;
+    await org.save();
+    await audit(req, 'org.brand_palette.update', { targetType: 'organization', targetId: org.id, details: { previous, palette: org.brandPalette } });
+    res.json({ data: { brandPalette: org.brandPalette } });
   } catch (err) { sendError(res, err); }
 });
 

@@ -11,7 +11,7 @@ import { CommandPalette } from './CommandPalette';
 export function AppShell() {
   const { canPermission, isSuperAdmin, isFeatureEnabled } = useAuth();
   const location = useLocation();
-  const { theme, toggle } = useTheme();
+  const { theme, preference, toggle, setPreference } = useTheme();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const authorized = canVisitRoute(location.pathname, canPermission, isSuperAdmin, isFeatureEnabled);
@@ -20,6 +20,8 @@ export function AppShell() {
     <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <TopBar
         theme={theme}
+        preference={preference}
+        onPreferenceChange={setPreference}
         onToggleTheme={toggle}
         onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
       />

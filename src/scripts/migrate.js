@@ -159,6 +159,8 @@ const COLUMN_STEPS = [
   ['leave_application', 'selected_approver_user_id', LeaveApplication.rawAttributes.selectedApproverUserId],
   // Organisation access is opt-in; identifiers remain unmapped until explicitly resolved.
   ['organization', 'access_control_mode', Organization.rawAttributes.accessControlMode],
+  ['organization', 'brand_palette', Organization.rawAttributes.brandPalette],
+  ['users', 'theme_preference', User.rawAttributes.themePreference],
   ['users', 'access_version', User.rawAttributes.accessVersion],
   ['employee', 'branch_id', Employee.rawAttributes.branchId],
   ['employee', 'department_id', Employee.rawAttributes.departmentId],

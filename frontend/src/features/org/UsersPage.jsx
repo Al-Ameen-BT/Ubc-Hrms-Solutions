@@ -13,6 +13,7 @@ import { Modal } from '../../components/ui/Modal';
 import { ConfirmationModal } from '../../components/ui/ConfirmationModal';
 import { organizationAccessApi } from '../../api/organizationAccess';
 import { TempPasswordModal } from '../../components/TempPasswordModal';
+import { UserBulkImportModal } from './UserBulkImportModal';
 
 
 export function UsersPage({ embedded = false }) {
@@ -23,6 +24,7 @@ export function UsersPage({ embedded = false }) {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', role: 'EMPLOYEE', employeeId: '', sendEmail: true });
   const [editTarget, setEditTarget] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', role: 'EMPLOYEE', employeeId: '' });
@@ -319,7 +321,10 @@ export function UsersPage({ embedded = false }) {
       <Card noPadding>
         <div className="table-toolbar">
           <input type="search" placeholder="Search users…" value={search} onChange={(e) => setSearch(e.target.value)} className="input table-search" />
-          <Button disabled={!baselineRole} onClick={() => { setError(''); setForm({ name: '', email: '', role: 'EMPLOYEE', employeeId: '', sendEmail: smtpConfigured }); setModalOpen(true); }}>Add User</Button>
+          <div className="row-actions">
+            <Button variant="secondary" disabled={!baselineRole} onClick={() => setBulkOpen(true)}>Bulk Upload Users</Button>
+            <Button disabled={!baselineRole} onClick={() => { setError(''); setForm({ name: '', email: '', role: 'EMPLOYEE', employeeId: '', sendEmail: smtpConfigured }); setModalOpen(true); }}>Add User</Button>
+          </div>
         </div>
         <Table columns={columns} data={rows} keyField="id" loading={isLoading} emptyMessage="No users found." />
       </Card>
@@ -528,6 +533,14 @@ export function UsersPage({ embedded = false }) {
         requireVerification={false}
         loading={removeMutation.isPending}
         error={actionError}
+      />
+
+      <UserBulkImportModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        orgId={orgId}
+        smtpConfigured={smtpConfigured}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ['users', orgId] })}
       />
     </div>
   );

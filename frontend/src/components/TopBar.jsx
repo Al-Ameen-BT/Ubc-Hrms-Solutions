@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../api/client';
 
-export function TopBar({ theme, onToggleTheme, onToggleSidebar }) {
+export function TopBar({ theme, preference, onPreferenceChange, onToggleTheme, onToggleSidebar }) {
   const { user, branding, logout } = useAuth();
 
   const platformName = branding?.platformName || 'UCB HRMS & Payroll';
@@ -58,6 +58,14 @@ export function TopBar({ theme, onToggleTheme, onToggleSidebar }) {
           <span className="topbar-search-text">Search</span>
           <kbd className="topbar-search-kbd">Ctrl K</kbd>
         </button>
+        <label className="theme-preference-label">
+          <span className="sr-only">Colour theme preference</span>
+          <select className="theme-preference-select" value={preference} onChange={(event) => onPreferenceChange(event.target.value)} aria-label="Colour theme preference">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">Device</option>
+          </select>
+        </label>
         {!isPlatform && <Link to="/notifications" className="topbar-notification-btn" aria-label={unread ? `${unread} unread notifications` : 'Notifications'} title="Notifications">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {unread > 0 && <span>{unread > 99 ? '99+' : unread}</span>}

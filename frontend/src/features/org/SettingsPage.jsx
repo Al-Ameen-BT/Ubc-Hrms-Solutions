@@ -13,6 +13,7 @@ import { Table } from '../../components/ui/Table';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmationModal } from '../../components/ui/ConfirmationModal';
 import { BrandAssetUpload } from '../../components/BrandAssetUpload';
+import { extractBrandPalette } from '../../lib/brandPalette';
 
 const BOARD_ROLES = ['CHAIRMAN', 'VICE_CHAIRMAN', 'MEMBER', 'MANAGING_DIRECTOR', 'GENERAL_MANAGER', 'ASSISTANT_GENERAL_MANAGER', 'OTHER'];
 const DOC_TYPES = ['RBI_LICENSE', 'INCORPORATION_CERTIFICATE', 'PAN', 'GSTN', 'TAN', 'OTHER'];
@@ -61,6 +62,9 @@ export function SettingsPage() {
   const [deleteBoardTarget, setDeleteBoardTarget] = useState(null);
   const [deleteDocTarget, setDeleteDocTarget] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [paletteDraft, setPaletteDraft] = useState({ primary: '#315d9b', accent: '#b47728' });
+  const [paletteError, setPaletteError] = useState('');
+  const [paletteBusy, setPaletteBusy] = useState(false);
 
   const [boardOpen, setBoardOpen] = useState(false);
   const [boardEditing, setBoardEditing] = useState(null);
@@ -78,6 +82,10 @@ export function SettingsPage() {
     queryKey: ['org-profile'],
     queryFn: profileApi.get,
   });
+
+  useEffect(() => {
+    if (settingsData) setPaletteDraft(settingsData.brandPalette || { primary: '#315d9b', accent: '#b47728' });
+  }, [settingsData?.brandPalette]);
 
   useEffect(() => {
     if (settingsData?.organization) {
@@ -144,6 +152,27 @@ export function SettingsPage() {
     },
     onError: (err) => toast.add(err.message || 'Save failed.', 'error'),
   });
+
+  const saveBrandPalette = useMutation({
+    mutationFn: (palette) => orgApi.updateBrandPalette(palette),
+    onSuccess: () => {
+      invalidate();
+      window.dispatchEvent(new Event('ucb:branding-changed'));
+      toast.add('Organisation theme colours saved.', 'success');
+    },
+    onError: (err) => toast.add(err.message || 'Could not save theme colours.', 'error'),
+  });
+
+  const extractLogoColours = async () => {
+    if (!org?.code || !settingsData?.logo) return;
+    setPaletteBusy(true);
+    setPaletteError('');
+    try {
+      const next = await extractBrandPalette(`/assets/org/${encodeURIComponent(org.code)}/logo?v=${settingsData.logo.version}`);
+      setPaletteDraft(next);
+    } catch (err) { setPaletteError(err.message); }
+    finally { setPaletteBusy(false); }
+  };
 
   const saveSmtp = useMutation({
     mutationFn: (payload) => orgApi.updateSmtp(payload),
@@ -435,6 +464,23 @@ export function SettingsPage() {
                 onDelete={orgApi.deleteFavicon}
                 onChanged={refreshBranding}
               />
+            </div>
+            <div className="brand-palette-panel">
+              <h3>Organisation theme colours</h3>
+              <p className="form-note">Extract common colours from your uploaded logo, review them, then save to apply them across this organisation’s workspace.</p>
+              <div className="brand-palette-preview" aria-live="polite">
+                <span className="brand-palette-swatch" style={{ backgroundColor: paletteDraft.primary }} title={`Primary ${paletteDraft.primary}`} />
+                <span className="brand-palette-swatch" style={{ backgroundColor: paletteDraft.accent }} title={`Accent ${paletteDraft.accent}`} />
+                <span>{paletteDraft.primary} · {paletteDraft.accent}</span>
+              </div>
+              <div className="brand-palette-controls">
+                <label>Primary colour<input type="color" value={paletteDraft.primary} onChange={(e) => setPaletteDraft(p => ({ ...p, primary: e.target.value }))} /></label>
+                <label>Accent colour<input type="color" value={paletteDraft.accent} onChange={(e) => setPaletteDraft(p => ({ ...p, accent: e.target.value }))} /></label>
+                <Button variant="secondary" loading={paletteBusy} disabled={!settingsData?.logo} onClick={extractLogoColours}>Extract from logo</Button>
+                <Button loading={saveBrandPalette.isPending} onClick={() => saveBrandPalette.mutate(paletteDraft)}>Save theme colours</Button>
+                {settingsData?.brandPalette && <Button variant="secondary" onClick={() => saveBrandPalette.mutate(null)}>Reset to platform colours</Button>}
+              </div>
+              {paletteError && <p className="form-error" role="alert">{paletteError}</p>}
             </div>
           </Card>
 

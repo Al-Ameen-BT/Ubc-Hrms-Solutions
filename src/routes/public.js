@@ -53,6 +53,7 @@ async function orgBranding(org) {
     code: org.code,
     name: org.name,
     shortName: org.shortName,
+    brandPalette: org.brandPalette || null,
     logoUrl,
     faviconUrl,
     platform: await platformBranding(),

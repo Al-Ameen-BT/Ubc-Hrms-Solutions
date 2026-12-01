@@ -37,7 +37,7 @@ router.use((req, res, next) => {
 });
 
 router.use('/:userId', async (req, res, next) => {
-  if (req.params.userId === 'smtp-status') return next();
+  if (['smtp-status', 'bulk-template.xlsx', 'bulk-import'].includes(req.params.userId)) return next();
   try { req.targetUser = await users.tenantResource(User, req.params.userId, req.params.orgId); next(); } catch (error) { sendError(res, error); }
 });
 router.use(async (req, res, next) => {
@@ -87,6 +87,54 @@ router.get('/smtp-status', async (req, res) => {
       users.loginUrlFor(req, org.id),
     ]);
     res.json({ data: { ...smtp, loginUrl } });
+  } catch (err) { sendError(res, err); }
+});
+
+router.get('/bulk-template.xlsx', async (req, res) => {
+  try {
+    const org = await loadOrgOr404(req, res);
+    if (!org) return;
+    const buffer = await require('../services/userBulkImport').writeUsersTemplate(org.id);
+    res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .attachment(`users-bulk-upload-${org.code || org.id}.xlsx`)
+      .send(buffer);
+  } catch (err) { sendError(res, err); }
+});
+
+router.post(
+  '/bulk-import/preview',
+  (req, res, next) => {
+    if (!req.is('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) {
+      return res.status(415).json({ status: 'error', message: 'Upload an .xlsx workbook.' });
+    }
+    express.raw({ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', limit: '2mb' })(req, res, err => (err ? sendError(res, err) : next()));
+  },
+  async (req, res) => {
+    try {
+      const org = await loadOrgOr404(req, res);
+      if (!org) return;
+      const preview = await require('../services/userBulkImport').previewUsersWorkbook(
+        req.body,
+        org.id,
+        req.user,
+        req.get('X-Import-Filename')
+      );
+      res.json({ data: preview });
+    } catch (err) { sendError(res, err); }
+  }
+);
+
+router.post('/bulk-import/apply', express.json({ limit: '3mb' }), async (req, res) => {
+  try {
+    const org = await loadOrgOr404(req, res);
+    if (!org) return;
+    const result = await require('../services/userBulkImport').applyUsersWorkbook(
+      req,
+      org.id,
+      req.body?.preview,
+      { sendEmail: Boolean(req.body?.sendEmail) }
+    );
+    res.status(201).json({ data: result });
   } catch (err) { sendError(res, err); }
 });
 

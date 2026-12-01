@@ -264,4 +264,4 @@ async function parseEmployeeFinancialWorkbook(buffer, { filename } = {}) {
     summary: { total: rows.length, valid: rows.filter(item => !item.errors.length).length, invalid: rows.filter(item => item.errors.length).length } };
 }
 
-module.exports = { ImportWorkbookError, parseRuleWorkbook, parseEmployeeFinancialWorkbook };
+module.exports = { ImportWorkbookError, loadWorkbook, parseRuleWorkbook, parseEmployeeFinancialWorkbook };

@@ -186,12 +186,12 @@ const router = createHashRouter([{ path: '*', element: <AppRoutes /> }]);
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
+    <AuthProvider>
+      <ThemeProvider>
         <ToastProvider>
           <RouterProvider router={router} />
         </ToastProvider>
-      </AuthProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </AuthProvider>
   );
 }

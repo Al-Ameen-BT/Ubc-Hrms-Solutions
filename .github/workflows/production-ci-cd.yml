@@ -2,11 +2,11 @@ name: Production CI/CD Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, maintenance/production-1.x, maintenance/production-2.x, uat ]
     tags:
       - 'v*.*.*'
   pull_request:
-    branches: [ main ]
+    branches: [ main, maintenance/production-1.x, maintenance/production-2.x, uat ]
   workflow_dispatch:
     inputs:
       target_env:
@@ -136,7 +136,6 @@ jobs:
     steps:
       - name: Deploy via SSH to UAT Server
         uses: appleboy/ssh-action@v1.0.3
-        if: env.UAT_SSH_HOST != ''
         env:
           UAT_SSH_HOST: ${{ secrets.UAT_SSH_HOST }}
           UAT_SSH_USER: ${{ secrets.UAT_SSH_USER }}
@@ -147,15 +146,35 @@ jobs:
           key: ${{ secrets.UAT_SSH_KEY }}
           script: |
             set -e
-            echo "==> Deploying latest main to UAT environment..."
+            echo "==> Deploying validated commit ${{ github.sha }} to UAT environment..."
             cd ~/Desktop/BT-Projects/Ubc-Hrms-Solutions || cd ~/ucb-hrms-solutions || cd ~
-            git pull origin main
+            git fetch origin "${{ github.ref_name }}"
+            git checkout --detach "${{ github.sha }}"
             ./deploy.sh --stage 4
             ./deploy.sh --stage 5
             echo "==> Verifying UAT endpoints..."
             curl -k -f https://localhost:8443/healthz
             curl -k -f https://localhost:8443/ready
-            echo "==> UAT Deployment successful."
+            echo "==> UAT deployment and health checks passed."
+
+  # The UAT branch is the acceptance lane. Deployment runs only after CI succeeds.
+  uat-acceptance:
+    name: UAT Acceptance Validation
+    needs: container-build
+    if: (github.ref == 'refs/heads/uat' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && github.event.inputs.target_env == 'uat')
+    runs-on: ubuntu-latest
+    environment: uat
+    steps:
+      - name: Require configured UAT endpoint
+        env:
+          UAT_BASE_URL: ${{ secrets.UAT_BASE_URL }}
+        run: test -n "$UAT_BASE_URL"
+      - name: Check UAT health and readiness
+        env:
+          UAT_BASE_URL: ${{ secrets.UAT_BASE_URL }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 "$UAT_BASE_URL/healthz"
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 "$UAT_BASE_URL/ready"
 
   # =========================================================================
   # 5. Continuous Deployment: Production Environment (Manual Gate / Tag)

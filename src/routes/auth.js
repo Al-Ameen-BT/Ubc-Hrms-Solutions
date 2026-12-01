@@ -69,6 +69,7 @@ async function publicUser(user) {
     mfaEnabled: user.mfaEnabled,
     mfaEnrolledAt: user.mfaEnrolledAt,
     status: user.status,
+    themePreference: user.themePreference || 'light',
     lastLoginAt: user.lastLoginAt,
   };
 }
@@ -213,6 +214,20 @@ router.get('/me', markDpdpPendingAllowed, authenticate, async (req, res) => {
       enabledFeatures,
     },
   });
+});
+
+router.put('/me/theme', authenticate, async (req, res) => {
+  try {
+    const preference = req.body?.preference;
+    if (!['light', 'dark', 'system'].includes(preference)) {
+      return res.status(400).json({ status: 'error', message: 'Theme preference must be light, dark, or system.' });
+    }
+    await User.update({ themePreference: preference }, { where: { id: req.user.id } });
+    await audit(req, 'user.theme.update', { targetType: 'user', targetId: req.user.id, details: { preference } });
+    return res.json({ data: { preference } });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
 });
 
 router.post('/change-password', markDpdpPendingAllowed, authenticate, async (req, res) => {

@@ -43,6 +43,7 @@ const Organization = sequelize.define('Organization', {
   contactEmail: { type: DataTypes.STRING(255), allowNull: true, field: 'contact_email' },
   contactPhone: { type: DataTypes.STRING(64), allowNull: true, field: 'contact_phone' },
   website: { type: DataTypes.STRING(255), allowNull: true },
+  brandPalette: { type: DataTypes.JSON, allowNull: true, field: 'brand_palette' },
   // Which optional Employee fields this organisation requires at create/
   // update time — { fieldKey: true|false }. Missing keys default to
   // required (see services/orgFields.js MANDATORY_FIELD_KEYS for the full
