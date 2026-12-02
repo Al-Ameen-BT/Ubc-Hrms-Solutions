@@ -90,6 +90,7 @@ export const organizationAccessApi = {
   deactivatePosition: id => api.delete(`${structurePath}/positions/${id}`),
   organizationAssignments: () => api.get(`${structurePath}/assignments`),
   assignEmployee: body => api.post(`${structurePath}/assignments`, body),
+  updateEmployeeAssignment: (id, body) => api.put(`${structurePath}/assignments/${id}`, body),
   responsibilities: () => api.get(`${structurePath}/responsibilities`),
   assignResponsibility: body => api.post(`${structurePath}/responsibilities`, body),
   chart: (at, filters = {}) => {
@@ -144,7 +145,7 @@ const ROUTES = {
   branches: [['hr.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],
   'organisation-explorer': [['chart.view'], []],
   'organisation-structure': [['structure.view', 'structure.manage', 'branches.view', 'branches.manage', 'departments.view', 'departments.manage', 'positions.view', 'positions.manage', 'assignments.view', 'assignments.manage', 'transfers.view', 'transfers.manage', 'chart.view'], []],
-  payroll: [['payroll.view', 'payments.view'], PAYROLL_READERS], posts: [['compensation.view'], STAFF],
+  payroll: [['payroll.view', 'payments.view'], PAYROLL_READERS], posts: [['structure.view', 'positions.view', 'hr.view', 'compensation.view'], STAFF],
   'pay-scales': [['compensation.view'], STAFF], 'pay-revisions': [['compensation.view'], STAFF],
   leave: [['leave.view'], PAYROLL_READERS], allowances: [['compensation.view'], PAYROLL_READERS],
   deductions: [['compensation.view', 'payroll.view'], PAYROLL_READERS],

@@ -238,6 +238,51 @@ async function createOrganizationAssignment(o) {
 async function assignEmployeeOrganization(options) {
   return mutate(options, 'assignments.manage', createOrganizationAssignment);
 }
+function dayBefore(dateStr) {
+  const dt = new Date(`${dateStr}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() - 1);
+  return dt.toISOString().slice(0, 10);
+}
+async function updateEmployeeAssignment(options) {
+  return mutate(options, 'assignments.manage', async o => {
+    const existing = await row(Assignment, o.id, o.organizationId, o.transaction, true);
+    const data = o.data || {};
+    const effectiveFrom = date(data.effectiveFrom || todayIST());
+    const effectiveTo = data.effectiveTo ? date(data.effectiveTo) : null;
+    if (effectiveTo && effectiveTo < effectiveFrom) fail('Effective end date cannot precede start date');
+    const { branch, department, position } = await validateOwnership(
+      { branchId: data.branchId ?? existing.branchId, departmentId: data.departmentId !== undefined ? data.departmentId : existing.departmentId, positionId: data.positionId !== undefined ? data.positionId : existing.positionId },
+      o
+    );
+    const range = { effectiveFrom, effectiveTo };
+    if (effectiveFrom <= existing.effectiveFrom) {
+      const others = await Assignment.findAll({ where: { organizationId: o.organizationId, employeeId: existing.employeeId, status: 'ACTIVE' }, transaction: o.transaction, lock: o.transaction.LOCK.UPDATE });
+      if (others.some(a => String(a.id) !== String(existing.id) && overlaps(a, range))) fail('Employee primary assignment dates must not overlap');
+      if (position) {
+        const occupants = await Assignment.findAll({ where: { organizationId: o.organizationId, positionId: position.id, status: 'ACTIVE' }, transaction: o.transaction, lock: o.transaction.LOCK.UPDATE });
+        checkCapacity([...occupants.filter(a => String(a.id) !== String(existing.id) && overlaps(a, range)), range], position.capacity);
+      }
+      const before = existing.toJSON();
+      await existing.update({ branchId: branch.id, departmentId: department?.id || null, positionId: position?.id || null, effectiveFrom, effectiveTo }, { transaction: o.transaction });
+      await audit(o, 'org.assignment.update', existing, before);
+      return existing;
+    }
+    const priorEnd = dayBefore(effectiveFrom);
+    if (existing.effectiveTo && existing.effectiveTo < effectiveFrom) fail('Assignment has already ended before the new effective date');
+    const others = await Assignment.findAll({ where: { organizationId: o.organizationId, employeeId: existing.employeeId, status: 'ACTIVE' }, transaction: o.transaction, lock: o.transaction.LOCK.UPDATE });
+    if (others.some(a => String(a.id) !== String(existing.id) && overlaps(a, range))) fail('Employee primary assignment dates must not overlap');
+    if (position) {
+      const occupants = await Assignment.findAll({ where: { organizationId: o.organizationId, positionId: position.id, status: 'ACTIVE' }, transaction: o.transaction, lock: o.transaction.LOCK.UPDATE });
+      checkCapacity([...occupants.filter(a => String(a.id) !== String(existing.id) && overlaps(a, range)), range], position.capacity);
+    }
+    const before = existing.toJSON();
+    await existing.update({ effectiveTo: priorEnd }, { transaction: o.transaction });
+    await audit(o, 'org.assignment.update', existing, before);
+    const created = await Assignment.create({ organizationId: o.organizationId, employeeId: existing.employeeId, branchId: branch.id, departmentId: department?.id || null, positionId: position?.id || null, effectiveFrom, effectiveTo, assignedBy: o.actor.id }, { transaction: o.transaction });
+    await audit(o, 'org.assignment.create', created);
+    return created;
+  });
+}
 // This API creates the employee itself; people.create cannot attach assignments to existing employees.
 async function onboardEmployee(options) {
   return mutate(options, 'people.create', async o => {
@@ -394,5 +439,5 @@ async function reconcileEffectiveAssignments(options) {
 module.exports = {
   configureHeadOffice, createBranch, updateBranch, deactivateBranch,
   createDepartment, updateDepartment, deactivateDepartment, createPosition, updatePosition, deactivatePosition,
-  onboardEmployee, branchOptions, onboardingPositionOptions, assignEmployeeOrganization, assignResponsibility, currentResponsibility, reconcileEffectiveAssignments,
+  onboardEmployee, branchOptions, onboardingPositionOptions, assignEmployeeOrganization, updateEmployeeAssignment, assignResponsibility, currentResponsibility, reconcileEffectiveAssignments,
 };

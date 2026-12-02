@@ -64,6 +64,12 @@ export function EmployeeDetailPage() {
     queryFn: () => usersApi.list(orgId),
     enabled: isOrgAdmin,
   });
+  const linkedOrgUser = (orgUsers?.rows || []).find((u) => String(u.employeeId) === String(id) && u.status === 'ACTIVE') || null;
+  const userRoleAssignmentsQuery = useQuery({
+    queryKey: ['user-role-assignments', linkedOrgUser?.id],
+    queryFn: () => organizationAccessApi.assignments(linkedOrgUser.id),
+    enabled: Boolean(linkedOrgUser?.id) && canPermission('roles.manage', ['ORG_ADMIN']),
+  });
   const { data: smtpStatus } = useQuery({
     queryKey: ['users-smtp-status', orgId],
     queryFn: () => usersApi.smtpStatus(orgId),
@@ -90,16 +96,35 @@ export function EmployeeDetailPage() {
 
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [salaryModalOpen, setSalaryModalOpen] = useState(false);
+  const [scaleModalOpen, setScaleModalOpen] = useState(false);
+  const [positionModalOpen, setPositionModalOpen] = useState(false);
   const [salaryForm, setSalaryForm] = useState({ amount: '', reason: '', effectiveDate: '' });
-  const [payForm, setPayForm] = useState({ hraType: 'PERCENT', fixedHraAmount: '', riskAllowance: '', otherAllowance: '' });
+  const [scaleForm, setScaleForm] = useState({ currentPayScaleId: '', currentStageId: '' });
+  const [positionForm, setPositionForm] = useState({ branchId: '', departmentId: '', positionId: '', effectiveFrom: '' });
+  const [payForm, setPayForm] = useState({
+    hraType: 'PERCENT', fixedHraAmount: '', riskAllowance: '', otherAllowance: '',
+    daType: 'PERCENT', fixedDaAmount: '', vpfPercent: '',
+    welfareFundOptIn: false, welfareFundAmount: '', gsliOptIn: false, gsliAmount: '',
+    taxRegime: 'NEW', ptAmount: '', taxOtherDeductions: '',
+  });
   const [payApproval, setPayApproval] = useState({ effectiveDate: '', reason: '' });
 
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileForm, setProfileForm] = useState({
+    name: '',
+    officeEmail: '',
+    personalEmail: '',
+    employmentType: 'REGULAR',
     designation: '',
     department: '',
     branchName: '',
     branchCode: '',
+  });
+
+  const payScalesQuery = useQuery({
+    queryKey: ['pay-scales-lite'],
+    queryFn: () => masterDataApi.payScales(),
+    enabled: canPermission('compensation.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER']),
   });
 
   const updateProfile = useMutation({
@@ -112,15 +137,37 @@ export function EmployeeDetailPage() {
     onError: (err) => setError(err.message || 'Could not update details.'),
   });
 
+  const updatePosition = useMutation({
+    mutationFn: ({ assignmentId, payload }) => organizationAccessApi.updateEmployeeAssignment(assignmentId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['employee-structure-assignment', id] });
+      queryClient.invalidateQueries({ queryKey: ['service-book', id] });
+      toast.add('Employee position updated.', 'success');
+      setPositionModalOpen(false);
+    },
+    onError: (err) => setError(err.message || 'Could not update employee position.'),
+  });
+
+  const updatePayScale = useMutation({
+    mutationFn: (payload) => masterDataApi.updateEmployee(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['service-book', id] });
+      queryClient.invalidateQueries({ queryKey: ['emp-payslip', id] });
+      toast.add('Pay scale and stage updated.', 'success');
+      setScaleModalOpen(false);
+    },
+    onError: (err) => setError(err.message || 'Could not update pay scale.'),
+  });
+
   const updatePay = useMutation({
     mutationFn: (payload) => approvalMode ? compensationApi.proposeFinancialChange({ targetType: 'EMPLOYEE', targetId: Number(id), patch: payload, ...payApproval }) : masterDataApi.updateEmployee(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['service-book', id] });
       queryClient.invalidateQueries({ queryKey: ['emp-payslip', id] });
-      toast.add(approvalMode ? 'Allowances sent for approval.' : 'Allowances updated.', 'success');
+      toast.add(approvalMode ? 'Salary & allowance changes sent for approval.' : 'Salary & allowance options updated.', 'success');
       setPayModalOpen(false);
     },
-    onError: (err) => setError(err.message || 'Could not update allowances.'),
+    onError: (err) => setError(err.message || 'Could not update salary options.'),
   });
 
   const updateSalary = useMutation({
@@ -225,12 +272,36 @@ export function EmployeeDetailPage() {
   const openProfileModal = () => {
     setError('');
     setProfileForm({
+      name: employee.name || '',
+      officeEmail: employee.officeEmail || '',
+      personalEmail: employee.personalEmail || '',
+      employmentType: employee.employmentType || 'REGULAR',
       designation: employee.designation || '',
       department: employee.department || '',
       branchName: employee.branchName || '',
       branchCode: employee.branchCode || '',
     });
     setProfileModalOpen(true);
+  };
+
+  const openPositionModal = () => {
+    setError('');
+    setPositionForm({
+      branchId: currentStructure?.branchId ? String(currentStructure.branchId) : '',
+      departmentId: currentStructure?.departmentId ? String(currentStructure.departmentId) : '',
+      positionId: currentStructure?.positionId ? String(currentStructure.positionId) : '',
+      effectiveFrom: structureToday,
+    });
+    setPositionModalOpen(true);
+  };
+
+  const openScaleModal = () => {
+    setError('');
+    setScaleForm({
+      currentPayScaleId: employee.currentPayScaleId ? String(employee.currentPayScaleId) : '',
+      currentStageId: employee.currentStageId ? String(employee.currentStageId) : '',
+    });
+    setScaleModalOpen(true);
   };
 
   const openPayModal = () => {
@@ -240,6 +311,16 @@ export function EmployeeDetailPage() {
       fixedHraAmount: employee.fixedHraAmount ?? '',
       riskAllowance: employee.riskAllowance ?? '',
       otherAllowance: employee.otherAllowance ?? '',
+      daType: employee.daType || 'PERCENT',
+      fixedDaAmount: employee.fixedDaAmount ?? '',
+      vpfPercent: employee.vpfPercent ?? '',
+      welfareFundOptIn: Boolean(employee.welfareFundOptIn),
+      welfareFundAmount: employee.welfareFundAmount ?? '',
+      gsliOptIn: Boolean(employee.gsliOptIn),
+      gsliAmount: employee.gsliAmount ?? '',
+      taxRegime: employee.taxRegime || 'NEW',
+      ptAmount: employee.ptAmount ?? '',
+      taxOtherDeductions: employee.taxOtherDeductions ?? '',
     });
     setPayModalOpen(true);
   };
@@ -302,7 +383,7 @@ export function EmployeeDetailPage() {
             </div>
           </div>
           <div className="employee-profile-actions">
-            {!permissionMode && canPermission('people.edit', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button variant="secondary" onClick={openProfileModal}>Edit Details</Button>}
+            {canPermission('people.edit', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button variant="secondary" onClick={openProfileModal}>Edit Details</Button>}
             {isOrgAdmin && (
               <Button variant="secondary" onClick={openPortalModal}>
                 {linkedAccount ? 'Reset Portal Password' : 'Grant Portal Login'}
@@ -310,7 +391,9 @@ export function EmployeeDetailPage() {
             )}
             {canPermission('transfers.manage', ['ORG_ADMIN']) && <Button variant="secondary" onClick={() => navigate(`/organisation-structure?employee=${encodeURIComponent(id)}`)}>Schedule transfer</Button>}
             {canPermission('compensation.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']) && <Button variant="secondary" onClick={() => navigate(`/employees/${id}/compensation`)}>Salary Assignment</Button>}
-            {employee.directPay ? canPermission('compensation.prepare', approvalMode ? ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER'] : ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button variant="secondary" onClick={() => { setSalaryForm({ amount: String(book?.effectiveCompensation?.basicPay || employee.currentBasicPay || ''), reason: '', effectiveDate: '' }); setError(''); setSalaryModalOpen(true); }}>Prepare salary change</Button> : (approvalMode ? canPermission('financialChanges.prepare', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER']) : canPermission('people.edit', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER'])) && <Button variant="secondary" onClick={openPayModal}>Prepare allowance change</Button>}
+            {!approvalMode && !employee.directPay && canPermission('compensation.prepare', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button variant="secondary" onClick={openScaleModal}>Change Pay Scale</Button>}
+            {employee.directPay && canPermission('compensation.prepare', approvalMode ? ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER'] : ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button variant="secondary" onClick={() => { setSalaryForm({ amount: String(book?.effectiveCompensation?.basicPay || employee.currentBasicPay || ''), reason: '', effectiveDate: '' }); setError(''); setSalaryModalOpen(true); }}>Prepare salary change</Button>}
+            {(approvalMode ? canPermission('financialChanges.prepare', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER']) : canPermission('people.edit', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER'])) && <Button variant="secondary" onClick={openPayModal}>Salary &amp; Allowance Options</Button>}
             <Button variant="secondary" onClick={() => navigate('/people')}>Back</Button>
           </div>
         </div>
@@ -322,8 +405,56 @@ export function EmployeeDetailPage() {
         {canViewStructure && structureAssignmentsQuery.error && <div className="auth-error" role="alert">{structureAssignmentsQuery.error.message || 'Could not load the current organisation assignment.'} Check structure access and retry.</div>}
         {canViewStructure && structureAssignmentsQuery.isSuccess && visibleCurrentAssignments.length === 0 && <div className="auth-notice" role="status"><strong>Legacy assignment warning:</strong> no current authoritative assignment was returned. Older branch or department values may be missing, expired, or ambiguous. Resolve the record through Staffing before scheduling a transfer.</div>}
         {canViewStructure && structureAssignmentsQuery.isSuccess && visibleCurrentAssignments.length > 1 && <div className="auth-error" role="alert"><strong>Ambiguous current assignment:</strong> multiple active structure assignments were returned. Resolve this in Staffing before scheduling a transfer.</div>}
-        {currentStructure && <div className="form-grid"><div><strong>Branch / office</strong><p>{currentBranchName}</p></div><div><strong>Department</strong><p>{currentDepartmentName}</p></div><div><strong>Position</strong><p>{currentPositionName}</p></div><div><strong>Effective from</strong><p className="mono">{currentStructure.effectiveFrom}</p></div></div>}
+        {currentStructure && (
+          <>
+            <div className="form-grid"><div><strong>Branch / office</strong><p>{currentBranchName}</p></div><div><strong>Department</strong><p>{currentDepartmentName}</p></div><div><strong>Position</strong><p>{currentPositionName}</p></div><div><strong>Effective from</strong><p className="mono">{currentStructure.effectiveFrom}</p></div></div>
+            {canPermission('assignments.manage', ['ORG_ADMIN']) && (
+              <div className="card-actions" style={{ marginTop: '0.75rem' }}>
+                <Button size="sm" variant="secondary" onClick={openPositionModal}>Change Position</Button>
+              </div>
+            )}
+          </>
+        )}
       </Card>}
+
+      {isOrgAdmin && (
+        <Card title="Roles & Portal Access">
+          {!linkedAccount ? (
+            <p className="form-note">No active portal login is linked to this employee yet. Use <strong>Grant Portal Login</strong> above to create or link an account.</p>
+          ) : (
+            <div className="stack-sm">
+              <div className="form-grid">
+                <div><strong>Portal Account</strong><p className="mono">{linkedAccount.email}</p></div>
+                <div>
+                  <strong>Active Role Assignments</strong>
+                  {userRoleAssignmentsQuery.isLoading ? <p>Loading roles…</p> : (
+                    <div className="row-actions" style={{ flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.25rem' }}>
+                      {(userRoleAssignmentsQuery.data?.rows || []).filter((a) => a.status === 'ACTIVE').map((a) => {
+                        const roleObj = (roleData?.rows || []).find((r) => String(r.id) === String(a.roleId));
+                        return (
+                          <Badge key={a.id} variant="primary">
+                            {roleObj?.name || `Role #${a.roleId}`} ({a.scopeType})
+                          </Badge>
+                        );
+                      })}
+                      {!(userRoleAssignmentsQuery.data?.rows || []).some((a) => a.status === 'ACTIVE') && (
+                        <Badge variant="default">{linkedAccount.role?.replace(/_/g, ' ')}</Badge>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+              {canPermission('roles.manage', ['ORG_ADMIN']) && (
+                <div className="card-actions" style={{ marginTop: '0.5rem' }}>
+                  <Button size="sm" variant="secondary" onClick={() => navigate(`/roles-permissions?userId=${linkedAccount.id}`)}>
+                    Manage Roles &amp; Scopes
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Employment Details Ribbon (Clean horizontal metadata) */}
       <div className="employee-meta-strip">
@@ -525,7 +656,8 @@ export function EmployeeDetailPage() {
       <Modal
         open={payModalOpen}
         onClose={() => setPayModalOpen(false)}
-        title="Employee Allowances"
+        title="Salary & Allowance Options"
+        size="lg"
         footer={
           <>
             <Button variant="secondary" onClick={() => setPayModalOpen(false)}>Cancel</Button>
@@ -534,15 +666,28 @@ export function EmployeeDetailPage() {
               disabled={approvalMode && (!payApproval.effectiveDate || !payApproval.reason.trim())}
               onClick={() => {
                 setError('');
-                updatePay.mutate({
-                  hraType: payForm.hraType,
-                  fixedHraAmount: payForm.hraType === 'FIXED' ? (payForm.fixedHraAmount === '' ? null : Number(payForm.fixedHraAmount)) : null,
-                  riskAllowance: payForm.riskAllowance === '' ? null : Number(payForm.riskAllowance),
-                  otherAllowance: payForm.otherAllowance === '' ? null : Number(payForm.otherAllowance),
-                });
+                const patch = {
+                  ...(employee.directPay ? {} : {
+                    hraType: payForm.hraType,
+                    fixedHraAmount: payForm.hraType === 'FIXED' ? (payForm.fixedHraAmount === '' ? null : Number(payForm.fixedHraAmount)) : null,
+                    daType: payForm.daType,
+                    fixedDaAmount: payForm.daType === 'FIXED' ? (payForm.fixedDaAmount === '' ? null : Number(payForm.fixedDaAmount)) : null,
+                    riskAllowance: payForm.riskAllowance === '' ? null : Number(payForm.riskAllowance),
+                    otherAllowance: payForm.otherAllowance === '' ? null : Number(payForm.otherAllowance),
+                  }),
+                  vpfPercent: payForm.vpfPercent === '' ? 0 : Number(payForm.vpfPercent),
+                  welfareFundOptIn: Boolean(payForm.welfareFundOptIn),
+                  welfareFundAmount: payForm.welfareFundOptIn && payForm.welfareFundAmount !== '' ? Number(payForm.welfareFundAmount) : null,
+                  gsliOptIn: Boolean(payForm.gsliOptIn),
+                  gsliAmount: payForm.gsliOptIn && payForm.gsliAmount !== '' ? Number(payForm.gsliAmount) : null,
+                  taxRegime: payForm.taxRegime || 'NEW',
+                  ptAmount: payForm.ptAmount === '' ? null : Number(payForm.ptAmount),
+                  taxOtherDeductions: payForm.taxOtherDeductions === '' ? null : Number(payForm.taxOtherDeductions),
+                };
+                updatePay.mutate(patch);
               }}
             >
-              {approvalMode ? 'Send for approval' : 'Save Allowances'}
+              {approvalMode ? 'Send for approval' : 'Save Options'}
             </Button>
           </>
         }
@@ -550,52 +695,199 @@ export function EmployeeDetailPage() {
         <form noValidate>
           {error && <div className="auth-error" role="alert">{error}</div>}
           {approvalMode && <div className="form-grid"><Input id="allowance-effective-date" label="Effective date" type="date" value={payApproval.effectiveDate} onChange={e => setPayApproval({ ...payApproval, effectiveDate: e.target.value })} /><Input id="allowance-reason" label="Reason" value={payApproval.reason} onChange={e => setPayApproval({ ...payApproval, reason: e.target.value })} /></div>}
-          <div className="form-grid">
+          {!employee.directPay && (
+            <div className="form-grid">
+              <div className="field">
+                <label className="field-label" htmlFor="modal-emp-hratype">HRA Basis</label>
+                <select id="modal-emp-hratype" className="input" value={payForm.hraType || 'PERCENT'} onChange={(e) => setPayForm({ ...payForm, hraType: e.target.value })}>
+                  <option value="PERCENT">Calculated from Basic Pay (%)</option>
+                  <option value="FIXED">Fixed Amount</option>
+                </select>
+              </div>
+              {payForm.hraType === 'FIXED' && (
+                <Input id="modal-emp-fixed-hra" label="Fixed HRA Amount (₹)" type="number" step="1" value={payForm.fixedHraAmount} onChange={(e) => setPayForm({ ...payForm, fixedHraAmount: e.target.value })} mono required hint="Fixed HRA is still subject to the bank's maximum HRA ceiling." />
+              )}
+              <div className="field">
+                <label className="field-label" htmlFor="modal-emp-datype">DA Basis</label>
+                <select id="modal-emp-datype" className="input" value={payForm.daType || 'PERCENT'} onChange={(e) => setPayForm({ ...payForm, daType: e.target.value })}>
+                  <option value="PERCENT">Bank DA %</option>
+                  <option value="FIXED">Fixed Amount</option>
+                </select>
+              </div>
+              {payForm.daType === 'FIXED' && (
+                <Input id="modal-emp-fixed-da" label="Fixed DA Amount (₹)" type="number" step="1" value={payForm.fixedDaAmount} onChange={(e) => setPayForm({ ...payForm, fixedDaAmount: e.target.value })} mono required />
+              )}
+              <Input id="emp-risk-allowance" label="Risk Allowance (₹)" type="number" step="1" value={payForm.riskAllowance} onChange={(e) => setPayForm({ ...payForm, riskAllowance: e.target.value })} mono hint="Set 0 or leave empty to remove." />
+              <Input id="emp-other-allowance" label="Other Allowance (₹)" type="number" step="1" value={payForm.otherAllowance} onChange={(e) => setPayForm({ ...payForm, otherAllowance: e.target.value })} mono />
+            </div>
+          )}
+          <div className="form-grid" style={{ marginTop: '0.75rem' }}>
+            <Input id="emp-vpf-percent" label="VPF (%)" type="number" step="0.5" min="0" max="100" value={payForm.vpfPercent} onChange={(e) => setPayForm({ ...payForm, vpfPercent: e.target.value })} mono />
             <div className="field">
-              <label className="field-label" htmlFor="modal-emp-hratype">HRA Basis</label>
-              <select
-                id="modal-emp-hratype"
-                className="input"
-                value={payForm.hraType || 'PERCENT'}
-                onChange={(e) => setPayForm({ ...payForm, hraType: e.target.value })}
-              >
-                <option value="PERCENT">Calculated from Basic Pay (%)</option>
-                <option value="FIXED">Fixed Amount</option>
+              <label className="field-label" htmlFor="emp-tax-regime">Tax Regime</label>
+              <select id="emp-tax-regime" className="input" value={payForm.taxRegime || 'NEW'} onChange={(e) => setPayForm({ ...payForm, taxRegime: e.target.value })}>
+                <option value="NEW">New Regime</option>
+                <option value="OLD">Old Regime</option>
               </select>
             </div>
-            {payForm.hraType === 'FIXED' && (
-              <Input
-                id="modal-emp-fixed-hra"
-                label="Fixed HRA Amount (₹)"
-                type="number"
-                step="1"
-                value={payForm.fixedHraAmount}
-                onChange={(e) => setPayForm({ ...payForm, fixedHraAmount: e.target.value })}
-                mono
-                required
-                hint="Fixed HRA is still subject to the bank's maximum HRA ceiling."
-              />
+            <Input id="emp-pt-amount" label="Professional Tax Override (₹)" type="number" step="1" value={payForm.ptAmount} onChange={(e) => setPayForm({ ...payForm, ptAmount: e.target.value })} mono />
+            <Input id="emp-tax-other" label="Other Tax Deductions (₹)" type="number" step="1" value={payForm.taxOtherDeductions} onChange={(e) => setPayForm({ ...payForm, taxOtherDeductions: e.target.value })} mono />
+            <label className="checkbox-row">
+              <input type="checkbox" checked={Boolean(payForm.welfareFundOptIn)} onChange={(e) => setPayForm({ ...payForm, welfareFundOptIn: e.target.checked })} />
+              <span>Welfare Fund Opt-in</span>
+            </label>
+            {payForm.welfareFundOptIn && (
+              <Input id="emp-welfare-amount" label="Welfare Fund Override (₹)" type="number" step="1" value={payForm.welfareFundAmount} onChange={(e) => setPayForm({ ...payForm, welfareFundAmount: e.target.value })} mono />
             )}
-            <Input
-              id="emp-risk-allowance"
-              label="Risk Allowance (₹)"
-              type="number"
-              step="1"
-              value={payForm.riskAllowance}
-              onChange={(e) => setPayForm({ ...payForm, riskAllowance: e.target.value })}
-              mono
-              hint="Set amount to grant Risk Allowance to this employee. Set to 0 or leave empty to remove."
-            />
-            <Input
-              id="emp-other-allowance"
-              label="Other Allowance (₹)"
-              type="number"
-              step="1"
-              value={payForm.otherAllowance}
-              onChange={(e) => setPayForm({ ...payForm, otherAllowance: e.target.value })}
-              mono
-            />
+            <label className="checkbox-row">
+              <input type="checkbox" checked={Boolean(payForm.gsliOptIn)} onChange={(e) => setPayForm({ ...payForm, gsliOptIn: e.target.checked })} />
+              <span>GSLI Opt-in</span>
+            </label>
+            {payForm.gsliOptIn && (
+              <Input id="emp-gsli-amount" label="GSLI Override (₹)" type="number" step="1" value={payForm.gsliAmount} onChange={(e) => setPayForm({ ...payForm, gsliAmount: e.target.value })} mono />
+            )}
           </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={scaleModalOpen}
+        onClose={() => setScaleModalOpen(false)}
+        title="Change Bank Pay Scale & Stage"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setScaleModalOpen(false)}>Cancel</Button>
+            <Button
+              loading={updatePayScale.isPending}
+              disabled={!scaleForm.currentPayScaleId || !scaleForm.currentStageId}
+              onClick={() => {
+                setError('');
+                const chosenScale = (payScalesQuery.data?.rows || []).find((s) => String(s.id) === String(scaleForm.currentPayScaleId));
+                const chosenStage = (chosenScale?.PayStages || chosenScale?.stages || []).find((st) => String(st.id) === String(scaleForm.currentStageId));
+                updatePayScale.mutate({
+                  currentPayScaleId: Number(scaleForm.currentPayScaleId),
+                  currentStageId: Number(scaleForm.currentStageId),
+                  ...(chosenStage?.basicPay != null ? { currentBasicPay: Number(chosenStage.basicPay) } : {}),
+                });
+              }}
+            >
+              Save Pay Scale
+            </Button>
+          </>
+        }
+      >
+        <form noValidate>
+          {error && <div className="auth-error" role="alert">{error}</div>}
+          <div className="field">
+            <label className="field-label" htmlFor="emp-pay-scale">Pay Scale</label>
+            <select
+              id="emp-pay-scale"
+              className="input"
+              value={scaleForm.currentPayScaleId}
+              onChange={(e) => setScaleForm({ currentPayScaleId: e.target.value, currentStageId: '' })}
+            >
+              <option value="">Select pay scale</option>
+              {(payScalesQuery.data?.rows || []).filter((s) => s.status === 'ACTIVE').map((s) => (
+                <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ''}</option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="emp-pay-stage">Stage</label>
+            <select
+              id="emp-pay-stage"
+              className="input"
+              value={scaleForm.currentStageId}
+              onChange={(e) => setScaleForm((f) => ({ ...f, currentStageId: e.target.value }))}
+            >
+              <option value="">Select stage</option>
+              {(() => {
+                const chosen = (payScalesQuery.data?.rows || []).find((s) => String(s.id) === String(scaleForm.currentPayScaleId));
+                return (chosen?.PayStages || chosen?.stages || []).map((st) => (
+                  <option key={st.id} value={st.id}>Stage {st.stageNo} · {fmt.money(st.basicPay)}</option>
+                ));
+              })()}
+            </select>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={positionModalOpen}
+        onClose={() => setPositionModalOpen(false)}
+        title="Change Employee Position"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setPositionModalOpen(false)}>Cancel</Button>
+            <Button
+              loading={updatePosition.isPending}
+              disabled={!positionForm.branchId || !positionForm.effectiveFrom}
+              onClick={() => {
+                setError('');
+                updatePosition.mutate({
+                  assignmentId: currentStructure.id,
+                  payload: {
+                    branchId: Number(positionForm.branchId),
+                    departmentId: positionForm.departmentId ? Number(positionForm.departmentId) : null,
+                    positionId: positionForm.positionId ? Number(positionForm.positionId) : null,
+                    effectiveFrom: positionForm.effectiveFrom,
+                  },
+                });
+              }}
+            >
+              Save Position
+            </Button>
+          </>
+        }
+      >
+        <form noValidate>
+          {error && <div className="auth-error" role="alert">{error}</div>}
+          <div className="field">
+            <label className="field-label" htmlFor="emp-pos-branch">Branch / Head Office</label>
+            <select
+              id="emp-pos-branch"
+              className="input"
+              value={positionForm.branchId}
+              onChange={(e) => setPositionForm({ ...positionForm, branchId: e.target.value, departmentId: '', positionId: '' })}
+            >
+              <option value="">Select unit</option>
+              {(structureBranchesQuery.data?.rows || []).filter((b) => b.status === 'ACTIVE' && b.code !== '__STANDALONE__').map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="emp-pos-dept">Department</label>
+            <select
+              id="emp-pos-dept"
+              className="input"
+              value={positionForm.departmentId}
+              onChange={(e) => setPositionForm({ ...positionForm, departmentId: e.target.value, positionId: '' })}
+            >
+              <option value="">No department</option>
+              {(structureDepartmentsQuery.data?.rows || []).filter((d) => d.status === 'ACTIVE' && String(d.branchId) === String(positionForm.branchId)).map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="emp-pos-position">Position</label>
+            <select
+              id="emp-pos-position"
+              className="input"
+              value={positionForm.positionId}
+              onChange={(e) => {
+                const pos = (structurePositionsQuery.data?.rows || []).find((p) => String(p.id) === e.target.value);
+                setPositionForm((f) => ({ ...f, positionId: e.target.value, ...(pos?.departmentId ? { departmentId: String(pos.departmentId) } : {}) }));
+              }}
+            >
+              <option value="">No position</option>
+              {(structurePositionsQuery.data?.rows || []).filter((p) => p.status === 'ACTIVE' && String(p.branchId) === String(positionForm.branchId) && (!positionForm.departmentId || String(p.departmentId) === String(positionForm.departmentId))).map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+          <Input id="emp-pos-date" label="Effective From" type="date" value={positionForm.effectiveFrom} onChange={(e) => setPositionForm({ ...positionForm, effectiveFrom: e.target.value })} required />
         </form>
       </Modal>
 
@@ -631,48 +923,43 @@ export function EmployeeDetailPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setProfileModalOpen(false)}>Cancel</Button>
-            <Button loading={updateProfile.isPending} onClick={() => { setError(''); updateProfile.mutate(profileForm); }}>Save Details</Button>
+            <Button loading={updateProfile.isPending} onClick={() => {
+              setError('');
+              const payload = permissionMode
+                ? {
+                    name: profileForm.name,
+                    officeEmail: profileForm.officeEmail,
+                    personalEmail: profileForm.personalEmail,
+                    employmentType: profileForm.employmentType,
+                  }
+                : profileForm;
+              updateProfile.mutate(payload);
+            }}>Save Details</Button>
           </>
         }
       >
         <form noValidate>
           {error && <div className="auth-error" role="alert">{error}</div>}
+          <Input id="profile-name" label="Full Name" value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} required />
+          <Input id="profile-office-email" label="Office Email" type="email" value={profileForm.officeEmail} onChange={(e) => setProfileForm({ ...profileForm, officeEmail: e.target.value })} />
+          <Input id="profile-personal-email" label="Personal Email" type="email" value={profileForm.personalEmail} onChange={(e) => setProfileForm({ ...profileForm, personalEmail: e.target.value })} />
           <div className="field">
-            <Input
-              id="profile-department"
-              label="Department"
-              value={profileForm.department}
-              placeholder="e.g. Accounts & Audit, Operations, IT"
-              onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })}
-            />
+            <label className="field-label" htmlFor="profile-emp-type">Engagement Type</label>
+            <select id="profile-emp-type" className="input" value={profileForm.employmentType} onChange={(e) => setProfileForm({ ...profileForm, employmentType: e.target.value })}>
+              <option value="REGULAR">Regular</option>
+              <option value="PROBATION">Probation</option>
+              <option value="CONTRACT">Contract</option>
+              <option value="TEMPORARY">Temporary</option>
+            </select>
           </div>
-          <div className="field">
-            <Input
-              id="profile-designation"
-              label="Designation"
-              value={profileForm.designation}
-              placeholder="e.g. Branch Manager, Senior Accountant"
-              onChange={(e) => setProfileForm({ ...profileForm, designation: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <Input
-              id="profile-branch"
-              label="Branch / Office Name"
-              value={profileForm.branchName}
-              placeholder="e.g. Manjeri Main Branch"
-              onChange={(e) => setProfileForm({ ...profileForm, branchName: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <Input
-              id="profile-branch-code"
-              label="Branch Code"
-              value={profileForm.branchCode}
-              placeholder="e.g. BR-001"
-              onChange={(e) => setProfileForm({ ...profileForm, branchCode: e.target.value })}
-            />
-          </div>
+          {!permissionMode && (
+            <>
+              <Input id="profile-department" label="Department" value={profileForm.department} placeholder="e.g. Accounts & Audit, Operations, IT" onChange={(e) => setProfileForm({ ...profileForm, department: e.target.value })} />
+              <Input id="profile-designation" label="Designation" value={profileForm.designation} placeholder="e.g. Branch Manager, Senior Accountant" onChange={(e) => setProfileForm({ ...profileForm, designation: e.target.value })} />
+              <Input id="profile-branch" label="Branch / Office Name" value={profileForm.branchName} placeholder="e.g. Manjeri Main Branch" onChange={(e) => setProfileForm({ ...profileForm, branchName: e.target.value })} />
+              <Input id="profile-branch-code" label="Branch Code" value={profileForm.branchCode} placeholder="e.g. BR-001" onChange={(e) => setProfileForm({ ...profileForm, branchCode: e.target.value })} />
+            </>
+          )}
         </form>
       </Modal>
 

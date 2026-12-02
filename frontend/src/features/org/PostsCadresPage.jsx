@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { masterDataApi } from '../../api/client';
+import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ui/Toast';
 import { Card } from '../../components/ui/Card';
 import { Table } from '../../components/ui/Table';
@@ -10,16 +11,23 @@ import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmationModal } from '../../components/ui/ConfirmationModal';
 
+const BLANK_FORM = { code: '', name: '', cadre: '', cadreLevel: '', defaultPayScaleId: '', status: 'ACTIVE' };
+
 export function PostsCadresPage() {
+  const { canPermission } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState({ code: '', name: '', cadre: '', cadreLevel: '', status: 'ACTIVE' });
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(BLANK_FORM);
   const [error, setError] = useState('');
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [activateTarget, setActivateTarget] = useState(null);
   const [actionError, setActionError] = useState('');
+
+  const canManage = ['structure.manage', 'positions.manage', 'hr.manage', 'compensation.prepare']
+    .some((code) => canPermission(code, ['ORG_ADMIN', 'HR_ADMIN']));
 
   const { data, isLoading } = useQuery({
     queryKey: ['post-cadres'],
@@ -29,11 +37,13 @@ export function PostsCadresPage() {
   const { data: scales } = useQuery({
     queryKey: ['pay-scales-lite'],
     queryFn: () => masterDataApi.payScales(),
+    enabled: canPermission('compensation.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']),
   });
 
   const { data: employeesData } = useQuery({
     queryKey: ['employees-count'],
     queryFn: () => masterDataApi.employees(),
+    enabled: canPermission('people.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']),
   });
 
   const getAssignedEmployeeCount = (postId) => {
@@ -50,15 +60,23 @@ export function PostsCadresPage() {
     return all.filter((p) => `${p.name} ${p.code} ${p.cadre || ''}`.toLowerCase().includes(q));
   }, [data, search]);
 
-  const createMutation = useMutation({
-    mutationFn: (payload) => masterDataApi.createPostCadre(payload),
+  const saveMutation = useMutation({
+    mutationFn: (payload) => {
+      const body = {
+        ...payload,
+        cadreLevel: payload.cadreLevel === '' ? null : Number(payload.cadreLevel),
+        defaultPayScaleId: payload.defaultPayScaleId ? Number(payload.defaultPayScaleId) : null,
+      };
+      return editing ? masterDataApi.updatePostCadre(editing.id, body) : masterDataApi.createPostCadre(body);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['post-cadres'] });
-      toast.add('Post created.', 'success');
+      toast.add(editing ? 'Post updated.' : 'Post created.', 'success');
       setModalOpen(false);
-      setForm({ code: '', name: '', cadre: '', cadreLevel: '', status: 'ACTIVE' });
+      setEditing(null);
+      setForm(BLANK_FORM);
     },
-    onError: (err) => setError(err.message || 'Could not create post.'),
+    onError: (err) => setError(err.message || 'Could not save post.'),
   });
 
   const deactivateMutation = useMutation({
@@ -92,12 +110,32 @@ export function PostsCadresPage() {
       label: 'Status',
       render: (row) => <Badge variant={row.status === 'ACTIVE' ? 'success' : 'default'}>{row.status}</Badge>,
     },
-    {
+    ...(canManage ? [{
       field: 'actions',
       label: '',
       sortable: false,
       render: (row) => (
         <div className="row-actions">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setError('');
+              setEditing(row);
+              setForm({
+                code: row.code || '',
+                name: row.name || '',
+                cadre: row.cadre || '',
+                cadreLevel: row.cadreLevel ?? '',
+                defaultPayScaleId: row.defaultPayScaleId ? String(row.defaultPayScaleId) : '',
+                status: row.status || 'ACTIVE',
+              });
+              setModalOpen(true);
+            }}
+          >
+            Edit
+          </Button>
           {row.status === 'ACTIVE' ? (
             <Button
               variant="secondary"
@@ -125,7 +163,7 @@ export function PostsCadresPage() {
           )}
         </div>
       ),
-    },
+    }] : []),
   ];
 
   return (
@@ -138,19 +176,21 @@ export function PostsCadresPage() {
       <Card noPadding>
         <div className="table-toolbar">
           <input type="search" placeholder="Search posts…" value={search} onChange={(e) => setSearch(e.target.value)} className="input table-search" />
-          <Button onClick={() => setModalOpen(true)}>Add Post</Button>
+          {canManage && (
+            <Button onClick={() => { setError(''); setEditing(null); setForm(BLANK_FORM); setModalOpen(true); }}>Add Post</Button>
+          )}
         </div>
         <Table columns={columns} data={rows} keyField="id" loading={isLoading} emptyMessage="No posts configured yet." />
       </Card>
 
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Add Post / Cadre"
+        onClose={() => { setModalOpen(false); setEditing(null); }}
+        title={editing ? 'Edit Post / Cadre' : 'Add Post / Cadre'}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button loading={createMutation.isPending} onClick={() => { setError(''); createMutation.mutate(form); }}>Create</Button>
+            <Button variant="secondary" onClick={() => { setModalOpen(false); setEditing(null); }}>Cancel</Button>
+            <Button loading={saveMutation.isPending} onClick={() => { setError(''); saveMutation.mutate(form); }}>{editing ? 'Save Changes' : 'Create'}</Button>
           </>
         }
       >
@@ -160,6 +200,15 @@ export function PostsCadresPage() {
           <Input id="pc-name" label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           <Input id="pc-cadre" label="Cadre" value={form.cadre} onChange={(e) => setForm({ ...form, cadre: e.target.value })} />
           <Input id="pc-level" label="Cadre Level" type="number" value={form.cadreLevel} onChange={(e) => setForm({ ...form, cadreLevel: e.target.value })} mono />
+          <div className="field">
+            <label className="field-label" htmlFor="pc-scale">Default Pay Scale</label>
+            <select id="pc-scale" className="input" value={form.defaultPayScaleId} onChange={(e) => setForm({ ...form, defaultPayScaleId: e.target.value })}>
+              <option value="">None</option>
+              {(scales?.rows || []).filter((s) => s.status === 'ACTIVE').map((s) => (
+                <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ''}</option>
+              ))}
+            </select>
+          </div>
         </form>
       </Modal>
 

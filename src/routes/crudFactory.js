@@ -87,8 +87,8 @@ function crudRouter(model, options) {
     router.use(requireRole('SUPER_ADMIN'));
   }
   const employee = model.name === 'Employee';
-  const readPermission = employee ? 'people.view' : 'compensation.view';
-  const writePermission = employee ? 'people.edit' : 'compensation.prepare';
+  const readPermission = options.readPermission || (employee ? 'people.view' : 'compensation.view');
+  const writePermission = options.writePermission || (employee ? 'people.edit' : 'compensation.prepare');
   const guard = (method, item = false) => superAdminOnly ? [] : [requireFeaturePermission(method === 'get' ? readPermission : method === 'post' && employee ? 'people.create' : writePermission,
     method === 'get' ? readRoles : writeRoles, item ? resource(model.name) : undefined)];
 
@@ -119,7 +119,7 @@ function crudRouter(model, options) {
         }
       }
       const rows = await model.findAll({
-        where: req.access ? { ...where, ...scopedWhere(req.access, readPermission, model.name) } : where,
+        where: req.access ? { ...where, ...scopedWhere(req.access, req.permissionCode || (Array.isArray(readPermission) ? readPermission[0] : readPermission), model.name) } : where,
         include: options.include || undefined,
         order: [['id', 'ASC']],
       });

@@ -49,6 +49,8 @@ router.use('/post-cadres', crudRouter(PostCadre, {
   fields: ['organizationId', 'code', 'name', 'cadre', 'cadreLevel', 'parentPostId', 'defaultPayScaleId', 'status'],
   softDeleteValue: 'INACTIVE',
   refs: { parentPostId: PostCadre, defaultPayScaleId: PayScale },
+  readPermission: ['structure.view', 'positions.view', 'hr.view', 'compensation.view'],
+  writePermission: ['structure.manage', 'positions.manage', 'hr.manage', 'compensation.prepare'],
 }));
 
 // Uploaded scan for a GO — fixed sub-paths, mounted BEFORE the generic
