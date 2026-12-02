@@ -268,13 +268,14 @@ export function YearEndPage() {
           </div>
 
           <Card title="Execute Annual Leave Rollover">
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end', marginBottom: '16px' }}>
               <div style={{ width: '200px' }}>
-                <label htmlFor="rollover-from-year" style={{ display: 'block', fontSize: '0.875rem', marginBottom: '4px', fontWeight: 500 }}>
+                <label htmlFor="rollover-from-year" style={{ display: 'block', fontSize: '0.875rem', marginBottom: '6px', fontWeight: 500 }}>
                   Rollover From Year:
                 </label>
-                <Input
+                <input
                   id="rollover-from-year"
+                  className="input"
                   type="number"
                   value={rolloverFromYear}
                   onChange={(e) => setRolloverFromYear(Number(e.target.value))}
