@@ -126,6 +126,11 @@ export function EmployeeDetailPage() {
     queryFn: () => masterDataApi.payScales(),
     enabled: canPermission('compensation.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER']),
   });
+  const payScaleStagesQuery = useQuery({
+    queryKey: ['pay-scale-stages', scaleForm.currentPayScaleId],
+    queryFn: () => masterDataApi.payScaleStages(scaleForm.currentPayScaleId),
+    enabled: scaleModalOpen && Boolean(scaleForm.currentPayScaleId),
+  });
 
   const updateProfile = useMutation({
     mutationFn: (payload) => masterDataApi.updateEmployee(id, payload),
@@ -762,12 +767,12 @@ export function EmployeeDetailPage() {
               disabled={!scaleForm.currentPayScaleId || !scaleForm.currentStageId}
               onClick={() => {
                 setError('');
-                const chosenScale = (payScalesQuery.data?.rows || []).find((s) => String(s.id) === String(scaleForm.currentPayScaleId));
-                const chosenStage = (chosenScale?.PayStages || chosenScale?.stages || []).find((st) => String(st.id) === String(scaleForm.currentStageId));
+                const chosenStage = (payScaleStagesQuery.data?.rows || []).find((st) => String(st.id) === String(scaleForm.currentStageId));
+                const stagePay = chosenStage?.amount ?? chosenStage?.basicPay;
                 updatePayScale.mutate({
                   currentPayScaleId: Number(scaleForm.currentPayScaleId),
                   currentStageId: Number(scaleForm.currentStageId),
-                  ...(chosenStage?.basicPay != null ? { currentBasicPay: Number(chosenStage.basicPay) } : {}),
+                  ...(stagePay != null ? { currentBasicPay: Number(stagePay) } : {}),
                 });
               }}
             >
@@ -798,15 +803,13 @@ export function EmployeeDetailPage() {
               id="emp-pay-stage"
               className="input"
               value={scaleForm.currentStageId}
+              disabled={!scaleForm.currentPayScaleId || payScaleStagesQuery.isLoading}
               onChange={(e) => setScaleForm((f) => ({ ...f, currentStageId: e.target.value }))}
             >
-              <option value="">Select stage</option>
-              {(() => {
-                const chosen = (payScalesQuery.data?.rows || []).find((s) => String(s.id) === String(scaleForm.currentPayScaleId));
-                return (chosen?.PayStages || chosen?.stages || []).map((st) => (
-                  <option key={st.id} value={st.id}>Stage {st.stageNo} · {fmt.money(st.basicPay)}</option>
-                ));
-              })()}
+              <option value="">{payScaleStagesQuery.isLoading ? 'Loading stages…' : 'Select stage'}</option>
+              {(payScaleStagesQuery.data?.rows || []).map((st) => (
+                <option key={st.id} value={st.id}>Stage {st.stageNo} · {fmt.money(st.amount ?? st.basicPay)}</option>
+              ))}
             </select>
           </div>
         </form>

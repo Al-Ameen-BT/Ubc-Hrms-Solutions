@@ -89,8 +89,12 @@ function crudRouter(model, options) {
   const employee = model.name === 'Employee';
   const readPermission = options.readPermission || (employee ? 'people.view' : 'compensation.view');
   const writePermission = options.writePermission || (employee ? 'people.edit' : 'compensation.prepare');
-  const guard = (method, item = false) => superAdminOnly ? [] : [requireFeaturePermission(method === 'get' ? readPermission : method === 'post' && employee ? 'people.create' : writePermission,
-    method === 'get' ? readRoles : writeRoles, item ? resource(model.name) : undefined)];
+  const guard = (method, item = false) => {
+    if (superAdminOnly) return [];
+    if (method !== 'get' && options.writeSuperAdminOnly) return [requireRole('SUPER_ADMIN')];
+    return [requireFeaturePermission(method === 'get' ? readPermission : method === 'post' && employee ? 'people.create' : writePermission,
+      method === 'get' ? readRoles : writeRoles, item ? resource(model.name) : undefined)];
+  };
 
   function pick(body) {
     const out = {};

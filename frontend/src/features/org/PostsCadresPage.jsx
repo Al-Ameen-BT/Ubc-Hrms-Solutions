@@ -14,7 +14,7 @@ import { ConfirmationModal } from '../../components/ui/ConfirmationModal';
 const BLANK_FORM = { code: '', name: '', cadre: '', cadreLevel: '', defaultPayScaleId: '', status: 'ACTIVE' };
 
 export function PostsCadresPage() {
-  const { canPermission } = useAuth();
+  const { user, canPermission } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [search, setSearch] = useState('');
@@ -26,8 +26,7 @@ export function PostsCadresPage() {
   const [activateTarget, setActivateTarget] = useState(null);
   const [actionError, setActionError] = useState('');
 
-  const canManage = ['structure.manage', 'positions.manage', 'hr.manage', 'compensation.prepare']
-    .some((code) => canPermission(code, ['ORG_ADMIN', 'HR_ADMIN']));
+  const canManage = user?.role === 'SUPER_ADMIN';
 
   const { data, isLoading } = useQuery({
     queryKey: ['post-cadres'],
@@ -170,7 +169,7 @@ export function PostsCadresPage() {
     <div className="page">
       <header className="page-header">
         <h1>Posts &amp; Cadres</h1>
-        <p>The establishment ladder — each post maps to a cadre and pay scale</p>
+        <p>The establishment ladder — each post maps to a cadre and pay scale{!canManage ? ' (managed by the Platform Provider)' : ''}</p>
       </header>
 
       <Card noPadding>

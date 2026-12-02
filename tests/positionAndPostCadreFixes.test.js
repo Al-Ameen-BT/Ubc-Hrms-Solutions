@@ -16,7 +16,7 @@ const { signToken } = require('../src/services/authService');
 const { bootstrapOrganizationAccess } = require('../src/services/accessBootstrap');
 const routes = require('../src/routes');
 
-let server, base, org, branchA, deptA, pos1, pos2, cadre, scale, adminToken, hrAdminToken, empToken, emp1, emp2;
+let server, base, org, branchA, deptA, pos1, pos2, cadre, scale, platformToken, adminToken, hrAdminToken, empToken, emp1, emp2;
 
 async function call(method, route, token, body) {
   const res = await fetch(`${base}${route}`, {
@@ -42,6 +42,7 @@ before(async () => {
   emp2 = await Employee.create({ organizationId: org.id, empCode: 'E102', name: 'Bina', doj: '2024-01-01', postCadreId: cadre.id, status: 'ACTIVE' });
   const empHr = await Employee.create({ organizationId: org.id, empCode: 'E103', name: 'HR Admin', doj: '2024-01-01', postCadreId: cadre.id, branchId: branchA.id, departmentId: deptA.id, positionId: pos1.id, status: 'ACTIVE' });
 
+  const platformUser = await User.create({ email: 'platform@posfix.invalid', name: 'Platform Admin', role: 'SUPER_ADMIN', passwordHash: 'unused' });
   const adminUser = await User.create({ organizationId: org.id, email: 'admin@posfix.invalid', name: 'Admin', role: 'ORG_ADMIN', passwordHash: 'unused' });
   const hrUser = await User.create({ organizationId: org.id, employeeId: empHr.id, email: 'hr@posfix.invalid', name: 'HR Admin', role: 'HR_ADMIN', passwordHash: 'unused' });
   const regularUser = await User.create({ organizationId: org.id, employeeId: emp1.id, email: 'anil@posfix.invalid', name: 'Anil', role: 'EMPLOYEE', passwordHash: 'unused' });
@@ -49,6 +50,7 @@ before(async () => {
   await bootstrapOrganizationAccess({ organizationId: org.id });
   await org.update({ accessControlMode: 'PERMISSIONS' });
 
+  platformToken = signToken(platformUser);
   adminToken = signToken(adminUser);
   hrAdminToken = signToken(hrUser);
   empToken = signToken(regularUser);
@@ -67,25 +69,30 @@ after(async () => {
   await sequelize.close();
 });
 
-test('ORG_ADMIN and HR_ADMIN can create and update PostCadres in PERMISSIONS mode; EMPLOYEE cannot', async () => {
-  const denied = await call('POST', '/post-cadres', empToken, { code: 'MGR', name: 'Manager' });
-  assert.equal(denied.status, 403);
+test('Only Platform Provider (SUPER_ADMIN) can create/update PostCadres; ORG_ADMIN and HR_ADMIN have read-only access', async () => {
+  assert.equal((await call('GET', '/post-cadres', adminToken)).status, 200);
+  assert.equal((await call('GET', '/post-cadres', hrAdminToken)).status, 200);
+  assert.equal((await call('POST', '/post-cadres', empToken, { code: 'MGR', name: 'Manager' })).status, 403);
+  assert.equal((await call('POST', '/post-cadres', adminToken, { code: 'MGR', name: 'Manager' })).status, 403);
+  assert.equal((await call('POST', '/post-cadres', hrAdminToken, { code: 'MGR', name: 'Manager' })).status, 403);
 
-  const createdByAdmin = await call('POST', '/post-cadres', adminToken, {
+  const createdByPlatform = await call('POST', '/post-cadres', platformToken, {
+    organizationId: org.id,
     code: 'MGR',
     name: 'Branch Manager',
     cadre: 'Officer',
     cadreLevel: 3,
     defaultPayScaleId: scale.id,
   });
-  assert.equal(createdByAdmin.status, 201);
-  assert.equal(createdByAdmin.body.data.defaultPayScaleId, scale.id);
+  assert.equal(createdByPlatform.status, 201);
+  assert.equal(createdByPlatform.body.data.defaultPayScaleId, scale.id);
 
-  const updatedByHr = await call('PUT', `/post-cadres/${createdByAdmin.body.data.id}`, hrAdminToken, {
+  assert.equal((await call('PUT', `/post-cadres/${createdByPlatform.body.data.id}`, adminToken, { name: 'Blocked' })).status, 403);
+  const updatedByPlatform = await call('PUT', `/post-cadres/${createdByPlatform.body.data.id}`, platformToken, {
     name: 'Senior Branch Manager',
   });
-  assert.equal(updatedByHr.status, 200);
-  assert.equal(updatedByHr.body.data.name, 'Senior Branch Manager');
+  assert.equal(updatedByPlatform.status, 200);
+  assert.equal(updatedByPlatform.body.data.name, 'Senior Branch Manager');
 });
 
 test('PUT /org/structure/assignments/:id updates employee position and enforces capacity', async () => {
