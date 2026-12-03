@@ -64,6 +64,9 @@ import { DpdpDocumentsPage } from './features/platform/DpdpDocumentsPage';
 import { PlatformRoleControlPage } from './features/platform/PlatformRoleControlPage';
 import { DpdpCompliancePage } from './features/org/DpdpCompliancePage';
 import { CyberSecurityCompliancePage } from './features/org/CyberSecurityCompliancePage';
+import { PlatformExamManagementPage } from './features/platform/PlatformExamManagementPage';
+import { OrgExamCompliancePage } from './features/org/OrgExamCompliancePage';
+import { EmployeeExamsPage } from './features/employee/EmployeeExamsPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 
 function AppRoutes() {
@@ -164,10 +167,13 @@ function AppRoutes() {
         <Route path="mandatory-fields" element={<MandatoryFieldsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="dpdp-documents" element={isSuperAdmin ? <DpdpDocumentsPage /> : <Navigate to="/" replace />} />
+        <Route path="platform-exams" element={isSuperAdmin ? <PlatformExamManagementPage /> : <Navigate to="/" replace />} />
         <Route path="dpdp-compliance" element={<DpdpCompliancePage />} />
         <Route path="cyber-security" element={<CyberSecurityCompliancePage />} />
+        <Route path="exams" element={<OrgExamCompliancePage />} />
         <Route path="account" element={<MyAccountPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="my/exams" element={<EmployeeExamsPage />} />
         <Route path="my/:section" element={<EmployeeServicesPage />} />
         <Route path="employee-services/:section" element={<EmployeeServicesAdminPage />} />
         <Route path="employee-services" element={<Navigate to={hasServiceAccess('expenses', canPermission) ? '/employee-services/expenses' : hasServiceAccess('time', canPermission) ? '/employee-services/time' : hasServiceAccess('holidays', canPermission) ? '/employee-services/holidays' : '/employee-services/policy'} replace />} />

@@ -45,7 +45,7 @@ export function CyberSecurityPage() {
     onError: (err) => setError(err.message || 'Could not submit exam.'),
   });
 
-  if (isLoading) return <Card><p>Loading Cyber Security Class…</p></Card>;
+  if (isLoading) return <Card><p>Loading Security Training…</p></Card>;
   if (queryError) return <p className="auth-error" role="alert">{queryError.message}</p>;
 
   const { settings, modules = [], examQuestions = [], progress = {} } = data || {};
@@ -56,7 +56,7 @@ export function CyberSecurityPage() {
     <div className="stack-md">
       {error && <p className="auth-error" role="alert">{error}</p>}
 
-      <Card title="Mandatory Cyber Security Certification">
+      <Card title="Mandatory Security Training">
         <div className="form-grid">
           <div>
             <strong>Status</strong>

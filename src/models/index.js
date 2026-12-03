@@ -82,6 +82,9 @@ const ExpenseClaim = require('./expenseClaim');
 const ExpenseReceipt = require('./expenseReceipt');
 const FinancialChangeProposal = require('./financialChangeProposal');
 const { CyberSecuritySetting, CyberSecurityTrainingRecord } = require('./cyberSecurity');
+const {
+  ExamCourse, ExamCourseModule, ExamQuestion, ExamTemplate, ExamOrgPolicy, ExamAssignment, ExamAttempt,
+} = require('./examManagement');
 const EmployeeMobileDevice = require('./employeeMobileDevice');
 const EmployeeDeviceLink = require('./employeeDeviceLink');
 const DpdpDocument = require('./dpdpDocument');
@@ -469,6 +472,25 @@ for (const [as, foreignKey] of [['Preparer', 'preparedBy'], ['Approver', 'decide
   EmployeePromotion.belongsTo(User, { as, foreignKey, onDelete: 'RESTRICT' });
 }
 
+// Exam Management Associations
+ExamCourse.belongsTo(Organization, { foreignKey: 'organizationId' });
+ExamCourse.hasMany(ExamCourseModule, { as: 'Modules', foreignKey: 'courseId', onDelete: 'CASCADE' });
+ExamCourseModule.belongsTo(ExamCourse, { foreignKey: 'courseId' });
+ExamQuestion.belongsTo(Organization, { foreignKey: 'organizationId' });
+ExamQuestion.belongsTo(ExamCourse, { foreignKey: 'courseId' });
+ExamTemplate.belongsTo(ExamCourse, { foreignKey: 'courseId' });
+ExamOrgPolicy.belongsTo(Organization, { foreignKey: 'organizationId' });
+ExamOrgPolicy.belongsTo(ExamTemplate, { foreignKey: 'templateId' });
+ExamTemplate.hasMany(ExamOrgPolicy, { foreignKey: 'templateId' });
+ExamAssignment.belongsTo(Organization, { foreignKey: 'organizationId' });
+ExamAssignment.belongsTo(ExamOrgPolicy, { foreignKey: 'policyId' });
+ExamAssignment.belongsTo(ExamTemplate, { foreignKey: 'templateId' });
+ExamAssignment.belongsTo(Employee, { foreignKey: 'employeeId' });
+ExamAssignment.hasMany(ExamAttempt, { foreignKey: 'assignmentId' });
+ExamAttempt.belongsTo(ExamAssignment, { foreignKey: 'assignmentId' });
+ExamAttempt.belongsTo(Employee, { foreignKey: 'employeeId' });
+ExamAttempt.belongsTo(ExamTemplate, { foreignKey: 'templateId' });
+
 // DPDP Compliance Associations
 DpdpDocument.belongsTo(Organization, { foreignKey: 'organizationId' });
 Organization.hasMany(DpdpDocument, { foreignKey: 'organizationId' });
@@ -549,6 +571,13 @@ module.exports = {
   DpdpDeletionResult,
   EmployeeTransfer,
   EmployeePromotion,
+  ExamCourse,
+  ExamCourseModule,
+  ExamQuestion,
+  ExamTemplate,
+  ExamOrgPolicy,
+  ExamAssignment,
+  ExamAttempt,
   OrganizationDepartment,
   OrganizationPosition,
   EmployeeOrganizationAssignment,

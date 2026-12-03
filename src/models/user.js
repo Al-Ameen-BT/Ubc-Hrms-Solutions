@@ -19,6 +19,7 @@ const User = sequelize.define('User', {
   mustChangePassword: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'must_change_password' },
   status: { type: DataTypes.ENUM('ACTIVE', 'INACTIVE'), allowNull: false, defaultValue: 'ACTIVE' },
   accessVersion: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0, field: 'access_version' },
+  platformCapabilities: { type: DataTypes.JSON, allowNull: true, field: 'platform_capabilities' },
   themePreference: { type: DataTypes.ENUM('light', 'dark', 'system'), allowNull: false, defaultValue: 'light', field: 'theme_preference' },
   lastLoginAt: { type: DataTypes.DATE, field: 'last_login_at' },
   // MFA (TOTP) — optional, off by default, the account holder turns it on

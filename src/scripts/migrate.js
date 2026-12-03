@@ -390,6 +390,7 @@ const COLUMN_STEPS = [
   ['organization_position', 'required_qualification', OrganizationPosition.rawAttributes.requiredQualification],
   ['organization_position', 'eligible_from_post_cadre_id', OrganizationPosition.rawAttributes.eligibleFromPostCadreId],
   ['organization_position', 'target_pay_scale_id', OrganizationPosition.rawAttributes.targetPayScaleId],
+  ['users', 'platform_capabilities', User.rawAttributes.platformCapabilities],
 ];
 
 /**

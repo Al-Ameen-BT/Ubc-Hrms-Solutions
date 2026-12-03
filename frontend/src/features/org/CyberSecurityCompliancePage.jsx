@@ -99,7 +99,7 @@ export function CyberSecurityCompliancePage() {
   return (
     <div className="page">
       <header className="page-header">
-        <h1>Cyber Security Training &amp; Exam</h1>
+        <h1>Security Training</h1>
         <p>Mandatory annual cyber security class and examination compliance across all organisation employees</p>
       </header>
 

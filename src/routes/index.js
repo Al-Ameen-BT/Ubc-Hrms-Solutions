@@ -14,16 +14,19 @@ router.use('/auth', require('./auth'));
 const deviceRoutes = require('./employeeDevices');
 router.use('/me/devices', deviceRoutes.employee);
 router.use('/mobile', deviceRoutes.mobile);
+router.use('/me/exams', require('./meExams'));
 router.use('/me', require('./me'));
 router.use('/notifications', require('./notifications'));
 
 // Super Admin platform administration.
+router.use('/admin/exams', require('./adminExams'));
 router.use('/admin', require('./admin'));
 router.use('/admin/bank-rule-catalogue', require('./bankRuleCatalogue'));
 
 // An Org Admin's own organisation settings.
 router.use('/org/dpdp', require('./dpdp'));
 router.use('/org/cyber-security', require('./orgCyberSecurity'));
+router.use('/org/exams', require('./orgExams'));
 router.use('/org/employee-policy', require('./orgEmployeePolicy'));
 router.use('/org/catalogue-adoptions', require('./orgCatalogueAdoption'));
 router.use('/org/compensation', require('./orgCompensation'));
