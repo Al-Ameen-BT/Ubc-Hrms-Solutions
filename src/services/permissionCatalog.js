@@ -10,6 +10,7 @@ const definitions = [
   ['positions', ['view', 'manage'], ['ORGANISATION']],
   ['assignments', ['view', 'manage'], ['ORGANISATION']],
   ['transfers', ['view', 'manage'], ['ORGANISATION']],
+  ['promotions', ['view', 'propose', 'approve'], ['ORGANISATION']],
   ['people', ['view', 'create', 'edit', 'export'], MANAGEMENT_SCOPES],
   ['hr', ['view', 'manage'], MANAGEMENT_SCOPES],
   ['leave', ['view', 'manage', 'approve'], ALL_SCOPES],
@@ -93,16 +94,16 @@ const role = (code, name, allowedScopes, permissionCodes) => Object.freeze({
 });
 const HR = ['people.view', 'people.create', 'people.edit', 'people.export', 'hr.view', 'hr.manage', 'leave.view', 'leave.manage', 'leave.approve', 'attendance.view', 'attendance.manage', 'documents.view', 'documents.manage', 'chart.view'];
 const ROLE_TEMPLATES = Object.freeze([
-  role('ORGANISATION_ADMIN', 'Organisation Admin', ['ORGANISATION'], codes('structure', 'branches', 'departments', 'positions', 'assignments', 'transfers', 'people', 'hr', 'leave', 'attendance', 'documents', 'settings', 'roles', 'users', 'audit', 'chart', 'geofence', 'yearend').concat(['payroll.view', 'arrears.view', 'compensation.view', 'financialChanges.view', 'expenses.view', 'payments.view', 'advances.view', 'dpdp.sensitive.view'])),
-  role('HR_ADMIN', 'HR Admin', ['ORGANISATION'], [...HR, 'departments.view', 'departments.manage', 'structure.view']),
+  role('ORGANISATION_ADMIN', 'Organisation Admin', ['ORGANISATION'], codes('structure', 'branches', 'departments', 'positions', 'assignments', 'transfers', 'promotions', 'people', 'hr', 'leave', 'attendance', 'documents', 'settings', 'roles', 'users', 'audit', 'chart', 'geofence', 'yearend').concat(['payroll.view', 'arrears.view', 'compensation.view', 'financialChanges.view', 'expenses.view', 'payments.view', 'advances.view', 'dpdp.sensitive.view'])),
+  role('HR_ADMIN', 'HR Admin', ['ORGANISATION'], [...HR, 'departments.view', 'departments.manage', 'structure.view', 'positions.view', 'promotions.view', 'promotions.propose']),
   role('HR_OFFICER', 'HR Officer', ['SELECTED_BRANCHES'], HR),
   role('ACCOUNTS_OFFICER', 'Accounts Officer', ['ORGANISATION'], codes('payments').concat(['arrears.pay', 'chart.view'])),
   role('PAYROLL_OFFICER', 'Payroll Officer', ['ORGANISATION'], ['payroll.view', 'payroll.prepare', 'payroll.export', 'arrears.view', 'arrears.prepare', 'compensation.view', 'compensation.prepare', 'financialChanges.view', 'financialChanges.prepare', 'advances.view', 'advances.prepare', 'attendance.view', 'chart.view']),
-  role('APPROVING_AUTHORITY', 'Approving Authority', ['ORGANISATION'], ['payroll.view', 'payroll.approve', 'arrears.view', 'arrears.approve', 'compensation.view', 'compensation.approve', 'financialChanges.view', 'financialChanges.approve', 'expenses.view', 'expenses.approve', 'advances.view', 'advances.approve', 'yearend.view', 'yearend.close', 'chart.view']),
+  role('APPROVING_AUTHORITY', 'Approving Authority', ['ORGANISATION'], ['payroll.view', 'payroll.approve', 'arrears.view', 'arrears.approve', 'compensation.view', 'compensation.approve', 'financialChanges.view', 'financialChanges.approve', 'expenses.view', 'expenses.approve', 'advances.view', 'advances.approve', 'promotions.view', 'promotions.approve', 'yearend.view', 'yearend.close', 'chart.view']),
   role('DEPARTMENT_HEAD', 'Department Head', ['DEPARTMENT'], ['people.view', 'attendance.view', 'leave.view', 'expenses.view', 'expenses.verify', 'chart.view']),
   role('BRANCH_MANAGER', 'Branch Manager', ['SELECTED_BRANCHES'], ['people.view', 'attendance.view', 'leave.view', 'leave.approve', 'expenses.view', 'expenses.verify', 'geofence.view', 'geofence.manage', 'chart.view']),
   role('DATA_PROTECTION_OFFICER', 'Data Protection Officer', ['ORGANISATION'], ['dpdp.view', 'dpdp.manage', 'dpdp.sensitive.view', 'chart.view']),
-  role('AUDITOR', 'Auditor / Inspector', ['ORGANISATION'], ['audit.view', 'people.view', 'hr.view', 'payroll.view', 'arrears.view', 'compensation.view', 'expenses.view', 'payments.view', 'advances.view', 'yearend.view', 'dpdp.view', 'dpdp.sensitive.view', 'chart.view', 'settings.view', 'structure.view', 'branches.view', 'departments.view', 'positions.view']),
+  role('AUDITOR', 'Auditor / Inspector', ['ORGANISATION'], ['audit.view', 'people.view', 'hr.view', 'payroll.view', 'arrears.view', 'compensation.view', 'expenses.view', 'payments.view', 'advances.view', 'promotions.view', 'yearend.view', 'dpdp.view', 'dpdp.sensitive.view', 'chart.view', 'settings.view', 'structure.view', 'branches.view', 'departments.view', 'positions.view']),
   role('EMPLOYEE', 'Employee', ['OWN'], codes('self').concat(['chart.view'])),
 ]);
 

@@ -342,4 +342,45 @@ router.post('/expenses/:id/withdraw', requireFeaturePermission('self.claims', SE
   } catch (err) { fail(res, err); }
 });
 
+const cyberSecurity = require('../services/cyberSecurity');
+
+router.get('/cyber-security', requireFeaturePermission('self.profile', SELF_SERVICE_ROLES), async (req, res) => {
+  try {
+    const employee = await ownEmployee(req);
+    const data = await cyberSecurity.getEmployeeStatus({
+      organizationId: req.user.organizationId,
+      employeeId: employee?.id || null,
+    });
+    res.json({ data });
+  } catch (err) { fail(res, err); }
+});
+
+router.post('/cyber-security/modules/:moduleId/complete', requireFeaturePermission('self.profile', SELF_SERVICE_ROLES), async (req, res) => {
+  try {
+    const employee = await ownEmployee(req);
+    const data = await cyberSecurity.completeModule({
+      req,
+      organizationId: req.user.organizationId,
+      employeeId: employee?.id || null,
+      userId: req.user.id,
+      moduleId: req.params.moduleId,
+    });
+    res.json({ data });
+  } catch (err) { fail(res, err); }
+});
+
+router.post('/cyber-security/exam', requireFeaturePermission('self.profile', SELF_SERVICE_ROLES), async (req, res) => {
+  try {
+    const employee = await ownEmployee(req);
+    const data = await cyberSecurity.submitExam({
+      req,
+      organizationId: req.user.organizationId,
+      employeeId: employee?.id || null,
+      userId: req.user.id,
+      answers: req.body?.answers,
+    });
+    res.json({ data });
+  } catch (err) { fail(res, err); }
+});
+
 module.exports = router;

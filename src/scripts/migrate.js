@@ -42,6 +42,7 @@ const {
   BankRuleCatalogue,
   OrgLeaveSetting,
   EmployeeBankAccount,
+  OrganizationPosition,
 } = require('../models');
 
 const StageNumberMigration = sequelize.define('StageNumberMigration', {
@@ -385,6 +386,10 @@ const COLUMN_STEPS = [
   ['dpdp_incident', 'corrective_actions', DpdpIncident.rawAttributes.correctiveActions],
   ['dpdp_incident', 'affected_principal_notification_status', DpdpIncident.rawAttributes.affectedPrincipalNotificationStatus],
   ['dpdp_incident', 'board_notification_status', DpdpIncident.rawAttributes.boardNotificationStatus],
+  ['organization_position', 'min_service_years', OrganizationPosition.rawAttributes.minServiceYears],
+  ['organization_position', 'required_qualification', OrganizationPosition.rawAttributes.requiredQualification],
+  ['organization_position', 'eligible_from_post_cadre_id', OrganizationPosition.rawAttributes.eligibleFromPostCadreId],
+  ['organization_position', 'target_pay_scale_id', OrganizationPosition.rawAttributes.targetPayScaleId],
 ];
 
 /**

@@ -3,7 +3,7 @@ const { Op } = require('sequelize');
 const {
   sequelize, Organization, OrganizationBranch: Branch, OrganizationDepartment: Department,
   OrganizationPosition: Position, Employee, EmployeeOrganizationAssignment: Assignment,
-  OrganizationResponsibilityAssignment: Responsibility, User, PostCadre, AuditLog,
+  OrganizationResponsibilityAssignment: Responsibility, User, PostCadre, PayScale, AuditLog,
 } = require('../models');
 const { branchFields, OrgFieldError, validateEmployeeMandatoryFields } = require('./orgFields');
 const { todayIST } = require('./orgAccess');
@@ -189,7 +189,20 @@ async function positionWrite(options, creating) {
   return mutate(options, 'positions.manage', async o => {
     const existing = creating ? null : await row(Position, o.id, o.organizationId, o.transaction);
     const data = o.data || {}, fields = standardFields(data, existing, ['branchId', 'departmentId']);
-    for (const key of ['postCadreId', 'reportsToPositionId']) if (data[key] !== undefined) fields[key] = data[key] == null ? null : id(data[key], key);
+    for (const key of ['postCadreId', 'reportsToPositionId', 'eligibleFromPostCadreId', 'targetPayScaleId']) if (data[key] !== undefined) fields[key] = data[key] == null ? null : id(data[key], key);
+    if (data.minServiceYears !== undefined) {
+      if (data.minServiceYears == null || data.minServiceYears === '') fields.minServiceYears = null;
+      else if (!Number.isInteger(Number(data.minServiceYears)) || Number(data.minServiceYears) < 0 || Number(data.minServiceYears) > 60) fail('minServiceYears must be an integer between 0 and 60');
+      else fields.minServiceYears = Number(data.minServiceYears);
+    }
+    if (data.requiredQualification !== undefined) {
+      if (data.requiredQualification == null || String(data.requiredQualification).trim() === '') fields.requiredQualification = null;
+      else {
+        const qual = String(data.requiredQualification).trim();
+        if (qual.length > 255) fail('requiredQualification must be at most 255 characters');
+        fields.requiredQualification = qual;
+      }
+    }
     if (data.capacity !== undefined) {
       if (!Number.isInteger(data.capacity) || data.capacity < 1) fail('Position capacity must be a positive integer');
       fields.capacity = data.capacity;
@@ -202,6 +215,8 @@ async function positionWrite(options, creating) {
     const { branch } = await validateOwnership(values, o);
     if (values.leadershipVisible && branch.unitType !== 'HEAD_OFFICE') fail('Leadership visibility is valid only for Head Office positions');
     if (values.postCadreId != null) await row(PostCadre, values.postCadreId, o.organizationId, o.transaction);
+    if (values.eligibleFromPostCadreId != null) await row(PostCadre, values.eligibleFromPostCadreId, o.organizationId, o.transaction);
+    if (values.targetPayScaleId != null) await row(PayScale, values.targetPayScaleId, o.organizationId, o.transaction);
     await validateParent(values, o, existing);
     if (existing) {
       const assignments = await Assignment.findAll({ where: { organizationId: o.organizationId, positionId: existing.id, ...live(todayIST()) }, transaction: o.transaction, lock: o.transaction.LOCK.UPDATE });

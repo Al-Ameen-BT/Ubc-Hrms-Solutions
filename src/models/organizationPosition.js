@@ -13,6 +13,10 @@ module.exports = sequelize.define('OrganizationPosition', {
   reportsToPositionId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true, field: 'reports_to_position_id' },
   capacity: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 1, validate: { isInt: true, min: 1 } },
   leadershipVisible: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'leadership_visible' },
+  minServiceYears: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true, field: 'min_service_years' },
+  requiredQualification: { type: DataTypes.STRING(255), allowNull: true, field: 'required_qualification' },
+  eligibleFromPostCadreId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true, field: 'eligible_from_post_cadre_id' },
+  targetPayScaleId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true, field: 'target_pay_scale_id' },
   status: { type: DataTypes.ENUM('ACTIVE', 'INACTIVE'), allowNull: false, defaultValue: 'ACTIVE' },
   displayOrder: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0, field: 'display_order' },
 }, {

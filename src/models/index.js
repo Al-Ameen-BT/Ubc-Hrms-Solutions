@@ -73,6 +73,7 @@ const BankRuleCatalogue = require('./bankRuleCatalogue');
 const OrganizationCatalogueAdoption = require('./organizationCatalogueAdoption');
 const EmployeeCompensationAssignment = require('./employeeCompensationAssignment');
 const EmployeeTransfer = require('./employeeTransfer');
+const EmployeePromotion = require('./employeePromotion');
 const EmployeePolicy = require('./employeePolicy');
 const EmployeePolicyAcknowledgement = require('./employeePolicyAcknowledgement');
 const OrganizationHoliday = require('./organizationHoliday');
@@ -80,6 +81,7 @@ const EmployeeTimeEntry = require('./employeeTimeEntry');
 const ExpenseClaim = require('./expenseClaim');
 const ExpenseReceipt = require('./expenseReceipt');
 const FinancialChangeProposal = require('./financialChangeProposal');
+const { CyberSecuritySetting, CyberSecurityTrainingRecord } = require('./cyberSecurity');
 const EmployeeMobileDevice = require('./employeeMobileDevice');
 const EmployeeDeviceLink = require('./employeeDeviceLink');
 const DpdpDocument = require('./dpdpDocument');
@@ -420,6 +422,12 @@ OrganizationHoliday.belongsTo(Organization, { foreignKey: 'organizationId' });
 Employee.hasMany(EmployeeTimeEntry, { foreignKey: 'employeeId' });
 EmployeeTimeEntry.belongsTo(Employee, { foreignKey: 'employeeId' });
 Employee.hasMany(ExpenseClaim, { foreignKey: 'employeeId' });
+Organization.hasOne(CyberSecuritySetting, { foreignKey: 'organizationId' });
+CyberSecuritySetting.belongsTo(Organization, { foreignKey: 'organizationId' });
+Organization.hasMany(CyberSecurityTrainingRecord, { foreignKey: 'organizationId' });
+CyberSecurityTrainingRecord.belongsTo(Organization, { foreignKey: 'organizationId' });
+Employee.hasOne(CyberSecurityTrainingRecord, { foreignKey: 'employeeId' });
+CyberSecurityTrainingRecord.belongsTo(Employee, { foreignKey: 'employeeId' });
 ExpenseClaim.belongsTo(Employee, { foreignKey: 'employeeId' });
 ExpenseClaim.hasOne(ExpenseReceipt, { foreignKey: 'claimId' });
 ExpenseReceipt.belongsTo(ExpenseClaim, { foreignKey: 'claimId' });
@@ -440,6 +448,25 @@ EmployeeTransfer.belongsTo(EmployeeCompensationAssignment, { foreignKey: 'compen
 EmployeeOrganizationAssignment.belongsTo(EmployeeTransfer, { foreignKey: 'transferId', onDelete: 'RESTRICT' });
 for (const [as, foreignKey] of [['Preparer', 'preparedBy'], ['Approver', 'decidedBy']]) {
   EmployeeTransfer.belongsTo(User, { as, foreignKey, onDelete: 'RESTRICT' });
+}
+
+// Employee Promotion Associations
+OrganizationPosition.belongsTo(PostCadre, { as: 'EligibleFromPostCadre', foreignKey: 'eligibleFromPostCadreId', onDelete: 'RESTRICT' });
+OrganizationPosition.belongsTo(PayScale, { as: 'TargetPayScale', foreignKey: 'targetPayScaleId', onDelete: 'RESTRICT' });
+Employee.hasMany(EmployeePromotion, { foreignKey: 'employeeId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(Employee, { foreignKey: 'employeeId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(OrganizationPosition, { as: 'TargetPosition', foreignKey: 'targetPositionId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(OrganizationPosition, { as: 'PreviousPosition', foreignKey: 'previousPositionId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(OrganizationBranch, { as: 'TargetBranch', foreignKey: 'targetBranchId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(OrganizationDepartment, { as: 'TargetDepartment', foreignKey: 'targetDepartmentId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(PostCadre, { as: 'TargetPostCadre', foreignKey: 'targetPostCadreId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(PostCadre, { as: 'PreviousPostCadre', foreignKey: 'previousPostCadreId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(PayScale, { as: 'PreviousPayScale', foreignKey: 'previousPayScaleId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(PayScale, { as: 'NewPayScale', foreignKey: 'newPayScaleId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(PayStage, { as: 'PreviousStage', foreignKey: 'previousStageId', onDelete: 'RESTRICT' });
+EmployeePromotion.belongsTo(PayStage, { as: 'NewStage', foreignKey: 'newStageId', onDelete: 'RESTRICT' });
+for (const [as, foreignKey] of [['Preparer', 'preparedBy'], ['Approver', 'decidedBy']]) {
+  EmployeePromotion.belongsTo(User, { as, foreignKey, onDelete: 'RESTRICT' });
 }
 
 // DPDP Compliance Associations
@@ -521,6 +548,7 @@ module.exports = {
   DpdpRetentionProposal,
   DpdpDeletionResult,
   EmployeeTransfer,
+  EmployeePromotion,
   OrganizationDepartment,
   OrganizationPosition,
   EmployeeOrganizationAssignment,
@@ -602,4 +630,6 @@ module.exports = {
   EmployeeTimeEntry,
   ExpenseClaim,
   ExpenseReceipt,
+  CyberSecuritySetting,
+  CyberSecurityTrainingRecord,
 };

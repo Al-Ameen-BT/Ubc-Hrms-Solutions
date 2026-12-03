@@ -28,6 +28,9 @@ export const employeeApi = {
   denyDeviceLink: (id) => api.post(`/me/devices/link/${id}/deny`, {}),
   cancelDeviceLink: (id) => api.post(`/me/devices/link/${id}/cancel`, {}),
   revokeDevice: (id) => api.post(`/me/devices/${id}/revoke`, {}),
+  cyberSecurity: () => api.get('/me/cyber-security'),
+  completeCyberModule: (moduleId) => api.post(`/me/cyber-security/modules/${encodeURIComponent(moduleId)}/complete`, {}),
+  submitCyberExam: (answers) => api.post('/me/cyber-security/exam', { answers }),
 };
 
 export const employeeAdminApi = {
@@ -43,4 +46,6 @@ export const employeeAdminApi = {
   decideExpense: (id, decision, reason) => api.post(`/org/expenses/${id}/decide`, { decision, reason }),
   payExpense: (id, paymentReference, paidAt) => api.post(`/org/expenses/${id}/pay`, { paymentReference, paidAt }),
   openExpenseReceipt: (id) => openFile(`/org/expenses/${id}/receipt`),
+  cyberSecurityCompliance: () => api.get('/org/cyber-security/compliance'),
+  updateCyberSecuritySettings: (data) => api.put('/org/cyber-security/settings', data),
 };

@@ -14,15 +14,15 @@ const router = express.Router(), legacy = express.Router();
 const fields = {
   branches: ['number', 'code', 'branchCode', 'name', 'address', 'phone', 'unitType', 'isHeadOffice', 'status', 'displayOrder'],
   departments: ['code', 'name', 'branchId', 'status', 'displayOrder'],
-  positions: ['code', 'name', 'branchId', 'departmentId', 'postCadreId', 'reportsToPositionId', 'capacity', 'leadershipVisible', 'status', 'displayOrder'],
+  positions: ['code', 'name', 'branchId', 'departmentId', 'postCadreId', 'reportsToPositionId', 'capacity', 'leadershipVisible', 'minServiceYears', 'requiredQualification', 'eligibleFromPostCadreId', 'targetPayScaleId', 'status', 'displayOrder'],
   assignments: ['employeeId', 'branchId', 'departmentId', 'positionId', 'effectiveFrom', 'effectiveTo'],
   responsibilities: ['employeeId', 'userId', 'responsibility', 'scopeType', 'branchId', 'effectiveFrom', 'effectiveTo'],
 };
-const refs = { branchId: 'OrganizationBranch', departmentId: 'OrganizationDepartment', positionId: 'OrganizationPosition', reportsToPositionId: 'OrganizationPosition', postCadreId: 'PostCadre', employeeId: 'Employee', userId: 'User' };
+const refs = { branchId: 'OrganizationBranch', departmentId: 'OrganizationDepartment', positionId: 'OrganizationPosition', reportsToPositionId: 'OrganizationPosition', postCadreId: 'PostCadre', eligibleFromPostCadreId: 'PostCadre', targetPayScaleId: 'PayScale', employeeId: 'Employee', userId: 'User' };
 const columns = {
   branches: ['id', 'number', 'code', 'name', 'address', 'phone', 'unitType', 'isHeadOffice', 'status', 'displayOrder'],
   departments: ['id', 'code', 'name', 'branchId', 'status', 'displayOrder'],
-  positions: ['id', 'code', 'name', 'branchId', 'departmentId', 'postCadreId', 'reportsToPositionId', 'capacity', 'leadershipVisible', 'status', 'displayOrder'],
+  positions: ['id', 'code', 'name', 'branchId', 'departmentId', 'postCadreId', 'reportsToPositionId', 'capacity', 'leadershipVisible', 'minServiceYears', 'requiredQualification', 'eligibleFromPostCadreId', 'targetPayScaleId', 'status', 'displayOrder'],
   assignments: ['id', 'employeeId', 'branchId', 'departmentId', 'positionId', 'effectiveFrom', 'effectiveTo', 'status'],
   responsibilities: ['id', 'employeeId', 'userId', 'responsibility', 'scopeType', 'branchId', 'effectiveFrom', 'effectiveTo', 'status'],
 };

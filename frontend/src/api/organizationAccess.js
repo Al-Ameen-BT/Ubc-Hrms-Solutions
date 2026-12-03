@@ -116,6 +116,16 @@ export const organizationAccessApi = {
   createTransfer: body => api.post('/org/transfers', body),
   approveTransfer: (id, reason) => api.post(`/org/transfers/${id}/approve`, { reason }),
   rejectTransfer: (id, reason) => api.post(`/org/transfers/${id}/reject`, { reason }),
+  promotions: status => api.get(`/org/promotions${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  eligibleForPromotion: (positionId, effectiveDate) => {
+    const query = new URLSearchParams({ positionId });
+    if (effectiveDate) query.set('effectiveDate', effectiveDate);
+    return api.get(`/org/promotions/eligible?${query.toString()}`);
+  },
+  previewPromotion: body => api.post('/org/promotions/preview', body),
+  proposePromotion: body => api.post('/org/promotions', body),
+  approvePromotion: (id, body) => api.post(`/org/promotions/${id}/approve`, body),
+  rejectPromotion: (id, body) => api.post(`/org/promotions/${id}/reject`, body),
 };
 
 export const canManageCustomRoles = readiness => !!readiness?.ready && readiness.accessControlMode === 'PERMISSIONS';
@@ -145,6 +155,7 @@ const ROUTES = {
   branches: [['hr.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],
   'organisation-explorer': [['chart.view'], []],
   'organisation-structure': [['structure.view', 'structure.manage', 'branches.view', 'branches.manage', 'departments.view', 'departments.manage', 'positions.view', 'positions.manage', 'assignments.view', 'assignments.manage', 'transfers.view', 'transfers.manage', 'chart.view'], []],
+  promotions: [['promotions.view', 'promotions.propose', 'promotions.approve'], ['ORG_ADMIN', 'HR_ADMIN', 'APPROVING_AUTHORITY']],
   payroll: [['payroll.view', 'payments.view'], PAYROLL_READERS], posts: [['structure.view', 'positions.view', 'hr.view', 'compensation.view'], STAFF],
   'pay-scales': [['compensation.view'], STAFF], 'pay-revisions': [['compensation.view'], STAFF],
   leave: [['leave.view'], PAYROLL_READERS], allowances: [['compensation.view'], PAYROLL_READERS],
@@ -157,10 +168,11 @@ const ROUTES = {
   'payroll-settings': [['compensation.view', 'settings.view'], ['ORG_ADMIN']], 'catalogue-adoption': [['compensation.view', 'settings.view'], FINANCIAL_READERS],
   'financial-changes': [['financialChanges.view'], FINANCIAL_READERS], 'mandatory-fields': [['settings.view'], ['ORG_ADMIN']],
   'dpdp-compliance': [['dpdp.view', 'dpdp.manage', 'settings.configure'], ['ORG_ADMIN', 'DATA_PROTECTION_OFFICER']],
+  'cyber-security': [['hr.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],
   audit: [['audit.view'], ['ORG_ADMIN']], 'roles-permissions': [['roles.manage'], []], users: [['users.manage'], ['ORG_ADMIN']],
   notifications: [['self.profile', 'chart.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'ACCOUNTS_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY', 'DEPARTMENT_HEAD', 'EMPLOYEE']],
 };
-const SELF = { payslips: 'self.payslips', leave: 'self.leave', calendar: 'self.leave', policies: 'self.policies', expenses: 'self.claims', workplace: 'chart.view', time: 'self.attendance', privacy: 'self.profile' };
+const SELF = { payslips: 'self.payslips', leave: 'self.leave', calendar: 'self.leave', policies: 'self.policies', expenses: 'self.claims', workplace: 'chart.view', time: 'self.attendance', privacy: 'self.profile', 'cyber-security': 'self.profile' };
 export const SERVICE_PERMISSIONS = {
   policy: [['hr.view'], ['ORG_ADMIN']], holidays: [['hr.view'], ['ORG_ADMIN', 'HR_ADMIN']],
   time: [['attendance.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],

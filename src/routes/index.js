@@ -23,6 +23,7 @@ router.use('/admin/bank-rule-catalogue', require('./bankRuleCatalogue'));
 
 // An Org Admin's own organisation settings.
 router.use('/org/dpdp', require('./dpdp'));
+router.use('/org/cyber-security', require('./orgCyberSecurity'));
 router.use('/org/employee-policy', require('./orgEmployeePolicy'));
 router.use('/org/catalogue-adoptions', require('./orgCatalogueAdoption'));
 router.use('/org/compensation', require('./orgCompensation'));
@@ -34,6 +35,7 @@ router.use('/org/time', require('./orgTime'));
 router.use('/org/expenses', require('./orgExpenses'));
 router.use('/org/structure', require('./orgStructure'));
 router.use('/org/transfers', require('./orgTransfers'));
+router.use('/org/promotions', require('./orgPromotions'));
 router.use('/org', require('./orgRoles'));
 router.use('/org', require('./orgStructure').legacy);
 router.use('/org', require('./orgSettings'));

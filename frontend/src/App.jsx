@@ -52,6 +52,7 @@ import { CatalogueAdoptionPage } from './features/org/CatalogueAdoptionPage';
 import { CompensationPage } from './features/employees/CompensationPage';
 import { FinancialApprovalsPage } from './features/org/FinancialApprovalsPage';
 import { OrganisationStructurePage } from './features/org/OrganisationStructurePage';
+import { PromotionsPage } from './features/org/PromotionsPage';
 import { BranchDashboardPage } from './features/org/BranchDashboardPage';
 import { OrganisationExplorerPage } from './features/org/OrganisationExplorerPage';
 
@@ -62,6 +63,7 @@ import { PublicPrivacyPage } from './features/privacy/PublicPrivacyPage';
 import { DpdpDocumentsPage } from './features/platform/DpdpDocumentsPage';
 import { PlatformRoleControlPage } from './features/platform/PlatformRoleControlPage';
 import { DpdpCompliancePage } from './features/org/DpdpCompliancePage';
+import { CyberSecurityCompliancePage } from './features/org/CyberSecurityCompliancePage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 
 function AppRoutes() {
@@ -152,6 +154,7 @@ function AppRoutes() {
 
         <Route path="org-profile" element={<Navigate to="/settings?tab=board" replace />} />
         <Route path="organisation-structure" element={<OrganisationStructurePage />} />
+        <Route path="promotions" element={<PromotionsPage />} />
         <Route path="organisation-explorer" element={<OrganisationExplorerPage />} />
         <Route path="branches/:branchId" element={<BranchDashboardPage />} />
         <Route path="settings" element={<SettingsPage />} />
@@ -162,6 +165,7 @@ function AppRoutes() {
         <Route path="audit" element={<AuditPage />} />
         <Route path="dpdp-documents" element={isSuperAdmin ? <DpdpDocumentsPage /> : <Navigate to="/" replace />} />
         <Route path="dpdp-compliance" element={<DpdpCompliancePage />} />
+        <Route path="cyber-security" element={<CyberSecurityCompliancePage />} />
         <Route path="account" element={<MyAccountPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="my/:section" element={<EmployeeServicesPage />} />
