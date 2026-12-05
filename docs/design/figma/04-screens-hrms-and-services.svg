@@ -1,0 +1,632 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2740" height="1988" viewBox="0 0 2740 1988">
+  <rect x="0" y="0" width="2740" height="1988" rx="0" fill="#E4EBF4" stroke="none" stroke-width="1" opacity="1" />
+  <text x="60" y="54" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#102B49" text-anchor="start">06 / HRMS Services &amp; 07 / Secondary Screens — High-Fidelity Fintech Screens</text>
+  <g id="HRMS / 01 / Payslips" transform="translate(60, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">HRMS / 01 / Payslips</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">HRMS</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Salary Passbook</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Salary Passbook</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">November 2026 · Net ₹48,520</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Share Payslip PDF</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        <rect x="23" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="HRMS / 02 / Leave" transform="translate(506, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">HRMS / 02 / Leave</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">HRMS</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">My Leave</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">My Leave</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Casual (12d) · Earned (18d)</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Submit Leave Request</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        <rect x="101" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="HRMS / 03 / Attendance" transform="translate(952, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">HRMS / 03 / Attendance</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">HRMS</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">My Attendance</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">My Attendance</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Dec 2026 · Checked In 09:28 AM</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Record Check-Out</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        <rect x="257" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">Time</text>
+      </g><g>
+        
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="HRMS / 04 / More Services" transform="translate(1398, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">HRMS / 04 / More Services</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">HRMS</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">More Services</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">More Services</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Notifications, Policies, Claims…</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Open Service</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="SERVICES / 01 / Notifications" transform="translate(1844, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">SERVICES / 01 / Notifications</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">SERVICES</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Notifications</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Notifications</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">DA Revision Circular (Unread)</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Mark as Read</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="SERVICES / 02 / Policies" transform="translate(2290, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">SERVICES / 02 / Policies</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">SERVICES</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Bank Policies</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Bank Policies</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Code of Conduct v3.0</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Acknowledge Policy</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="SERVICES / 03 / Calendar" transform="translate(60, 1044)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">SERVICES / 03 / Calendar</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">SERVICES</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">My Calendar</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">My Calendar</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Holidays, Leave &amp; Attendance Grid</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Switch Month</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="SERVICES / 04 / Workplace" transform="translate(506, 1044)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">SERVICES / 04 / Workplace</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">SERVICES</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">My Workplace</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">My Workplace</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Head Office &amp; Branch Directory</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">View Colleagues</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="SERVICES / 05 / Claims" transform="translate(952, 1044)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">SERVICES / 05 / Claims</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">SERVICES</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Reimbursements</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Reimbursements</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Travel Claim · ₹1,250 Approved</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Submit New Claim</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="SERVICES / 06 / Privacy" transform="translate(1398, 1044)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">SERVICES / 06 / Privacy</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">SERVICES</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Privacy &amp; DPDP</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Privacy &amp; DPDP</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Consents &amp; Data Rights Requests</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Raise Data Request</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+<g id="ACCOUNT / 01 / Profile & Security" transform="translate(1844, 1044)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">ACCOUNT / 01 / Profile &amp; Security</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <text x="20" y="140" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">ACCOUNT</text>
+      <text x="20" y="170" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Profile &amp; Security</text>
+      <g><rect x="20" y="196" width="350" height="260" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Profile &amp; Security</text>
+        <g><rect x="38" y="240" width="72" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="74" y="257" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">ACTIVE</text></g>
+        <text x="38" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">EMP1024 · Biometrics Enabled</text>
+        <g><text x="38" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Primary Status</text><text x="352" y="344" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">Synced</text><line x1="38" y1="360" x2="352" y2="360" stroke="#DCE4EE" /></g>
+        <g><rect x="38" y="386" width="314" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="417" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Change Password</text></g>
+      </g>
+      <g><rect x="20" y="474" width="350" height="210" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Recent Records</text>
+        <g><text x="38" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #1</text><text x="352" y="538" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">04 Dec 2026</text><line x1="38" y1="554" x2="352" y2="554" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #2</text><text x="352" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">01 Dec 2026</text><line x1="38" y1="600" x2="352" y2="600" stroke="#DCE4EE" /></g>
+        <g><text x="38" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Record #3</text><text x="352" y="630" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">28 Nov 2026</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#EAF0F7" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#65758A" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        <rect x="335" y="766" width="32" height="3" rx="1.5" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#246BCE" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+</svg>

@@ -81,7 +81,7 @@ const EmployeeTimeEntry = require('./employeeTimeEntry');
 const ExpenseClaim = require('./expenseClaim');
 const ExpenseReceipt = require('./expenseReceipt');
 const FinancialChangeProposal = require('./financialChangeProposal');
-const { CyberSecuritySetting, CyberSecurityTrainingRecord } = require('./cyberSecurity');
+const { CyberSecuritySetting, CyberSecurityTrainingRecord, CyberSecurityModule, CyberSecurityQuestion } = require('./cyberSecurity');
 const {
   ExamCourse, ExamCourseModule, ExamQuestion, ExamTemplate, ExamOrgPolicy, ExamAssignment, ExamAttempt,
 } = require('./examManagement');
@@ -661,4 +661,6 @@ module.exports = {
   ExpenseReceipt,
   CyberSecuritySetting,
   CyberSecurityTrainingRecord,
+  CyberSecurityModule,
+  CyberSecurityQuestion,
 };

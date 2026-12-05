@@ -37,6 +37,38 @@ function getGreeting(hour: number) {
   return 'Welcome back';
 }
 
+const WARM_MESSAGES = {
+  morning: [
+    'Wishing you a calm, bright, and productive morning ahead.',
+    'Thank you for bringing your best to our members today.',
+    'Start at your own pace — every small step counts today.',
+  ],
+  afternoon: [
+    'Hope your day is flowing smoothly — remember to hydrate and take a short breather.',
+    'Your dedication keeps our branches running with warmth and trust.',
+    'Halfway through the day — you are doing great.',
+  ],
+  evening: [
+    'Thank you for all your hard work and care today.',
+    'Winding down for the day? Remember to check out before you head home.',
+    'Wishing you a peaceful and restful evening ahead.',
+  ],
+  checkedOut: [
+    'Thank you for a wonderful day of service. Have a safe trip home!',
+    'Your shift is complete — enjoy your well-deserved rest.',
+  ],
+};
+
+function getWarmMessage(hour: number, slot: number, isCheckedOut: boolean) {
+  if (isCheckedOut) return WARM_MESSAGES.checkedOut[slot % WARM_MESSAGES.checkedOut.length];
+  const pool = hour >= 5 && hour < 12
+    ? WARM_MESSAGES.morning
+    : hour >= 12 && hour < 17
+      ? WARM_MESSAGES.afternoon
+      : WARM_MESSAGES.evening;
+  return pool[slot % pool.length];
+}
+
 function getFormattedISTDate(now: Date) {
   return new Intl.DateTimeFormat('en-IN', {
     weekday: 'long',
@@ -119,13 +151,25 @@ export function Home({ api, session, navigate }: { api: Api; session: EmployeeSe
     setPunchNotice('');
     try {
       await api.post('/me/time/check-out', {}, session.token);
-      setPunchNotice('Check-out recorded successfully.');
+      setPunchNotice('Check-out recorded. Thank you for a great day — safe travels home!');
       setRefreshAttendance(v => v + 1);
     } catch (err) {
       Alert.alert('Check-out error', err instanceof Error ? err.message : 'Unable to record check-out.');
     } finally {
       setPunchBusy(false);
     }
+  };
+
+  const confirmCheckOut = () => {
+    const worked = durationText ? ` (${durationText})` : '';
+    Alert.alert(
+      'Heading out for the day?',
+      `Thank you for your hard work today, ${greetingName}${worked}. Would you like to record your check-out now?`,
+      [
+        { text: 'Stay Checked In', style: 'cancel' },
+        { text: 'Yes, Check Out', onPress: handleCheckOut },
+      ],
+    );
   };
 
   // Calculate duty duration
@@ -192,6 +236,8 @@ export function Home({ api, session, navigate }: { api: Api; session: EmployeeSe
     return { days, presentDays, onTimeRate, avgHrs };
   }, [attendance.data, today]);
 
+  const warmSlot = Math.floor(clock.getMinutes() * 6 + clock.getSeconds() / 10);
+  const warmMessage = getWarmMessage(hour, warmSlot, isCheckedOut);
   const latestPayslip = payslips.data?.[0];
 
   return (
@@ -203,6 +249,9 @@ export function Home({ api, session, navigate }: { api: Api; session: EmployeeSe
             <Text style={local.greetingEyebrow}>EMPLOYEE SELF-SERVICE</Text>
             <Text style={local.greetingTitle}>{greeting}, {greetingName}</Text>
             <Text style={local.dateText}>{getFormattedISTDate(clock)}</Text>
+            <Text style={{ color: '#D7E7F8', fontSize: 13, lineHeight: 19, marginTop: 6, fontWeight: '500' }}>
+              {warmMessage}
+            </Text>
           </View>
           <Avatar name={employee?.name || session.user.name} photoUrl={employeePhotoUrl} size={66} isOnline={true} showStatus={true} />
         </View>
@@ -262,13 +311,13 @@ export function Home({ api, session, navigate }: { api: Api; session: EmployeeSe
           {/* Quick Punch Action Buttons */}
           <View style={local.punchActions}>
             {!isCheckedIn ? (
-              <Action title="Punch In Now" busy={punchBusy} onPress={handleCheckIn} />
+              <Action title="Check In Now" busy={punchBusy} onPress={handleCheckIn} />
             ) : !isCheckedOut ? (
-              <Action title="Punch Out" secondary busy={punchBusy} onPress={handleCheckOut} />
+              <Action title="Check Out for the Day" secondary busy={punchBusy} onPress={confirmCheckOut} />
             ) : (
               <View style={local.shiftDoneRow}>
                 <CheckCircleIcon color={colors.green} size={18} />
-                <Text style={local.shiftDoneText}>Today's duty shift is completed</Text>
+                <Text style={local.shiftDoneText}>Today's duty shift is completed — thank you!</Text>
               </View>
             )}
           </View>

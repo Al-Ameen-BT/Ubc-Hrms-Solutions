@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2740" height="1044" viewBox="0 0 2740 1044">
+  <rect x="0" y="0" width="2740" height="1044" rx="0" fill="#E4EBF4" stroke="none" stroke-width="1" opacity="1" />
+  <text x="60" y="54" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#102B49" text-anchor="start">04 / Authentication &amp; 05 / Employee Dashboard — High-Fidelity Fintech Screens</text>
+  <g id="AUTH / 01 / Splash" transform="translate(60, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">AUTH / 01 / Splash</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#102B49" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    
+    
+      <rect x="143" y="250" width="104" height="104" rx="28" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+      <rect x="167" y="274" width="24" height="56" rx="8" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+      <rect x="199" y="290" width="24" height="40" rx="8" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+      <text x="195" y="396" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="middle">UCB-HRMS</text>
+      <text x="195" y="424" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#9CC4EE" text-anchor="middle">Cooperative Banking Employee Suite</text>
+      <rect x="115" y="468" width="160" height="6" rx="3" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+      <rect x="115" y="468" width="96" height="6" rx="3" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    
+    
+  </g>
+<g id="AUTH / 02 / Privacy" transform="translate(506, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">AUTH / 02 / Privacy</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    
+    
+      <text x="20" y="64" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">PRIVACY &amp; DPDP</text>
+      <text x="20" y="94" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Data Protection Notice</text>
+      <g><rect x="20" y="120" width="350" height="220" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="150" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Platform Terms &amp; Privacy</text>
+        <text x="38" y="174" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">• Terms of Service (v2.1)</text>
+        <text x="38" y="202" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">• DPDP Privacy Notice (v2.1)</text>
+        <text x="38" y="238" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="400" fill="#65758A" text-anchor="start">Payroll, attendance and KYC data are</text>
+        <text x="38" y="258" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="400" fill="#65758A" text-anchor="start">encrypted and bank-scoped.</text>
+      </g>
+      <g><rect x="20" y="360" width="350" height="220" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="390" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Required Affirmations</text>
+        <rect x="38" y="412" width="22" height="22" rx="6" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <text x="70" y="428" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Accept Terms of Service</text>
+        <rect x="38" y="456" width="22" height="22" rx="6" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+        <text x="70" y="472" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Accept DPDP Privacy Notice</text>
+        <rect x="38" y="500" width="22" height="22" rx="6" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="2" opacity="1" />
+        <text x="70" y="516" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">Confirm 18 years or older</text>
+      </g>
+      <g><rect x="20" y="612" width="350" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="643" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Continue to QR Link</text></g>
+    
+    
+  </g>
+<g id="AUTH / 03 / QR Link Guide" transform="translate(952, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">AUTH / 03 / QR Link Guide</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    
+    
+      <text x="20" y="64" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">DEVICE LINKING · QR ONLY</text>
+      <text x="20" y="94" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Link your employee app</text>
+      <g><rect x="20" y="130" width="350" height="360" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="160" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">3-Step Portal QR Linking</text>
+        <text x="38" y="188" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">1. Open your web portal on a computer.</text>
+        <text x="38" y="220" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">2. Go to My Account → Linked devices.</text>
+        <text x="38" y="252" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="start">3. Create a QR code, then scan here.</text>
+        <rect x="85" y="286" width="220" height="170" rx="16" fill="#EAF0F7" stroke="none" stroke-width="1" opacity="1" />
+        <text x="195" y="376" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="400" fill="#65758A" text-anchor="middle">[ Secure QR Pairing ]</text>
+      </g>
+      <g><rect x="20" y="514" width="350" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="545" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Scan Portal QR Code</text></g>
+    
+    
+  </g>
+<g id="AUTH / 04 / QR Pairing" transform="translate(1398, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">AUTH / 04 / QR Pairing</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    
+    
+      <text x="20" y="64" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="start">DEVICE LINK</text>
+      <text x="20" y="94" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#182536" text-anchor="start">Approve this phone</text>
+      <g><rect x="20" y="130" width="350" height="360" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="160" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Scan Portal QR Code</text>
+        <rect x="65" y="184" width="260" height="200" rx="20" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="125" y="214" width="140" height="140" rx="16" fill="none" stroke="#42B7AE" stroke-width="3" opacity="1" />
+        <text x="195" y="424" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="800" fill="#246BCE" text-anchor="middle">Verification Code: A7K-92M</text>
+        <g><rect x="112" y="442" width="139.2" height="26" rx="13" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" /><text x="181.6" y="459" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#246BCE" text-anchor="middle">WAITING APPROVAL</text></g>
+      </g>
+      <g><rect x="20" y="514" width="350" height="52" rx="14" fill="#EAF0F7" stroke="#DCE4EE" stroke-width="1.5" opacity="1" /><text x="195" y="545" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#182536" text-anchor="middle">Cancel &amp; Start Again</text></g>
+    
+    
+  </g>
+<g id="AUTH / 05 / Biometric Lock" transform="translate(1844, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">AUTH / 05 / Biometric Lock</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#102B49" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    
+    
+      <g><rect x="24" y="190" width="342" height="440" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+        <rect x="159" y="226" width="72" height="72" rx="20" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" />
+        <text x="195" y="268" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#246BCE" text-anchor="middle">FACE ID</text>
+        <text x="195" y="330" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" fill="#182536" text-anchor="middle">Application Locked</text>
+        <text x="195" y="360" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="middle">Verify biometrics to resume session</text>
+        <g><rect x="44" y="420" width="302" height="52" rx="14" fill="#246BCE" stroke="none" stroke-width="1.5" opacity="1" /><text x="195" y="451" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">Unlock with Biometrics</text></g>
+        <g><rect x="44" y="488" width="302" height="52" rx="14" fill="#EAF0F7" stroke="#DCE4EE" stroke-width="1.5" opacity="1" /><text x="195" y="519" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#182536" text-anchor="middle">Sign out</text></g>
+      </g>
+    
+    
+  </g>
+<g id="HOME / 01 / Dashboard" transform="translate(2290, 100)">
+    <text x="0" y="-14" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">HOME / 01 / Dashboard</text>
+    <rect x="0" y="0" width="390" height="844" rx="36" fill="#F3F6FB" stroke="#BAC6D6" stroke-width="2" opacity="1" />
+    <g>
+    <rect x="0" y="0" width="390" height="108" rx="0" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="20" y="44" width="44" height="44" rx="14" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="30" y="54" width="10" height="24" rx="4" fill="#42B7AE" stroke="none" stroke-width="1" opacity="1" />
+    <rect x="44" y="62" width="10" height="16" rx="4" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+    <text x="76" y="62" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#9CC4EE" text-anchor="start">KERALA URBAN CO-OP BANK</text>
+    <text x="76" y="84" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="17" font-weight="800" fill="#FFFFFF" text-anchor="start">Ananya Menon</text>
+    <rect x="330" y="48" width="38" height="38" rx="19" fill="#194D78" stroke="none" stroke-width="1" opacity="1" />
+    <text x="349" y="72" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AM</text>
+  </g>
+    
+      <rect x="20" y="122" width="350" height="118" rx="18" fill="#102B49" stroke="none" stroke-width="1" opacity="1" />
+      <text x="36" y="148" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#9CC4EE" text-anchor="start">GOOD MORNING, ANANYA</text>
+      <text x="36" y="174" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF" text-anchor="start">Wishing you a calm, bright day!</text>
+      <text x="36" y="198" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="400" fill="#D7E7F8" text-anchor="start">Dynamic kind message rotates by time of day</text>
+      <g><rect x="36" y="208" width="175.20000000000002" height="26" rx="13" fill="#E8F0FC" stroke="none" stroke-width="1" opacity="1" /><text x="123.60000000000001" y="225" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#246BCE" text-anchor="middle">EMP1024 · Head Office</text></g>
+      <g><rect x="20" y="254" width="350" height="186" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="284" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Today’s Attendance</text>
+        <g><rect x="38" y="294" width="175.20000000000002" height="26" rx="13" fill="#E6F5EF" stroke="none" stroke-width="1" opacity="1" /><text x="125.60000000000001" y="311" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#16845B" text-anchor="middle">CHECKED IN · 09:28 AM</text></g>
+        <g><text x="38" y="350" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="400" fill="#65758A" text-anchor="start">Duration</text><text x="352" y="350" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#182536" text-anchor="end">0h 47m active</text></g>
+        <g><rect x="38" y="372" width="314" height="52" rx="14" fill="#EAF0F7" stroke="#DCE4EE" stroke-width="1.5" opacity="1" /><text x="195" y="403" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#182536" text-anchor="middle">Check Out for the Day</text></g>
+      </g>
+      <rect x="38" y="454" width="314" height="118" rx="16" fill="#FFFFFF" stroke="#246BCE" stroke-width="2" opacity="1" />
+      <text x="54" y="480" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#102B49" text-anchor="start">Kind Check-Out Confirmation</text>
+      <text x="54" y="502" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="400" fill="#65758A" text-anchor="start">“Thank you for your hard work today!</text>
+      <text x="54" y="520" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="400" fill="#65758A" text-anchor="start">Would you like to check out now?”</text>
+      <rect x="54" y="534" width="134" height="30" rx="8" fill="#EAF0F7" stroke="none" stroke-width="1" opacity="1" />
+      <text x="121" y="554" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#182536" text-anchor="middle">Stay Checked In</text>
+      <rect x="200" y="534" width="136" height="30" rx="8" fill="#246BCE" stroke="none" stroke-width="1" opacity="1" />
+      <text x="268" y="554" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">Yes, Check Out</text>
+      <g><rect x="20" y="586" width="350" height="146" rx="18" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" /><text x="38" y="616" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#182536" text-anchor="start">Quick Access &amp; Latest Pay</text>
+        <g><text x="38" y="646" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#182536" text-anchor="start">Nov 2026 Net Pay</text><text x="352" y="646" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" fill="#16845B" text-anchor="end">₹48,520</text></g>
+        <g><rect x="38" y="668" width="314" height="52" rx="14" fill="#EAF0F7" stroke="#DCE4EE" stroke-width="1.5" opacity="1" /><text x="195" y="699" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#182536" text-anchor="middle">Payslips · Leave · Org Calendar</text></g>
+      </g>
+    
+    <g>
+    <rect x="0" y="766" width="390" height="78" rx="0" fill="#FFFFFF" stroke="#DCE4EE" stroke-width="1" opacity="1" />
+    <g>
+        
+        <rect x="17" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="32" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="39" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Pay</text>
+      </g><g>
+        
+        <rect x="95" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="110" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="117" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Leave</text>
+      </g><g>
+          <rect x="171" y="752" width="48" height="48" rx="24" fill="#246BCE" stroke="#FFFFFF" stroke-width="2" opacity="1" />
+          <rect x="188" y="769" width="14" height="14" rx="3" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="1" />
+          <text x="195" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="800" fill="#246BCE" text-anchor="middle">Home</text>
+        </g><g>
+        
+        <rect x="251" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="266" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="273" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">Time</text>
+      </g><g>
+        
+        <rect x="329" y="778" width="44" height="30" rx="15" fill="transparent" stroke="none" stroke-width="1" opacity="1" />
+        <rect x="344" y="786" width="14" height="14" rx="4" fill="none" stroke="#65758A" stroke-width="2" opacity="1" />
+        <text x="351" y="824" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#65758A" text-anchor="middle">More</text>
+      </g>
+  </g>
+  </g>
+</svg>

@@ -19,16 +19,25 @@ on:
           - 'production'
           - 'none (build and test only)'
 
+permissions:
+  contents: read
+  packages: write
+  security-events: write
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
 jobs:
   # =========================================================================
-  # 1. Quality, Types & Security Audit Gate
+  # 1. Quality, Types, UI Standards & Security Audit Gate
   # =========================================================================
   quality-gate:
-    name: Code Quality & Security Audit
+    name: Code Quality, UI Standards & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -39,6 +48,9 @@ jobs:
         with:
           node-version: 20
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
 
       - name: Install backend dependencies
         run: npm ci
@@ -56,18 +68,28 @@ jobs:
       - name: Shell script syntax verification
         run: bash -n deploy.sh deploy/lib/common.sh
 
+      - name: Professional UI standards verification
+        run: npm run ui:standards
+
       - name: Frontend TypeScript type check & production asset compile
         working-directory: frontend
         run: npm run build
 
+      - name: Upload frontend production build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 7
+
       - name: Dependency security vulnerability audit
-        run: npm audit --audit-level=high || echo "Audit completed with warnings; review non-blocking CVEs."
+        run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit reported high/critical vulnerabilities; review before release."
 
   # =========================================================================
-  # 2. Automated Test Suite (382 Unit & Integration Tests)
+  # 2. Automated Test Suite (Backend + Mobile)
   # =========================================================================
   test-suite:
-    name: Backend Test Suite (Dialect Verification)
+    name: Automated Test Suite
     needs: quality-gate
     runs-on: ubuntu-latest
     steps:
@@ -79,8 +101,11 @@ jobs:
         with:
           node-version: 20
           cache: 'npm'
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
 
-      - name: Install dependencies
+      - name: Install backend dependencies
         run: npm ci
 
       - name: Run backend unit and integration tests
@@ -89,13 +114,22 @@ jobs:
           JWT_SECRET: local-test-jwt-secret-minimum-32-chars-long-abc
         run: npm test
 
+      - name: Install & test mobile package
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
   # =========================================================================
-  # 3. Multi-Stage Container Build & Image Vulnerability Scan
+  # 3. Multi-Stage Container Build, Scan & GHCR Publish
   # =========================================================================
   container-build:
-    name: Container Build & Security Scan
+    name: Container Build, Scan & Publish
     needs: test-suite
     runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tags }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -103,43 +137,73 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build rootless application container image
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata (tags & labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+
+      - name: Build & push rootless container image
         uses: docker/build-push-action@v5
         with:
           context: .
           file: ./Containerfile
-          push: false
-          load: true
-          tags: ucb-hrms-payroll:latest
+          push: ${{ github.event_name != 'pull_request' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ github.event_name != 'pull_request' && steps.meta.outputs.tags || 'ucb-hrms-payroll:pr-test' }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Run Trivy container vulnerability scanner
-        uses: aquasecurity/trivy-action@master
+        if: github.event_name == 'pull_request'
+        uses: aquasecurity/trivy-action@0.28.0
         with:
-          image-ref: 'ucb-hrms-payroll:latest'
+          image-ref: 'ucb-hrms-payroll:pr-test'
           format: 'table'
-          exit-code: '0' # Non-blocking on base OS patches; reports security posture
+          exit-code: '0'
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
 
   # =========================================================================
-  # 4. Continuous Deployment: UAT Server (Automated on Main push)
+  # 4. Continuous Deployment: UAT Server (Main push or manual dispatch)
   # =========================================================================
   deploy-uat:
-    name: Deploy to UAT (172.17.121.200)
+    name: Deploy to UAT
     needs: container-build
     if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && github.event.inputs.target_env == 'uat')
     runs-on: ubuntu-latest
     environment: uat
     steps:
-      - name: Deploy via SSH to UAT Server
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Check UAT SSH configuration
+        id: uat_check
         env:
           UAT_SSH_HOST: ${{ secrets.UAT_SSH_HOST }}
-          UAT_SSH_USER: ${{ secrets.UAT_SSH_USER }}
-          UAT_SSH_KEY: ${{ secrets.UAT_SSH_KEY }}
+        run: |
+          if [ -z "$UAT_SSH_HOST" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::UAT_SSH_HOST secret is not configured; skipping SSH deployment."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy via SSH to UAT Server
+        if: steps.uat_check.outputs.configured == 'true'
+        uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.UAT_SSH_HOST }}
           username: ${{ secrets.UAT_SSH_USER }}
@@ -153,11 +217,13 @@ jobs:
             ./deploy.sh --stage 4
             ./deploy.sh --stage 5
             echo "==> Verifying UAT endpoints..."
-            curl -k -f https://localhost:8443/healthz
-            curl -k -f https://localhost:8443/ready
+            curl -k -f --retry 5 --retry-delay 5 https://localhost:8443/healthz
+            curl -k -f --retry 5 --retry-delay 5 https://localhost:8443/ready
             echo "==> UAT deployment and health checks passed."
 
-  # The UAT branch is the acceptance lane. Deployment runs only after CI succeeds.
+  # =========================================================================
+  # 5. UAT Acceptance Validation (UAT branch)
+  # =========================================================================
   uat-acceptance:
     name: UAT Acceptance Validation
     needs: container-build
@@ -165,34 +231,42 @@ jobs:
     runs-on: ubuntu-latest
     environment: uat
     steps:
-      - name: Require configured UAT endpoint
-        env:
-          UAT_BASE_URL: ${{ secrets.UAT_BASE_URL }}
-        run: test -n "$UAT_BASE_URL"
-      - name: Check UAT health and readiness
+      - name: Check UAT endpoint health and readiness
         env:
           UAT_BASE_URL: ${{ secrets.UAT_BASE_URL }}
         run: |
+          if [ -z "$UAT_BASE_URL" ]; then
+            echo "::notice::UAT_BASE_URL secret is not configured; skipping HTTP readiness check."
+            exit 0
+          fi
           curl --fail --silent --show-error --retry 5 --retry-delay 10 "$UAT_BASE_URL/healthz"
           curl --fail --silent --show-error --retry 5 --retry-delay 10 "$UAT_BASE_URL/ready"
 
   # =========================================================================
-  # 5. Continuous Deployment: Production Environment (Manual Gate / Tag)
+  # 6. Continuous Deployment: Production Environment (Protected Gate / Tag)
   # =========================================================================
   deploy-production:
     name: Deploy to Production (Protected Gate)
     needs: container-build
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.target_env == 'production')
     runs-on: ubuntu-latest
-    environment: production # Protected environment with mandatory manual approvals
+    environment: production
     steps:
-      - name: Deploy via SSH to Production Cluster
-        uses: appleboy/ssh-action@v1.0.3
-        if: env.PROD_SSH_HOST != ''
+      - name: Check Production SSH configuration
+        id: prod_check
         env:
           PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
-          PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
-          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+        run: |
+          if [ -z "$PROD_SSH_HOST" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PROD_SSH_HOST secret is not configured; skipping production SSH deployment."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy via SSH to Production Cluster
+        if: steps.prod_check.outputs.configured == 'true'
+        uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.PROD_SSH_HOST }}
           username: ${{ secrets.PROD_SSH_USER }}
@@ -202,8 +276,8 @@ jobs:
             echo "==> Executing Production Zero-Downtime Deployment..."
             cd /opt/ucb-hrms-solutions
             git fetch --tags
-            git checkout ${{ github.ref_name }}
+            git checkout "${{ github.ref_name }}"
             ./deploy.sh --stage 4
             ./deploy.sh --stage 5
-            ./deploy.sh --stage 8 # Full health and readiness verification
+            ./deploy.sh --stage 8
             echo "==> Production Deployment Verified."

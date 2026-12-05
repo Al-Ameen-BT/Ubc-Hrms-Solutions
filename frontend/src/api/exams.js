@@ -42,3 +42,11 @@ export const meExamsApi = {
   submit: (attemptId, answers) => api.post(`/me/exams/attempts/${attemptId}/submit`, { answers }),
   certificate: assignmentId => api.get(`/me/exams/${assignmentId}/certificate`),
 };
+
+export const adminCyberSecurityApi = {
+  content: () => api.get('/admin/cyber-security/content'),
+  createModule: body => api.post('/admin/cyber-security/modules', body),
+  updateModule: (id, body) => api.put(`/admin/cyber-security/modules/${id}`, body),
+  createQuestion: body => api.post('/admin/cyber-security/questions', body),
+  updateQuestion: (id, body) => api.put(`/admin/cyber-security/questions/${id}`, body),
+};

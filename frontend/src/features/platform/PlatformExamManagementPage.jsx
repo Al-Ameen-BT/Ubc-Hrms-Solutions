@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { adminExamsApi } from '../../api/exams';
+import { adminCyberSecurityApi, adminExamsApi } from '../../api/exams';
 import { Badge, Button, Card, EmptyState, Input, Modal, StatLedger, useToast } from '../../components/ui';
 
 const STATUS_TONE = {
@@ -9,6 +9,8 @@ const STATUS_TONE = {
   REVIEWED: 'info',
   APPROVED: 'success',
   PUBLISHED: 'success',
+  ACTIVE: 'success',
+  INACTIVE: 'default',
   PILOT: 'default',
   WARNING: 'warning',
   ENFORCED: 'danger',
@@ -18,6 +20,10 @@ export function PlatformExamManagementPage() {
   const toast = useToast();
   const qc = useQueryClient();
   const [tab, setTab] = useState('content');
+
+  // Security Training Content form
+  const [secModForm, setSecModForm] = useState({ title: '', durationMinutes: '5', summary: '', keyPointsText: '' });
+  const [secQForm, setSecQForm] = useState({ question: '', opt0: '', opt1: '', opt2: '', opt3: '', correctIndex: '0', explanation: '' });
 
   // Course form
   const [courseForm, setCourseForm] = useState({ code: '', titleEn: '', titleMl: '', scope: 'GLOBAL', organizationId: '' });
@@ -48,6 +54,7 @@ export function PlatformExamManagementPage() {
   const policiesQ = useQuery({ queryKey: ['admin', 'exams', 'policies'], queryFn: () => adminExamsApi.policies() });
   const orgsQ = useQuery({ queryKey: ['admin', 'exams', 'orgs'], queryFn: () => adminExamsApi.organizations() });
   const complianceQ = useQuery({ queryKey: ['admin', 'exams', 'compliance'], queryFn: () => adminExamsApi.compliance() });
+  const secContentQ = useQuery({ queryKey: ['admin', 'cyber-security', 'content'], queryFn: () => adminCyberSecurityApi.content() });
 
   const courses = coursesQ.data?.rows || coursesQ.data || [];
   const questions = questionsQ.data?.rows || questionsQ.data || [];
@@ -55,6 +62,8 @@ export function PlatformExamManagementPage() {
   const policies = policiesQ.data?.rows || policiesQ.data || [];
   const orgs = orgsQ.data?.rows || orgsQ.data || [];
   const compliance = complianceQ.data?.rows || complianceQ.data || [];
+  const secModules = secContentQ.data?.modules || [];
+  const secQuestions = secContentQ.data?.questions || [];
 
   const stats = useMemo(() => ({
     courses: courses.length,
@@ -124,13 +133,33 @@ export function PlatformExamManagementPage() {
     onError: e => toast.error(e.message),
   });
 
+  const secModMut = useMutation({
+    mutationFn: ({ id, body }) => (id ? adminCyberSecurityApi.updateModule(id, body) : adminCyberSecurityApi.createModule(body)),
+    onSuccess: () => {
+      toast.success('Security training module saved.');
+      qc.invalidateQueries({ queryKey: ['admin', 'cyber-security', 'content'] });
+      setSecModForm({ title: '', durationMinutes: '5', summary: '', keyPointsText: '' });
+    },
+    onError: e => toast.error(e.message),
+  });
+
+  const secQMut = useMutation({
+    mutationFn: ({ id, body }) => (id ? adminCyberSecurityApi.updateQuestion(id, body) : adminCyberSecurityApi.createQuestion(body)),
+    onSuccess: () => {
+      toast.success('Security training question saved.');
+      qc.invalidateQueries({ queryKey: ['admin', 'cyber-security', 'content'] });
+      setSecQForm({ question: '', opt0: '', opt1: '', opt2: '', opt3: '', correctIndex: '0', explanation: '' });
+    },
+    onError: e => toast.error(e.message),
+  });
+
   return (
     <div className="page-container" style={{ display: 'grid', gap: 'var(--space-4, 16px)' }}>
       <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 className="page-title">Exam Management (Platform Control)</h1>
           <p className="page-subtitle">
-            Manage bilingual (EN / ML) content library, translation approval gates, exam templates, per-organisation policies, and compliance.
+            Manage bilingual (EN / ML) content library, Security Training content, exam templates, per-organisation policies, and compliance.
           </p>
         </div>
         <div className="row-actions">
@@ -139,6 +168,7 @@ export function PlatformExamManagementPage() {
             ['templates', 'Exam Templates'],
             ['policies', 'Org Policies & Assign'],
             ['compliance', 'Cross-Org Compliance'],
+            ['sec-training', 'Security Training Content'],
           ].map(([k, label]) => (
             <Button key={k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>{label}</Button>
           ))}
@@ -511,6 +541,122 @@ export function PlatformExamManagementPage() {
             </div>
           )}
         </Card>
+      )}
+
+      {tab === 'sec-training' && (
+        <div style={{ display: 'grid', gap: 'var(--space-4, 16px)' }}>
+          <Card title="Add Security Training Module">
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                secModMut.mutate({
+                  body: {
+                    title: secModForm.title,
+                    durationMinutes: Number(secModForm.durationMinutes) || 5,
+                    summary: secModForm.summary,
+                    keyPoints: secModForm.keyPointsText.split('\n').map(s => s.trim()).filter(Boolean),
+                  },
+                });
+              }}
+              className="form-grid"
+            >
+              <Input id="sec-m-title" label="Module title" required value={secModForm.title} onChange={e => setSecModForm({ ...secModForm, title: e.target.value })} />
+              <Input id="sec-m-dur" label="Duration (mins)" type="number" min="1" value={secModForm.durationMinutes} onChange={e => setSecModForm({ ...secModForm, durationMinutes: e.target.value })} />
+              <Input id="sec-m-sum" label="Summary" value={secModForm.summary} onChange={e => setSecModForm({ ...secModForm, summary: e.target.value })} />
+              <Input id="sec-m-kp" label="Key points (one per line)" value={secModForm.keyPointsText} onChange={e => setSecModForm({ ...secModForm, keyPointsText: e.target.value })} />
+              <div className="row-actions" style={{ alignItems: 'end' }}>
+                <Button type="submit" loading={secModMut.isPending}>Add Module</Button>
+              </div>
+            </form>
+
+            <div className="org-table-scroll" style={{ marginTop: '14px' }}>
+              <table className="table">
+                <thead><tr><th>Order</th><th>Title</th><th>Duration</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  {secModules.map(m => (
+                    <tr key={m.id}>
+                      <td className="mono">{m.sortOrder}</td>
+                      <td><div><strong>{m.title}</strong></div><div style={{ fontSize: '0.8rem', opacity: 0.75 }}>{m.summary}</div></td>
+                      <td className="mono">{m.durationMinutes}m</td>
+                      <td><Badge variant={STATUS_TONE[m.status] || 'default'}>{m.status}</Badge></td>
+                      <td>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => secModMut.mutate({ id: m.id, body: { status: m.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' } })}
+                        >
+                          {m.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card title="Add Security Training Question">
+            <form
+              onSubmit={e => {
+                e.preventDefault();
+                secQMut.mutate({
+                  body: {
+                    question: secQForm.question,
+                    options: [secQForm.opt0, secQForm.opt1, secQForm.opt2, secQForm.opt3],
+                    correctIndex: Number(secQForm.correctIndex),
+                    explanation: secQForm.explanation,
+                  },
+                });
+              }}
+              style={{ display: 'grid', gap: '12px' }}
+            >
+              <div className="form-grid">
+                <Input id="sec-q-text" label="Question" required value={secQForm.question} onChange={e => setSecQForm({ ...secQForm, question: e.target.value })} />
+                <Input id="sec-q-exp" label="Explanation" value={secQForm.explanation} onChange={e => setSecQForm({ ...secQForm, explanation: e.target.value })} />
+                <Input id="sec-q-o0" label="Option 1" required value={secQForm.opt0} onChange={e => setSecQForm({ ...secQForm, opt0: e.target.value })} />
+                <Input id="sec-q-o1" label="Option 2" required value={secQForm.opt1} onChange={e => setSecQForm({ ...secQForm, opt1: e.target.value })} />
+                <Input id="sec-q-o2" label="Option 3" required value={secQForm.opt2} onChange={e => setSecQForm({ ...secQForm, opt2: e.target.value })} />
+                <Input id="sec-q-o3" label="Option 4" required value={secQForm.opt3} onChange={e => setSecQForm({ ...secQForm, opt3: e.target.value })} />
+                <div className="field">
+                  <label className="field-label" htmlFor="sec-q-corr">Correct Option</label>
+                  <select id="sec-q-corr" className="input" value={secQForm.correctIndex} onChange={e => setSecQForm({ ...secQForm, correctIndex: e.target.value })}>
+                    <option value="0">Option 1</option>
+                    <option value="1">Option 2</option>
+                    <option value="2">Option 3</option>
+                    <option value="3">Option 4</option>
+                  </select>
+                </div>
+                <div className="row-actions" style={{ alignItems: 'end' }}>
+                  <Button type="submit" loading={secQMut.isPending}>Add Question</Button>
+                </div>
+              </div>
+            </form>
+
+            <div className="org-table-scroll" style={{ marginTop: '14px' }}>
+              <table className="table">
+                <thead><tr><th>Order</th><th>Question</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  {secQuestions.map(q => (
+                    <tr key={q.id}>
+                      <td className="mono">{q.sortOrder}</td>
+                      <td>{q.question}</td>
+                      <td><Badge variant={STATUS_TONE[q.status] || 'default'}>{q.status}</Badge></td>
+                      <td>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => secQMut.mutate({ id: q.id, body: { status: q.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' } })}
+                        >
+                          {q.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
       )}
 
       {editQ && (

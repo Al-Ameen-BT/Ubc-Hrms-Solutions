@@ -1,0 +1,42 @@
+{
+  "color": {
+    "ink": { "$value": "#17324d", "$type": "color", "$description": "Primary text & dark header background" },
+    "blue": { "$value": "#2364a0", "$type": "color", "$description": "Primary brand accent & buttons" },
+    "pale": { "$value": "#eaf2f8", "$type": "color", "$description": "Secondary button & active tab pill" },
+    "paper": { "$value": "#f5f7fa", "$type": "color", "$description": "Screen canvas background" },
+    "white": { "$value": "#ffffff", "$type": "color", "$description": "Card & input surface" },
+    "muted": { "$value": "#5e7181", "$type": "color", "$description": "Secondary labels & inactive icons" },
+    "line": { "$value": "#d5e0e3", "$type": "color", "$description": "Card & divider borders" },
+    "inputBorder": { "$value": "#9eb2c0", "$type": "color" },
+    "red": { "$value": "#a4363f", "$type": "color" },
+    "redPale": { "$value": "#fff0f1", "$type": "color" },
+    "green": { "$value": "#176b52", "$type": "color" },
+    "greenPale": { "$value": "#e8f5ef", "$type": "color" },
+    "amber": { "$value": "#8a5b13", "$type": "color" },
+    "amberPale": { "$value": "#fff6df", "$type": "color" },
+    "info": { "$value": "#235f8d", "$type": "color" },
+    "infoPale": { "$value": "#e9f2fb", "$type": "color" }
+  },
+  "spacing": {
+    "xs": { "$value": "4px", "$type": "dimension" },
+    "sm": { "$value": "8px", "$type": "dimension" },
+    "md": { "$value": "12px", "$type": "dimension" },
+    "lg": { "$value": "16px", "$type": "dimension" },
+    "xl": { "$value": "20px", "$type": "dimension" },
+    "xxl": { "$value": "28px", "$type": "dimension" }
+  },
+  "borderRadius": {
+    "sm": { "$value": "10px", "$type": "dimension" },
+    "md": { "$value": "16px", "$type": "dimension" },
+    "lg": { "$value": "22px", "$type": "dimension" },
+    "pill": { "$value": "999px", "$type": "dimension" }
+  },
+  "typography": {
+    "title": { "fontSize": { "$value": "28px", "$type": "dimension" }, "lineHeight": { "$value": "34px", "$type": "dimension" }, "fontWeight": { "$value": "800", "$type": "number" } },
+    "cardTitle": { "fontSize": { "$value": "18px", "$type": "dimension" }, "lineHeight": { "$value": "24px", "$type": "dimension" }, "fontWeight": { "$value": "800", "$type": "number" } },
+    "body": { "fontSize": { "$value": "15px", "$type": "dimension" }, "lineHeight": { "$value": "22px", "$type": "dimension" }, "fontWeight": { "$value": "400", "$type": "number" } },
+    "muted": { "fontSize": { "$value": "14px", "$type": "dimension" }, "lineHeight": { "$value": "20px", "$type": "dimension" }, "fontWeight": { "$value": "400", "$type": "number" } },
+    "label": { "fontSize": { "$value": "13px", "$type": "dimension" }, "lineHeight": { "$value": "18px", "$type": "dimension" }, "fontWeight": { "$value": "700", "$type": "number" } },
+    "eyebrow": { "fontSize": { "$value": "12px", "$type": "dimension" }, "lineHeight": { "$value": "16px", "$type": "dimension" }, "fontWeight": { "$value": "800", "$type": "number" } }
+  }
+}

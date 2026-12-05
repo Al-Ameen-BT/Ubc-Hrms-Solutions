@@ -1,10 +1,10 @@
-export const primarySections = ['Home', 'Payslips', 'Leave', 'Time', 'More'] as const;
+export const primarySections = ['Payslips', 'Leave', 'Home', 'Time', 'More'] as const;
 export type PrimarySection = typeof primarySections[number];
 
 export const navigationItems: ReadonlyArray<{ section: PrimarySection; label: string; accessibilityLabel: string }> = [
-  { section: 'Home', label: 'Home', accessibilityLabel: 'Employee home' },
   { section: 'Payslips', label: 'Pay', accessibilityLabel: 'My payslips' },
   { section: 'Leave', label: 'Leave', accessibilityLabel: 'My leave' },
+  { section: 'Home', label: 'Home', accessibilityLabel: 'Employee home' },
   { section: 'Time', label: 'Time', accessibilityLabel: 'Check in and time entries' },
   { section: 'More', label: 'More', accessibilityLabel: 'More employee services' },
 ];

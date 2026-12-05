@@ -3,29 +3,47 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, Text
 import type { Api } from './api';
 import type { StatusTone } from './presentation';
 
-export const colors = { ink: '#17324d', blue: '#2364a0', pale: '#eaf2f8', paper: '#f5f7fa', white: '#fff', muted: '#5e7181', line: '#d5e0e3', red: '#a4363f', redPale: '#fff0f1', green: '#176b52', greenPale: '#e8f5ef', amber: '#8a5b13', amberPale: '#fff6df', info: '#235f8d', infoPale: '#e9f2fb', shadow: '#0d2e45' };
+export const colors = {
+  ink: '#102B49',
+  blue: '#246BCE',
+  teal: '#42B7AE',
+  pale: '#EAF0F7',
+  paper: '#F3F6FB',
+  white: '#FFFFFF',
+  muted: '#65758A',
+  line: '#DCE4EE',
+  red: '#D94B4B',
+  redPale: '#FDECEC',
+  green: '#16845B',
+  greenPale: '#E6F5EF',
+  amber: '#D99527',
+  amberPale: '#FFF6E5',
+  info: '#246BCE',
+  infoPale: '#E8F0FC',
+  shadow: '#0D2E45',
+};
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as const;
-export const radius = { sm: 10, md: 16, lg: 22, pill: 999 } as const;
+export const radius = { sm: 12, md: 18, lg: 24, pill: 999 } as const;
 
 export const styles = StyleSheet.create({
   page: { flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 20, paddingBottom: 40, gap: 18, backgroundColor: colors.paper },
-  title: { color: colors.ink, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.5 },
-  subtitle: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  eyebrow: { color: colors.blue, fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
-  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 16, gap: 13, shadowColor: colors.shadow, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  cardTitle: { color: colors.ink, fontSize: 18, lineHeight: 24, fontWeight: '800' },
-  body: { color: colors.ink, fontSize: 15, lineHeight: 22 },
+  title: { color: '#182536', fontSize: 26, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5 },
+  subtitle: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  eyebrow: { color: colors.blue, fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 0.9, textTransform: 'uppercase' },
+  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 18, gap: 14, shadowColor: colors.shadow, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  cardTitle: { color: '#182536', fontSize: 18, lineHeight: 24, fontWeight: '800', letterSpacing: -0.2 },
+  body: { color: '#182536', fontSize: 15, lineHeight: 22 },
   muted: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  label: { color: colors.ink, fontSize: 13, lineHeight: 18, fontWeight: '700', marginBottom: 6 },
-  input: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#9eb2c0', borderRadius: radius.sm, minHeight: 50, paddingHorizontal: 13, paddingVertical: 11, color: colors.ink, fontSize: 16 },
-  button: { minHeight: 50, paddingHorizontal: 17, borderRadius: radius.sm, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
-  buttonSecondary: { backgroundColor: colors.pale, borderWidth: 1, borderColor: '#c7dce7' },
-  buttonPressed: { transform: [{ scale: 0.985 }], opacity: 0.86 },
-  buttonText: { color: colors.white, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  label: { color: '#182536', fontSize: 13, lineHeight: 18, fontWeight: '700', marginBottom: 6 },
+  input: { backgroundColor: colors.white, borderWidth: 1.2, borderColor: '#B8C6D6', borderRadius: radius.sm, minHeight: 52, paddingHorizontal: 14, paddingVertical: 12, color: '#182536', fontSize: 16 },
+  button: { minHeight: 52, paddingHorizontal: 18, borderRadius: 14, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+  buttonSecondary: { backgroundColor: colors.pale, borderWidth: 1, borderColor: '#C9D8EA' },
+  buttonPressed: { transform: [{ scale: 0.985 }], opacity: 0.88 },
+  buttonText: { color: colors.white, fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0.1 },
   buttonTextSecondary: { color: colors.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: 12, gap: 5 },
-  error: { color: colors.red, backgroundColor: colors.redPale, borderWidth: 1, borderColor: '#edc9cd', padding: 12, borderRadius: radius.sm, fontSize: 14, lineHeight: 20 },
+  error: { color: colors.red, backgroundColor: colors.redPale, borderWidth: 1, borderColor: '#F4C7C7', padding: 12, borderRadius: radius.sm, fontSize: 14, lineHeight: 20 },
 });
 
 export function Page({ children }: { children: React.ReactNode }) {

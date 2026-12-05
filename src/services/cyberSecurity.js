@@ -1,6 +1,6 @@
 'use strict';
 
-const { sequelize, Organization, Employee, CyberSecuritySetting, CyberSecurityTrainingRecord } = require('../models');
+const { sequelize, Organization, Employee, CyberSecuritySetting, CyberSecurityTrainingRecord, CyberSecurityModule, CyberSecurityQuestion, AuditLog } = require('../models');
 const { audit } = require('./audit');
 const { todayIST } = require('./orgAccess');
 const { scopedWhere } = require('./accessControl');
@@ -235,6 +235,73 @@ async function updateSettings({ req, organizationId, data }) {
   return { passPercent: row.passPercent, validityDays: row.validityDays, mandatory: row.mandatory };
 }
 
+async function ensureDefaultContentSeeded() {
+  const [modCount, qCount] = await Promise.all([
+    CyberSecurityModule.count(),
+    CyberSecurityQuestion.count(),
+  ]);
+  if (modCount === 0) {
+    for (let i = 0; i < MODULES.length; i += 1) {
+      const m = MODULES[i];
+      await CyberSecurityModule.create({
+        slug: m.id,
+        sortOrder: i + 1,
+        title: m.title,
+        durationMinutes: m.durationMinutes,
+        summary: m.summary,
+        keyPoints: m.keyPoints,
+        status: 'ACTIVE',
+      });
+    }
+  }
+  if (qCount === 0) {
+    for (let i = 0; i < EXAM_QUESTIONS.length; i += 1) {
+      const q = EXAM_QUESTIONS[i];
+      await CyberSecurityQuestion.create({
+        slug: q.id,
+        sortOrder: i + 1,
+        question: q.question,
+        options: q.options,
+        correctIndex: q.correctIndex,
+        explanation: q.explanation,
+        status: 'ACTIVE',
+      });
+    }
+  }
+}
+
+async function getActiveModules() {
+  const rows = await CyberSecurityModule.findAll({
+    where: { status: 'ACTIVE' },
+    order: [['sortOrder', 'ASC'], ['id', 'ASC']],
+  });
+  if (!rows.length) return MODULES;
+  return rows.map(r => ({
+    id: r.slug,
+    dbId: r.id,
+    title: r.title,
+    durationMinutes: r.durationMinutes,
+    summary: r.summary,
+    keyPoints: Array.isArray(r.keyPoints) ? r.keyPoints : [],
+  }));
+}
+
+async function getActiveQuestions() {
+  const rows = await CyberSecurityQuestion.findAll({
+    where: { status: 'ACTIVE' },
+    order: [['sortOrder', 'ASC'], ['id', 'ASC']],
+  });
+  if (!rows.length) return EXAM_QUESTIONS;
+  return rows.map(r => ({
+    id: r.slug,
+    dbId: r.id,
+    question: r.question,
+    options: Array.isArray(r.options) ? r.options : [],
+    correctIndex: Number(r.correctIndex),
+    explanation: r.explanation,
+  }));
+}
+
 function isRecordCurrent(record, today = todayIST()) {
   if (!record || !record.passed) return false;
   if (!record.expiresAt) return true;
@@ -242,19 +309,21 @@ function isRecordCurrent(record, today = todayIST()) {
 }
 
 async function getEmployeeStatus({ organizationId, employeeId }) {
-  const settings = await getSettings(organizationId);
-  const record = employeeId
-    ? await CyberSecurityTrainingRecord.findOne({ where: { organizationId, employeeId } })
-    : null;
+  const [settings, modules, questions, record] = await Promise.all([
+    getSettings(organizationId),
+    getActiveModules(),
+    getActiveQuestions(),
+    employeeId ? CyberSecurityTrainingRecord.findOne({ where: { organizationId, employeeId } }) : null,
+  ]);
   const today = todayIST();
   const completedModules = Array.isArray(record?.completedModules) ? record.completedModules : [];
-  const allModulesCompleted = MODULES.every(m => completedModules.includes(m.id));
+  const allModulesCompleted = modules.every(m => completedModules.includes(m.id));
   const isCurrent = isRecordCurrent(record, today);
 
   return {
     settings,
-    modules: MODULES,
-    examQuestions: EXAM_QUESTIONS.map(q => ({
+    modules,
+    examQuestions: questions.map(q => ({
       id: q.id,
       question: q.question,
       options: q.options,
@@ -277,7 +346,8 @@ async function getEmployeeStatus({ organizationId, employeeId }) {
 
 async function completeModule({ req, organizationId, employeeId, userId, moduleId }) {
   if (!employeeId) throw new CyberSecurityError('An active employee link is required to attend the class.');
-  if (!MODULES.some(m => m.id === moduleId)) throw new CyberSecurityError('Unknown cyber security module.', 404);
+  const modules = await getActiveModules();
+  if (!modules.some(m => m.id === moduleId)) throw new CyberSecurityError('Unknown security training module.', 404);
 
   const record = await sequelize.transaction(async (transaction) => {
     const [row] = await CyberSecurityTrainingRecord.findOrCreate({
@@ -307,22 +377,24 @@ async function submitExam({ req, organizationId, employeeId, userId, answers }) 
     throw new CyberSecurityError('Answers object is required.');
   }
 
-  const [org, settings, existing] = await Promise.all([
+  const [org, settings, modules, questions, existing] = await Promise.all([
     Organization.findByPk(organizationId, { attributes: ['id', 'code'] }),
     getSettings(organizationId),
+    getActiveModules(),
+    getActiveQuestions(),
     CyberSecurityTrainingRecord.findOne({ where: { organizationId, employeeId } }),
   ]);
 
   const completedModules = Array.isArray(existing?.completedModules) ? existing.completedModules : [];
-  if (!MODULES.every(m => completedModules.includes(m.id))) {
-    throw new CyberSecurityError('Complete all mandatory Cyber Security class modules before taking the exam.');
+  if (!modules.every(m => completedModules.includes(m.id))) {
+    throw new CyberSecurityError('Complete all mandatory Security Training modules before taking the exam.');
   }
 
   let correctCount = 0;
-  const results = EXAM_QUESTIONS.map((q) => {
+  const results = questions.map((q) => {
     const selected = answers[q.id];
     if (selected === undefined || selected === null || selected === '') {
-      throw new CyberSecurityError(`Please answer all ${EXAM_QUESTIONS.length} questions before submitting.`);
+      throw new CyberSecurityError(`Please answer all ${questions.length} questions before submitting.`);
     }
     const selectedIndex = Number(selected);
     const isCorrect = Number.isInteger(selectedIndex) && selectedIndex === q.correctIndex;
@@ -336,7 +408,7 @@ async function submitExam({ req, organizationId, employeeId, userId, answers }) 
     };
   });
 
-  const scorePercent = Math.round((correctCount / EXAM_QUESTIONS.length) * 100);
+  const scorePercent = Math.round((correctCount / (questions.length || 1)) * 100);
   const passed = scorePercent >= settings.passPercent;
   const today = todayIST();
   const expiresAt = passed ? addDays(today, settings.validityDays) : (existing?.expiresAt || null);
@@ -451,6 +523,127 @@ async function getOrgCompliance({ organizationId, access }) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Platform Admin (SUPER_ADMIN) Content Management
+// ---------------------------------------------------------------------------
+
+async function listPlatformContent() {
+  await ensureDefaultContentSeeded();
+  const [modules, questions] = await Promise.all([
+    CyberSecurityModule.findAll({ order: [['sortOrder', 'ASC'], ['id', 'ASC']] }),
+    CyberSecurityQuestion.findAll({ order: [['sortOrder', 'ASC'], ['id', 'ASC']] }),
+  ]);
+  return { modules, questions };
+}
+
+async function createPlatformModule(data, actor) {
+  await ensureDefaultContentSeeded();
+  const { slug, title, durationMinutes = 5, summary = '', keyPoints = [], sortOrder } = data || {};
+  if (!title || !String(title).trim()) throw new CyberSecurityError('Module title is required.');
+  const cleanSlug = (slug && String(slug).trim()) || `mod-${Date.now()}`;
+  const count = await CyberSecurityModule.count();
+  const mod = await CyberSecurityModule.create({
+    slug: cleanSlug,
+    sortOrder: sortOrder != null ? Number(sortOrder) : count + 1,
+    title: String(title).trim(),
+    durationMinutes: Number(durationMinutes) || 5,
+    summary: summary ? String(summary).trim() : '',
+    keyPoints: Array.isArray(keyPoints) ? keyPoints.map(k => String(k).trim()).filter(Boolean) : [],
+    status: 'ACTIVE',
+    updatedBy: actor?.id || null,
+  });
+  await AuditLog.create({
+    organizationId: null,
+    actorUserId: actor?.id || null,
+    actorEmail: actor?.email || null,
+    action: 'cyber_security.module.create',
+    targetType: 'CyberSecurityModule',
+    targetId: String(mod.id),
+    details: { slug: mod.slug, title: mod.title },
+  });
+  return mod;
+}
+
+async function updatePlatformModule(id, data, actor) {
+  const mod = await CyberSecurityModule.findByPk(id);
+  if (!mod) throw new CyberSecurityError('Security training module not found.', 404);
+  const updates = { updatedBy: actor?.id || null };
+  if (data.title !== undefined) updates.title = String(data.title).trim();
+  if (data.durationMinutes !== undefined) updates.durationMinutes = Number(data.durationMinutes) || 5;
+  if (data.summary !== undefined) updates.summary = String(data.summary);
+  if (data.sortOrder !== undefined) updates.sortOrder = Number(data.sortOrder);
+  if (data.keyPoints !== undefined) {
+    updates.keyPoints = Array.isArray(data.keyPoints) ? data.keyPoints.map(k => String(k).trim()).filter(Boolean) : [];
+  }
+  if (data.status !== undefined && ['ACTIVE', 'INACTIVE'].includes(data.status)) updates.status = data.status;
+  await mod.update(updates);
+  return mod;
+}
+
+async function deletePlatformModule(id, actor) {
+  return updatePlatformModule(id, { status: 'INACTIVE' }, actor);
+}
+
+async function createPlatformQuestion(data, actor) {
+  await ensureDefaultContentSeeded();
+  const { slug, question, options, correctIndex, explanation = '', sortOrder } = data || {};
+  if (!question || !String(question).trim()) throw new CyberSecurityError('Question text is required.');
+  if (!Array.isArray(options) || options.length !== 4 || options.some(o => !String(o || '').trim())) {
+    throw new CyberSecurityError('Exactly 4 non-empty options are required.');
+  }
+  const idx = Number(correctIndex);
+  if (!Number.isInteger(idx) || idx < 0 || idx > 3) throw new CyberSecurityError('correctIndex must be 0..3.');
+  const cleanSlug = (slug && String(slug).trim()) || `q-${Date.now()}`;
+  const count = await CyberSecurityQuestion.count();
+  const q = await CyberSecurityQuestion.create({
+    slug: cleanSlug,
+    sortOrder: sortOrder != null ? Number(sortOrder) : count + 1,
+    question: String(question).trim(),
+    options: options.map(o => String(o).trim()),
+    correctIndex: idx,
+    explanation: explanation ? String(explanation).trim() : '',
+    status: 'ACTIVE',
+    updatedBy: actor?.id || null,
+  });
+  await AuditLog.create({
+    organizationId: null,
+    actorUserId: actor?.id || null,
+    actorEmail: actor?.email || null,
+    action: 'cyber_security.question.create',
+    targetType: 'CyberSecurityQuestion',
+    targetId: String(q.id),
+    details: { slug: q.slug },
+  });
+  return q;
+}
+
+async function updatePlatformQuestion(id, data, actor) {
+  const q = await CyberSecurityQuestion.findByPk(id);
+  if (!q) throw new CyberSecurityError('Security training question not found.', 404);
+  const updates = { updatedBy: actor?.id || null };
+  if (data.question !== undefined) updates.question = String(data.question).trim();
+  if (data.options !== undefined) {
+    if (!Array.isArray(data.options) || data.options.length !== 4 || data.options.some(o => !String(o || '').trim())) {
+      throw new CyberSecurityError('Exactly 4 non-empty options are required.');
+    }
+    updates.options = data.options.map(o => String(o).trim());
+  }
+  if (data.correctIndex !== undefined) {
+    const idx = Number(data.correctIndex);
+    if (!Number.isInteger(idx) || idx < 0 || idx > 3) throw new CyberSecurityError('correctIndex must be 0..3.');
+    updates.correctIndex = idx;
+  }
+  if (data.explanation !== undefined) updates.explanation = String(data.explanation);
+  if (data.sortOrder !== undefined) updates.sortOrder = Number(data.sortOrder);
+  if (data.status !== undefined && ['ACTIVE', 'INACTIVE'].includes(data.status)) updates.status = data.status;
+  await q.update(updates);
+  return q;
+}
+
+async function deletePlatformQuestion(id, actor) {
+  return updatePlatformQuestion(id, { status: 'INACTIVE' }, actor);
+}
+
 module.exports = {
   CyberSecurityError,
   MODULES,
@@ -461,4 +654,11 @@ module.exports = {
   completeModule,
   submitExam,
   getOrgCompliance,
+  listPlatformContent,
+  createPlatformModule,
+  updatePlatformModule,
+  deletePlatformModule,
+  createPlatformQuestion,
+  updatePlatformQuestion,
+  deletePlatformQuestion,
 };

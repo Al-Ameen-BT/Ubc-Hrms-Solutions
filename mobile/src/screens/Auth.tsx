@@ -262,10 +262,6 @@ export function AuthScreen({ api, relinkNotice, onAuthenticated }: { api: Api; r
           onPress={() => {
             if (preview.challenge) {
               completeClaim(preview.challenge, allDocIds);
-            } else {
-              setPlatformAcceptedDocIds(allDocIds);
-              setPreview(null);
-              handleDirectLogin();
             }
           }}
         />
@@ -297,111 +293,10 @@ export function AuthScreen({ api, relinkNotice, onAuthenticated }: { api: Api; r
         </View>
       </View>
 
-      {/* Auth Mode Switcher */}
-      <View style={local.tabSwitchWrap}>
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityLabel="Direct Sign In"
-          accessibilityState={{ selected: authMethod === 'direct' }}
-          onPress={() => { setAuthMethod('direct'); setError(''); }}
-          style={[local.tabSwitchBtn, authMethod === 'direct' && local.tabSwitchBtnActive]}
-        >
-          <Text style={[local.tabSwitchText, authMethod === 'direct' && local.tabSwitchTextActive]}>
-            Direct Sign-In
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="tab"
-          accessibilityLabel="Scan Portal QR"
-          accessibilityState={{ selected: authMethod === 'qr' }}
-          onPress={() => { setAuthMethod('qr'); setError(''); }}
-          style={[local.tabSwitchBtn, authMethod === 'qr' && local.tabSwitchBtnActive]}
-        >
-          <Text style={[local.tabSwitchText, authMethod === 'qr' && local.tabSwitchTextActive]}>
-            Scan Portal QR
-          </Text>
-        </Pressable>
-      </View>
-
       <Notice message={relinkNotice} />
 
-      {authMethod === 'direct' ? (
-        /* Direct In-App Authentication Form */
-        <>
-          <ScreenHeading
-            eyebrow="Mobile Employee Sign-In"
-            title={mfaRequired ? 'Two-Factor Verification' : 'Sign in to your workplace'}
-            description={
-              mfaRequired
-                ? 'Enter the 6-digit verification code from your authenticator application to proceed.'
-                : 'Enter your bank code and employee account credentials to access your mobile portal directly.'
-            }
-          />
-
-          <Card title={mfaRequired ? 'Security Verification' : 'Employee Credentials'}>
-            <ErrorText message={error} />
-
-            {!mfaRequired ? (
-              <>
-                <Field
-                  label="Bank / Organisation Code"
-                  value={bankCode}
-                  onChangeText={v => setBankCode(v.toUpperCase())}
-                  placeholder="e.g. KRD, UCB01"
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                />
-                <Field
-                  label="Employee ID or Email Address"
-                  value={identifier}
-                  onChangeText={setIdentifier}
-                  placeholder="EMP-1042 or employee@bank.coop"
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  autoCorrect={false}
-                />
-                <Field
-                  label="Password"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  placeholder="Your secure password"
-                />
-                <Action
-                  title="Sign In"
-                  busy={busy}
-                  onPress={handleDirectLogin}
-                />
-              </>
-            ) : (
-              <>
-                <Notice tone="info" message="MFA verification is enabled on your bank account." />
-                <Field
-                  label="6-Digit Authenticator Code"
-                  value={mfaCode}
-                  onChangeText={setMfaCode}
-                  placeholder="123456"
-                  keyboardType="number-pad"
-                  maxLength={6}
-                />
-                <Action
-                  title="Verify and Open HRMS"
-                  busy={busy}
-                  onPress={handleDirectLogin}
-                />
-                <Action
-                  title="Back to login"
-                  secondary
-                  onPress={() => { setMfaRequired(false); setMfaCode(''); setError(''); }}
-                />
-              </>
-            )}
-          </Card>
-        </>
-      ) : (
-        /* Scan Web Portal QR Flow */
-        <>
+      {/* Scan Web Portal QR Flow (QR-only mobile authentication) */}
+      <>
           <View style={local.steps} accessibilityLabel={`Device linking step ${step} of 3`}>
             {['Portal', 'Scan', 'Approve'].map((label, index) => (
               <View key={label} style={local.step}>
@@ -482,8 +377,7 @@ export function AuthScreen({ api, relinkNotice, onAuthenticated }: { api: Api; r
               </>
             )}
           </Card>
-        </>
-      )}
+      </>
     </Page>
   );
 }

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "brand": {
+    "primary": {
+      "900": { "$value": "#102B49", "$type": "color" },
+      "700": { "$value": "#194D78", "$type": "color" },
+      "500": { "$value": "#246BCE", "$type": "color" }
+    },
+    "secondary": {
+      "500": { "$value": "#42B7AE", "$type": "color" }
+    }
+  },
+  "surface": {
+    "canvas": { "$value": "#F3F6FB", "$type": "color" },
+    "primary": { "$value": "#FFFFFF", "$type": "color" },
+    "secondary": { "$value": "#EAF0F7", "$type": "color" }
+  },
+  "text": {
+    "primary": { "$value": "#182536", "$type": "color" },
+    "secondary": { "$value": "#65758A", "$type": "color" },
+    "disabled": { "$value": "#9AA7B5", "$type": "color" }
+  },
+  "status": {
+    "success": { "$value": "#16845B", "$type": "color" },
+    "warning": { "$value": "#D99527", "$type": "color" },
+    "error": { "$value": "#D94B4B", "$type": "color" },
+    "info": { "$value": "#246BCE", "$type": "color" }
+  },
+  "color": {
+    "action": {
+      "primary": { "$value": "{brand.primary.500}", "$type": "color" },
+      "primaryHover": { "$value": "{brand.primary.700}", "$type": "color" },
+      "accent": { "$value": "{brand.secondary.500}", "$type": "color" },
+      "destructive": { "$value": "{status.error}", "$type": "color" }
+    },
+    "surface": {
+      "default": { "$value": "{surface.primary}", "$type": "color" },
+      "canvas": { "$value": "{surface.canvas}", "$type": "color" },
+      "subtle": { "$value": "{surface.secondary}", "$type": "color" },
+      "header": { "$value": "{brand.primary.900}", "$type": "color" }
+    },
+    "text": {
+      "primary": { "$value": "{text.primary}", "$type": "color" },
+      "secondary": { "$value": "{text.secondary}", "$type": "color" },
+      "disabled": { "$value": "{text.disabled}", "$type": "color" },
+      "onDark": { "$value": "#FFFFFF", "$type": "color" }
+    },
+    "status": {
+      "success": { "$value": "{status.success}", "$type": "color" },
+      "warning": { "$value": "{status.warning}", "$type": "color" },
+      "error": { "$value": "{status.error}", "$type": "color" },
+      "info": { "$value": "{status.info}", "$type": "color" }
+    }
+  },
+  "spacing": {
+    "space-1": { "$value": "4px", "$type": "dimension" },
+    "space-2": { "$value": "8px", "$type": "dimension" },
+    "space-3": { "$value": "12px", "$type": "dimension" },
+    "space-4": { "$value": "16px", "$type": "dimension" },
+    "space-5": { "$value": "20px", "$type": "dimension" },
+    "space-6": { "$value": "24px", "$type": "dimension" },
+    "space-8": { "$value": "32px", "$type": "dimension" },
+    "space-10": { "$value": "40px", "$type": "dimension" },
+    "space-12": { "$value": "48px", "$type": "dimension" }
+  },
+  "sizing": {
+    "buttonHeight": { "$value": "54px", "$type": "dimension" },
+    "inputHeight": { "$value": "54px", "$type": "dimension" },
+    "cardPadding": { "$value": "18px", "$type": "dimension" },
+    "touchTargetMin": { "$value": "48px", "$type": "dimension" }
+  },
+  "borderRadius": {
+    "sm": { "$value": "10px", "$type": "dimension" },
+    "md": { "$value": "16px", "$type": "dimension" },
+    "lg": { "$value": "22px", "$type": "dimension" },
+    "pill": { "$value": "999px", "$type": "dimension" }
+  }
+}

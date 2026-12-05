@@ -20,6 +20,7 @@ router.use('/notifications', require('./notifications'));
 
 // Super Admin platform administration.
 router.use('/admin/exams', require('./adminExams'));
+router.use('/admin/cyber-security', require('./adminCyberSecurity'));
 router.use('/admin', require('./admin'));
 router.use('/admin/bank-rule-catalogue', require('./bankRuleCatalogue'));
 

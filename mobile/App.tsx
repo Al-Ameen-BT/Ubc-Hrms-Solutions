@@ -195,10 +195,11 @@ function EmployeeApp() {
         )}
       </View>
 
-      {/* Modern Redesigned Bottom Navigation Bar with Notch Inset */}
+      {/* Modern Bottom Navigation Bar with Centered Highlighted Home */}
       <View style={[local.tabs, { paddingBottom: Math.max(insets.bottom, 10), paddingLeft: Math.max(insets.left, 8), paddingRight: Math.max(insets.right, 8) }]} accessibilityRole="tablist">
         {navigationItems.map(item => {
           const selected = isPrimarySectionSelected(section, item.section);
+          const isHome = item.section === 'Home';
           return (
             <Pressable
               key={item.section}
@@ -206,15 +207,21 @@ function EmployeeApp() {
               accessibilityLabel={item.accessibilityLabel}
               accessibilityState={{ selected }}
               onPress={() => setSection(item.section)}
-              style={({ pressed }) => [local.tab, pressed && local.tabPressed]}
+              style={({ pressed }) => [local.tab, isHome && local.centerTab, pressed && local.tabPressed]}
             >
-              <View style={[local.glyphWrap, selected && local.glyphWrapActive]}>
-                <TabIcon section={item.section} selected={selected} />
-              </View>
-              <Text maxFontSizeMultiplier={1.25} style={[local.tabText, selected && local.tabTextActive]}>
+              {isHome ? (
+                <View style={[local.centerHomeOrb, selected && local.centerHomeOrbActive]}>
+                  <HomeIcon color={selected ? colors.white : colors.blue} size={23} />
+                </View>
+              ) : (
+                <View style={[local.glyphWrap, selected && local.glyphWrapActive]}>
+                  <TabIcon section={item.section} selected={selected} />
+                </View>
+              )}
+              <Text maxFontSizeMultiplier={1.25} style={[local.tabText, selected && local.tabTextActive, isHome && local.centerTabText]}>
                 {item.label}
               </Text>
-              {selected && <View style={local.activePip} />}
+              {selected && !isHome && <View style={local.activePip} />}
             </Pressable>
           );
         })}
@@ -290,7 +297,11 @@ const local = StyleSheet.create({
     shadowOffset: { width: 0, height: -4 },
     elevation: 16,
   },
-  tab: { flex: 1, minHeight: 52, minWidth: 48, alignItems: 'center', justifyContent: 'center', gap: 3, position: 'relative' },
+  tab: { flex: 1, minHeight: 54, minWidth: 48, alignItems: 'center', justifyContent: 'center', gap: 3, position: 'relative' },
+  centerTab: { marginTop: -14 },
+  centerHomeOrb: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.pale, borderWidth: 2, borderColor: colors.blue, alignItems: 'center', justifyContent: 'center', shadowColor: colors.shadow, shadowOpacity: 0.14, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  centerHomeOrbActive: { backgroundColor: colors.blue, borderColor: colors.white, shadowOpacity: 0.25, shadowRadius: 12, elevation: 10 },
+  centerTabText: { fontWeight: '800', marginTop: 1 },
   tabPressed: { transform: [{ scale: 0.94 }], opacity: 0.85 },
   glyphWrap: { minWidth: 44, height: 32, paddingHorizontal: 10, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   glyphWrapActive: { backgroundColor: colors.pale },
