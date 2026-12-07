@@ -43,6 +43,9 @@ TLS_CERT_PATH=""
 TLS_KEY_PATH=""
 SELF_SIGNED_FALLBACK=0
 NON_INTERACTIVE=0
+SUPER_ADMIN_NAME="${SUPER_ADMIN_NAME:-Banihal Super Admin}"
+SUPER_ADMIN_EMAIL="${SUPER_ADMIN_EMAIL:-}"
+SUPER_ADMIN_PASSWORD="${SUPER_ADMIN_PASSWORD:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -51,6 +54,8 @@ while [[ $# -gt 0 ]]; do
     --tls-port) TLS_PORT="$2"; shift 2 ;;
     --cert) TLS_CERT_PATH="$2"; shift 2 ;;
     --key) TLS_KEY_PATH="$2"; shift 2 ;;
+    --admin-email) SUPER_ADMIN_EMAIL="$2"; shift 2 ;;
+    --admin-name) SUPER_ADMIN_NAME="$2"; shift 2 ;;
     --self-signed-fallback) SELF_SIGNED_FALLBACK=1; shift ;;
     --non-interactive) NON_INTERACTIVE=1; shift ;;
     --help|-h) sed -n '2,14p' "$0"; exit 0 ;;
@@ -291,6 +296,21 @@ if [[ "$NON_INTERACTIVE" -eq 0 ]]; then
     if [[ -n "$VAPID_PUBLIC_KEY" ]]; then
       VAPID_PRIVATE_KEY="$(prompt_secret "VAPID Private Key" "$VAPID_PRIVATE_KEY" 16 24)"
       VAPID_SUBJECT="$(prompt_val "VAPID Subject (mailto:...)" "${VAPID_SUBJECT:-mailto:admin@${PUBLIC_HOST}}")"
+    fi
+  fi
+
+  echo ""
+  log "--- Initial Platform Admin (SUPER_ADMIN) ---"
+  SUPER_ADMIN_EMAIL="$(prompt_val "Platform Admin Email (leave blank if already created)" "$SUPER_ADMIN_EMAIL")"
+  if [[ -n "$SUPER_ADMIN_EMAIL" ]]; then
+    SUPER_ADMIN_NAME="$(prompt_val "Platform Admin Name" "$SUPER_ADMIN_NAME")"
+    if [[ -z "$SUPER_ADMIN_PASSWORD" ]]; then
+      read -r -s -p "Platform Admin Password (min 12 chars): " SUPER_ADMIN_PASSWORD
+      echo "" >&2
+      while [[ ${#SUPER_ADMIN_PASSWORD} -lt 12 ]]; do
+        read -r -s -p "Platform Admin Password must be at least 12 characters. Try again: " SUPER_ADMIN_PASSWORD
+        echo "" >&2
+      done
     fi
   fi
 fi
@@ -593,6 +613,39 @@ podman run --rm --network "${NET_NAME}" \
   -e "DB_HOST=${IP_MYSQL}" \
   -e "REDIS_URL=redis://${IP_REDIS}:6379" \
   "${IMAGE_BACKEND}" node src/scripts/dbInit.js
+
+if [[ -n "$SUPER_ADMIN_EMAIL" && -n "$SUPER_ADMIN_PASSWORD" ]]; then
+  log "Ensuring initial Platform Admin (${SUPER_ADMIN_EMAIL})..."
+  podman run --rm --network "${NET_NAME}" \
+    --env-file "${ENV_FILE}" \
+    -e "DB_HOST=${IP_MYSQL}" \
+    -e "REDIS_URL=redis://${IP_REDIS}:6379" \
+    -e "SUPER_ADMIN_EMAIL=${SUPER_ADMIN_EMAIL}" \
+    -e "SUPER_ADMIN_NAME=${SUPER_ADMIN_NAME}" \
+    -e "SUPER_ADMIN_PASSWORD=${SUPER_ADMIN_PASSWORD}" \
+    "${IMAGE_BACKEND}" node -e "
+      const { User, sequelize } = require('./src/models');
+      const { hashPassword } = require('./src/services/authService');
+      (async () => {
+        const existing = await User.findOne({ where: { role: 'SUPER_ADMIN' } });
+        if (existing) {
+          console.log('Platform Admin already exists (' + existing.email + '), skipping.');
+        } else {
+          const u = await User.create({
+            organizationId: null,
+            email: String(process.env.SUPER_ADMIN_EMAIL).toLowerCase().trim(),
+            name: process.env.SUPER_ADMIN_NAME || 'Banihal Super Admin',
+            role: 'SUPER_ADMIN',
+            passwordHash: await hashPassword(process.env.SUPER_ADMIN_PASSWORD),
+            mustChangePassword: false,
+            status: 'ACTIVE',
+          });
+          console.log('Created Platform Admin:', u.email);
+        }
+        await sequelize.close();
+      })().catch(e => { console.error(e.message); process.exit(1); });
+    "
+fi
 
 log "Starting backend, nginx, and nightly backup timer..."
 systemctl --user restart hrms-backend hrms-nginx
