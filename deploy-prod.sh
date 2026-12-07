@@ -22,13 +22,19 @@ QUADLET_DIR="${HOME}/.config/containers/systemd"
 SYSTEMD_USER_DIR="${HOME}/.config/systemd/user"
 
 NET_NAME="hrms-net"
-NET_SUBNET="10.89.0.0/24"
-NET_GATEWAY="10.89.0.1"
-IP_MYSQL="10.89.0.10"
-IP_BACKEND="10.89.0.20"
-IP_REDIS="10.89.0.30"
-IP_NGINX="10.89.0.40"
+NET_STATE_FILE="${CONFIG_DIR}/network.env"
 IMAGE_BACKEND="localhost/hrms-backend:latest"
+
+# Default dedicated subnet (avoids Podman's default 10.89.0.0/24 bridge);
+# pick_free_subnet() verifies no route or existing Podman network collides.
+NET_PREFIX="10.89.42"
+NET_SUBNET="${NET_PREFIX}.0/24"
+NET_GATEWAY="${NET_PREFIX}.1"
+NET_IP_RANGE="${NET_PREFIX}.100-${NET_PREFIX}.250"
+IP_MYSQL="${NET_PREFIX}.10"
+IP_BACKEND="${NET_PREFIX}.20"
+IP_REDIS="${NET_PREFIX}.30"
+IP_NGINX="${NET_PREFIX}.40"
 
 PUBLIC_HOST=""
 HTTP_PORT="80"
@@ -54,6 +60,71 @@ done
 
 log() { printf '[deploy-prod] %s\n' "$*"; }
 fail() { printf '[deploy-prod] ERROR: %s\n' "$*" >&2; exit 1; }
+
+subnet_in_use() {
+  local cidr="$1"
+  # Check host routing table and existing non-hrms-net Podman networks
+  if ip -o route show 2>/dev/null | grep -Fq "$cidr"; then
+    return 0
+  fi
+  local net
+  for net in $(podman network ls --format '{{.Name}}' 2>/dev/null || true); do
+    [[ "$net" == "$NET_NAME" ]] && continue
+    if podman network inspect "$net" 2>/dev/null | grep -Fq "$cidr"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+resolve_network_ips() {
+  if [[ -f "$NET_STATE_FILE" ]]; then
+    # Reuse previously allocated collision-free subnet for idempotent redeploys
+    # shellcheck disable=SC1090
+    source "$NET_STATE_FILE"
+  elif podman network exists "$NET_NAME" 2>/dev/null; then
+    local existing_sub
+    existing_sub="$(podman network inspect "$NET_NAME" --format '{{range .Subnets}}{{.Subnet}}{{end}}' 2>/dev/null || true)"
+    if [[ "$existing_sub" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\.0/24$ ]]; then
+      NET_PREFIX="${BASH_REMATCH[1]}"
+    fi
+  else
+    local oct
+    for oct in 42 43 44 45 50 60 70 80 90 100 110 120; do
+      if ! subnet_in_use "10.89.${oct}.0/24"; then
+        NET_PREFIX="10.89.${oct}"
+        break
+      fi
+    done
+    subnet_in_use "${NET_PREFIX}.0/24" && fail "Could not find a free 10.89.x.0/24 subnet for ${NET_NAME}."
+  fi
+
+  NET_SUBNET="${NET_PREFIX}.0/24"
+  NET_GATEWAY="${NET_PREFIX}.1"
+  NET_IP_RANGE="${NET_PREFIX}.100-${NET_PREFIX}.250"
+  IP_MYSQL="${NET_PREFIX}.10"
+  IP_BACKEND="${NET_PREFIX}.20"
+  IP_REDIS="${NET_PREFIX}.30"
+  IP_NGINX="${NET_PREFIX}.40"
+
+  # Assert all 4 static pod IPs are distinct
+  local uniq_count
+  uniq_count="$(printf '%s\n' "$IP_MYSQL" "$IP_BACKEND" "$IP_REDIS" "$IP_NGINX" | sort -u | wc -l)"
+  [[ "$uniq_count" -eq 4 ]] || fail "Static container IP collision detected."
+
+  {
+    printf 'NET_PREFIX=%s\n' "$NET_PREFIX"
+    printf 'NET_SUBNET=%s\n' "$NET_SUBNET"
+    printf 'NET_GATEWAY=%s\n' "$NET_GATEWAY"
+    printf 'NET_IP_RANGE=%s\n' "$NET_IP_RANGE"
+    printf 'IP_MYSQL=%s\n' "$IP_MYSQL"
+    printf 'IP_BACKEND=%s\n' "$IP_BACKEND"
+    printf 'IP_REDIS=%s\n' "$IP_REDIS"
+    printf 'IP_NGINX=%s\n' "$IP_NGINX"
+  } > "$NET_STATE_FILE"
+  chmod 600 "$NET_STATE_FILE"
+  log "Assigned collision-free network ${NET_NAME} (${NET_SUBNET}, static .10-.40, ephemeral pool ${NET_IP_RANGE})."
+}
 
 get_existing_env() {
   local key="$1"
@@ -125,6 +196,7 @@ fi
 
 mkdir -p "$CONFIG_DIR" "$TLS_DIR" "$NGINX_DIR" "$QUADLET_DIR" "$SYSTEMD_USER_DIR"
 chmod 700 "$CONFIG_DIR" "$TLS_DIR"
+resolve_network_ips
 
 # 2. Interactive / Flag-driven Configuration Collection
 echo ""
@@ -371,6 +443,7 @@ cat > "${QUADLET_DIR}/hrms-net.network" <<UNIT
 [Network]
 Subnet=${NET_SUBNET}
 Gateway=${NET_GATEWAY}
+IPRange=${NET_IP_RANGE}
 UNIT
 
 cat > "${QUADLET_DIR}/hrms-mysql.container" <<UNIT

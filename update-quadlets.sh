@@ -14,10 +14,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_DIR="${HOME}/.config/ucb-hrms"
 ENV_FILE="${CONFIG_DIR}/.env"
+NET_STATE_FILE="${CONFIG_DIR}/network.env"
 IMAGE_BACKEND="localhost/hrms-backend:latest"
 NET_NAME="hrms-net"
-IP_MYSQL="10.89.0.10"
-IP_REDIS="10.89.0.30"
+IP_MYSQL="10.89.42.10"
+IP_REDIS="10.89.42.30"
+if [[ -f "$NET_STATE_FILE" ]]; then
+  # shellcheck disable=SC1090
+  source "$NET_STATE_FILE"
+fi
 
 TARGET="all"
 DO_PULL=0
