@@ -46,14 +46,15 @@ app.use((req, res, next) => {
  * A development-only allowance for impeccable live mode is included;
  * it is guarded by NODE_ENV and only active in development.
  */
+const isProd = process.env.NODE_ENV === 'production';
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "http://localhost:8400"],
+      scriptSrc: isProd ? ["'self'"] : ["'self'", "http://localhost:8400"],
       styleSrc: ["'self'"],
       imgSrc: ["'self'", 'data:'],
-      connectSrc: ["'self'", "http://localhost:8400"],
+      connectSrc: isProd ? ["'self'"] : ["'self'", "http://localhost:8400"],
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],

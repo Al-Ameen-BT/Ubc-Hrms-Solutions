@@ -4,11 +4,27 @@ const fs = require('fs');
 const PDFDocument = require('pdfkit');
 const documentHeader = require('./documentHeader');
 
+function firstExisting(paths) {
+  return paths.find(p => fs.existsSync(p)) || '';
+}
+
 const FONTS = {
-  sans: '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-  sansBold: '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-  ml: '/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf',
-  mlBold: '/usr/share/fonts/truetype/noto/NotoSansMalayalam-Bold.ttf',
+  sans: firstExisting([
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    '/usr/share/fonts/dejavu/DejaVuSans.ttf',
+  ]),
+  sansBold: firstExisting([
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+  ]),
+  ml: firstExisting([
+    '/usr/share/fonts/truetype/noto/NotoSansMalayalam-Regular.ttf',
+    '/usr/share/fonts/noto/NotoSansMalayalam-Regular.ttf',
+  ]),
+  mlBold: firstExisting([
+    '/usr/share/fonts/truetype/noto/NotoSansMalayalam-Bold.ttf',
+    '/usr/share/fonts/noto/NotoSansMalayalam-Bold.ttf',
+  ]),
 };
 
 function hasMalayalam(text) {

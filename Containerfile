@@ -32,8 +32,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Install runtime utilities for container health checks
-RUN apk add --no-cache wget
+# Install runtime utilities for container health checks and bilingual PDF fonts
+RUN apk add --no-cache wget font-noto-malayalam font-dejavu
 
 # Copy production node_modules and code
 COPY --from=deps --chown=node:node /build/node_modules ./node_modules
