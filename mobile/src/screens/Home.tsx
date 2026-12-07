@@ -452,6 +452,23 @@ export function Home({ api, session, navigate }: { api: Api; session: EmployeeSe
             <ChevronRightIcon color={colors.blue} size={16} />
           </Pressable>
 
+          {/* Organisation Calendar */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Organisation Calendar"
+            onPress={() => navigate('Calendar')}
+            style={({ pressed }) => [local.serviceCard, pressed && local.serviceCardPressed]}
+          >
+            <View style={local.serviceIconWrap}>
+              <LeaveIcon color={colors.blue} size={22} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={local.serviceTitle}>Organisation Calendar</Text>
+              <Text style={styles.muted} numberOfLines={1}>Bank holidays, leave & attendance</Text>
+            </View>
+            <ChevronRightIcon color={colors.blue} size={16} />
+          </Pressable>
+
           {/* Policies & Privacy */}
           <Pressable
             accessibilityRole="button"

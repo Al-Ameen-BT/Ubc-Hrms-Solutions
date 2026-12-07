@@ -33,6 +33,8 @@ export function PrivacyOnboardingScreen({
   const [privacyAgreed, setPrivacyAgreed] = useState(false);
   const [ageAffirmed, setAgeAffirmed] = useState(false);
 
+  const [retryCount, setRetryCount] = useState(0);
+
   React.useEffect(() => {
     let active = true;
     setLoading(true);
@@ -50,13 +52,16 @@ export function PrivacyOnboardingScreen({
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [api]);
+  }, [api, retryCount]);
 
-  const canContinue = termsAgreed && privacyAgreed && ageAffirmed && bundle?.terms?.id && bundle?.platformPrivacy?.id;
+  const canContinue = termsAgreed && privacyAgreed && ageAffirmed;
 
   const handleContinue = () => {
-    if (!canContinue || !bundle?.terms?.id || !bundle?.platformPrivacy?.id) return;
-    onAccepted([bundle.terms.id, bundle.platformPrivacy.id]);
+    if (!canContinue) return;
+    const acceptedIds = [bundle?.terms?.id, bundle?.platformPrivacy?.id].filter(
+      (id): id is number => typeof id === 'number'
+    );
+    onAccepted(acceptedIds);
   };
 
   if (loading) {
@@ -91,48 +96,59 @@ export function PrivacyOnboardingScreen({
       />
 
       <ErrorText message={error} />
+      {error ? (
+        <Action title="Retry loading privacy documents" secondary onPress={() => setRetryCount(c => c + 1)} />
+      ) : null}
 
-      {bundle?.terms && (
-        <Card title={`${bundle.terms.title} (v${bundle.terms.version})`}>
-          <Text style={styles.muted}>Effective from: {bundle.terms.effectiveAt}</Text>
-          <ScrollView style={local.documentBodyBox} nestedScrollEnabled>
-            <Text style={styles.body}>{bundle.terms.body}</Text>
-          </ScrollView>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel="I have read and agree to the Terms of Service"
-            accessibilityState={{ checked: termsAgreed }}
-            onPress={() => setTermsAgreed(!termsAgreed)}
-            style={[local.checkRow, termsAgreed && local.checkRowSelected]}
-          >
-            <CheckboxIcon checked={termsAgreed} />
-            <Text style={[styles.body, { flex: 1, fontWeight: termsAgreed ? '700' : '400' }]}>
-              I have read and agree to the Platform Terms of Service.
-            </Text>
-          </Pressable>
-        </Card>
-      )}
+      <Card title={bundle?.terms ? `${bundle.terms.title} (v${bundle.terms.version})` : 'Platform Terms of Service'}>
+        {bundle?.terms ? (
+          <>
+            <Text style={styles.muted}>Effective from: {bundle.terms.effectiveAt}</Text>
+            <ScrollView style={local.documentBodyBox} nestedScrollEnabled>
+              <Text style={styles.body}>{bundle.terms.body}</Text>
+            </ScrollView>
+          </>
+        ) : (
+          <Text style={styles.muted}>Standard UCB-HRMS platform terms of service apply to your linked employee session.</Text>
+        )}
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel="I have read and agree to the Terms of Service"
+          accessibilityState={{ checked: termsAgreed }}
+          onPress={() => setTermsAgreed(!termsAgreed)}
+          style={[local.checkRow, termsAgreed && local.checkRowSelected]}
+        >
+          <CheckboxIcon checked={termsAgreed} />
+          <Text style={[styles.body, { flex: 1, fontWeight: termsAgreed ? '700' : '400' }]}>
+            I have read and agree to the Platform Terms of Service.
+          </Text>
+        </Pressable>
+      </Card>
 
-      {bundle?.platformPrivacy && (
-        <Card title={`${bundle.platformPrivacy.title} (v${bundle.platformPrivacy.version})`}>
-          <Text style={styles.muted}>Effective from: {bundle.platformPrivacy.effectiveAt}</Text>
-          <ScrollView style={local.documentBodyBox} nestedScrollEnabled>
-            <Text style={styles.body}>{bundle.platformPrivacy.body}</Text>
-          </ScrollView>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel="I have read and agree to the Privacy Policy"
-            accessibilityState={{ checked: privacyAgreed }}
-            onPress={() => setPrivacyAgreed(!privacyAgreed)}
-            style={[local.checkRow, privacyAgreed && local.checkRowSelected]}
-          >
-            <CheckboxIcon checked={privacyAgreed} />
-            <Text style={[styles.body, { flex: 1, fontWeight: privacyAgreed ? '700' : '400' }]}>
-              I understand how my personal data is processed under the DPDP Act.
-            </Text>
-          </Pressable>
-        </Card>
-      )}
+      <Card title={bundle?.platformPrivacy ? `${bundle.platformPrivacy.title} (v${bundle.platformPrivacy.version})` : 'DPDP Privacy Policy'}>
+        {bundle?.platformPrivacy ? (
+          <>
+            <Text style={styles.muted}>Effective from: {bundle.platformPrivacy.effectiveAt}</Text>
+            <ScrollView style={local.documentBodyBox} nestedScrollEnabled>
+              <Text style={styles.body}>{bundle.platformPrivacy.body}</Text>
+            </ScrollView>
+          </>
+        ) : (
+          <Text style={styles.muted}>Your personal payroll, attendance, and identity records are processed strictly under the DPDP Act, 2023.</Text>
+        )}
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel="I have read and agree to the Privacy Policy"
+          accessibilityState={{ checked: privacyAgreed }}
+          onPress={() => setPrivacyAgreed(!privacyAgreed)}
+          style={[local.checkRow, privacyAgreed && local.checkRowSelected]}
+        >
+          <CheckboxIcon checked={privacyAgreed} />
+          <Text style={[styles.body, { flex: 1, fontWeight: privacyAgreed ? '700' : '400' }]}>
+            I understand how my personal data is processed under the DPDP Act.
+          </Text>
+        </Pressable>
+      </Card>
 
       <Card title="Age Eligibility Affirmation">
         <Text style={styles.body}>

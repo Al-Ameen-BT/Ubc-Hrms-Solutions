@@ -161,13 +161,17 @@ export function AuthScreen({ api, relinkNotice, onAuthenticated }: { api: Api; r
 
   const openScanner = async () => {
     setError('');
-    const granted = permission?.granted ? permission : await requestPermission();
-    if (!granted.granted) {
-      setError('Allow camera access to scan the QR code, or enable it in phone settings.');
-      return;
+    try {
+      const granted = permission?.granted ? permission : await requestPermission();
+      if (!granted?.granted) {
+        setError('Allow camera access to scan the QR code, or enable it in phone settings.');
+        return;
+      }
+      scanStarted.current = false;
+      setScanning(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to access camera. Check camera permissions in settings.');
     }
-    scanStarted.current = false;
-    setScanning(true);
   };
 
   const scan = async (value: string) => {
