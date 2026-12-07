@@ -31,7 +31,7 @@ export function PublicPrivacyPage() {
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900">Platform Privacy Policy & Terms</h1>
           <p className="text-sm text-slate-600 mt-2">
-            UCB-HRMS provides cooperative banking institutions and workforce members with compliant, sovereign HR and payroll software.
+            Seva provides cooperative banking institutions and workforce members with compliant, sovereign HR and payroll software.
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export function PublicPrivacyPage() {
             For personal data inquiries, corrections, or grievance redressal under the DPDP Act, workforce members may use the in-app privacy request workspace or contact their bank’s appointed Data Protection Officer.
           </p>
           <div className="text-xs text-slate-500 pt-2 border-t">
-            UCB-HRMS Platform Governance · Compliant with the Digital Personal Data Protection Act, 2023 (Act No. 22 of 2023).
+            Seva Platform Governance · Compliant with the Digital Personal Data Protection Act, 2023 (Act No. 22 of 2023).
           </div>
         </Card>
       </div>

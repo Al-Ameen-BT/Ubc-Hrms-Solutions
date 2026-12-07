@@ -158,10 +158,10 @@ async function testConfig(organizationId, to) {
     const t = transportFor(row);
     await t.verify();
     await t.sendMail({
-      from: fromHeader(row, 'UCB HRMS'),
+      from: fromHeader(row, 'Seva'),
       replyTo: row.replyTo || undefined,
       to,
-      subject: 'UCB HRMS — SMTP test message',
+      subject: 'Seva — SMTP test message',
       text: `This is a test message confirming that outgoing mail works with these settings:\n\n` +
             `Server: ${row.host}:${row.port} (${row.security})\nFrom: ${row.fromEmail}\n\nNo action is needed.`,
     });
@@ -187,14 +187,14 @@ function wrapHtml(title, paragraphs) {
   return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2937;max-width:560px">' +
     `<h2 style="font-size:18px;color:#0f4c5c">${escapeHtml(title)}</h2>` +
     paragraphs.join('') +
-    '<p style="color:#6b7280;font-size:12px;margin-top:24px">This is an automated message from UCB HRMS &amp; Payroll. Please do not share your password with anyone, including support staff.</p>' +
+    '<p style="color:#6b7280;font-size:12px;margin-top:24px">This is an automated message from Seva &amp; Payroll. Please do not share your password with anyone, including support staff.</p>' +
     '</div>';
 }
 
 function welcomeEmail({ name, email, tempPassword, loginUrl, orgName }) {
   const where = orgName ? ` for ${orgName}` : '';
   return {
-    subject: `Your UCB HRMS account${where}`,
+    subject: `Your Seva account${where}`,
     text:
       `Hello ${name},\n\nAn account has been created for you${where}.\n\n` +
       `Sign in at: ${loginUrl}\nEmail: ${email}\nTemporary password: ${tempPassword}\n\n` +
@@ -212,7 +212,7 @@ function welcomeEmail({ name, email, tempPassword, loginUrl, orgName }) {
 
 function resetEmail({ name, resetUrl }) {
   return {
-    subject: 'Reset your UCB HRMS password',
+    subject: 'Reset your Seva password',
     text:
       `Hello ${name},\n\nA password reset was requested for your account. Open this link within 30 minutes to choose a new password:\n\n${resetUrl}\n\n` +
       'If you did not request this, ignore this email — your password has not been changed.\n',

@@ -289,10 +289,10 @@ export function AuthScreen({ api, relinkNotice, onAuthenticated }: { api: Api; r
           defaultSource={require('../../assets/banihal-round.png')}
           style={local.brandLogo}
           resizeMode="contain"
-          accessibilityLabel="UCB-HRMS"
+          accessibilityLabel="Seva"
         />
         <View style={{ flex: 1 }}>
-          <Text style={local.brand}>UCB-HRMS</Text>
+          <Text style={local.brand}>Seva</Text>
           <Text style={local.brandSub}>Urban Co-operative Banking Solutions</Text>
         </View>
       </View>

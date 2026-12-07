@@ -10,7 +10,7 @@ export function TopBar({ onToggleSidebar }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
 
-  const platformName = branding?.platformName || 'UCB HRMS & Payroll';
+  const platformName = branding?.platformName || 'Seva';
   const orgName = user?.organizationName || branding?.name || branding?.organizationName || '';
   const isPlatform = !user?.organizationId;
   const notifications = useQuery({

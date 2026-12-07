@@ -109,7 +109,7 @@ export function PrivacyOnboardingScreen({
             </ScrollView>
           </>
         ) : (
-          <Text style={styles.muted}>Standard UCB-HRMS platform terms of service apply to your linked employee session.</Text>
+          <Text style={styles.muted}>Standard Seva platform terms of service apply to your linked employee session.</Text>
         )}
         <Pressable
           accessibilityRole="checkbox"

@@ -9,8 +9,8 @@ import { prepareBrandAssets } from '../scripts/prepare-brand-assets.mjs';
 const png = await readFile(new URL('../assets/favicon.png', import.meta.url));
 const response = (body = png, type = 'image/png') => new Response(body, { status: 200, headers: { 'content-type': type, 'content-length': String(body.length) } });
 
-test('native app identity is UCB-HRMS with numeric-only versioning', () => {
-  assert.equal(app.expo.name, 'UCB-HRMS');
+test('native app identity is Seva with numeric-only versioning', () => {
+  assert.equal(app.expo.name, 'Seva');
   assert.match(app.expo.version, /^\d+\.\d+\.\d+$/);
   assert.equal(app.expo.slug, 'ucb-employee');
   assert.equal(app.expo.android.package, 'in.banihal.ucbemployee.uat');

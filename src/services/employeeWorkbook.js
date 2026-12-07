@@ -214,8 +214,8 @@ async function writeEmployeeBulkTemplate({ organizationId }) {
   const scales = organizationId ? await PayScale.findAll({ where: { organizationId }, order: [['code', 'ASC']] }) : [];
 
   const workbook = new Excel.Workbook();
-  workbook.creator = 'UCB HRMS';
-  workbook.lastModifiedBy = 'UCB HRMS';
+  workbook.creator = 'Seva';
+  workbook.lastModifiedBy = 'Seva';
   workbook.created = new Date();
   workbook.modified = new Date();
 

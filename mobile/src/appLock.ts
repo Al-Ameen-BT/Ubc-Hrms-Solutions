@@ -41,7 +41,7 @@ export async function checkBiometricsAvailable(): Promise<{ hasHardware: boolean
   }
 }
 
-export async function promptAppUnlock(promptMessage = 'Unlock UCB-HRMS with Biometrics or Screen Lock'): Promise<boolean> {
+export async function promptAppUnlock(promptMessage = 'Unlock Seva with Biometrics or Screen Lock'): Promise<boolean> {
   try {
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage,

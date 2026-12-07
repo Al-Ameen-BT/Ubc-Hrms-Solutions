@@ -44,8 +44,8 @@ export function TempPasswordModal({ credentials, onClose }) {
     user?.name ? `Hello ${user.name},` : 'Hello,',
     '',
     isReset
-      ? 'Your UCB HRMS password has been reset. Use this temporary password to sign in:'
-      : 'Your UCB HRMS account is ready. Use these details to sign in:',
+      ? 'Your Seva password has been reset. Use this temporary password to sign in:'
+      : 'Your Seva account is ready. Use these details to sign in:',
     loginUrl ? `Portal URL: ${loginUrl}` : null,
     user?.email ? `Email: ${user.email}` : null,
     `Temporary Password: ${tempPassword}`,

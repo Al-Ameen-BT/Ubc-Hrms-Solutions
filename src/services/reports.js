@@ -664,7 +664,7 @@ async function getSalaryDataReport({ organizationId, branchId, year, month, stat
 
 async function buildLoansExcelWorkbook(reportData, org) {
   const workbook = new Excel.Workbook();
-  workbook.creator = 'UCB HRMS';
+  workbook.creator = 'Seva';
   const sheet = workbook.addWorksheet('Loan Portfolio & Recoveries', {
     views: [{ state: 'frozen', ySplit: 5 }],
   });
@@ -764,7 +764,7 @@ async function buildLoansExcelWorkbook(reportData, org) {
 
 async function buildInsuranceExcelWorkbook(reportData, org) {
   const workbook = new Excel.Workbook();
-  workbook.creator = 'UCB HRMS';
+  workbook.creator = 'Seva';
   const sheet = workbook.addWorksheet('Insurance & Policies', {
     views: [{ state: 'frozen', ySplit: 5 }],
   });
@@ -854,7 +854,7 @@ async function buildInsuranceExcelWorkbook(reportData, org) {
 
 async function buildSalaryDataExcelWorkbook(reportData, org) {
   const workbook = new Excel.Workbook();
-  workbook.creator = 'UCB HRMS';
+  workbook.creator = 'Seva';
   const sheet = workbook.addWorksheet('Master Salary & Deductions', {
     views: [{ state: 'frozen', ySplit: 6 }],
   });

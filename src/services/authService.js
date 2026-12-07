@@ -9,7 +9,7 @@ const QRCode = require('qrcode');
 
 const JWT_EXPIRY = process.env.JWT_EXPIRY || '12h';
 const MFA_CHALLENGE_EXPIRY = '5m';
-const MFA_ISSUER = 'UCB HRMS';
+const MFA_ISSUER = 'Seva';
 
 function getSecret() {
   const secret = process.env.JWT_SECRET;

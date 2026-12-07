@@ -11,7 +11,7 @@ export function AuthShell({ subtitle, children }) {
   const { branding, orgCode } = useAuth();
   const isOrg = Boolean(orgCode);
   const platform = branding?.platform || {};
-  const platformName = branding?.platformName || platform.platformName || 'UCB HRMS & Payroll';
+  const platformName = branding?.platformName || platform.platformName || 'Seva';
   const orgName = branding?.shortName || branding?.name || branding?.organizationName;
   const brandName = isOrg ? orgName || 'Employee HRMS' : platformName;
   const logoUrl = isOrg ? branding?.logoUrl : branding?.logoUrl || platform.logoUrl;

@@ -26,13 +26,13 @@ test('promptAppUnlock requests biometric authentication with device fallback', a
   };
 
   const res = await mockLocalAuth.authenticateAsync({
-    promptMessage: 'Unlock UCB-HRMS',
+    promptMessage: 'Unlock Seva',
     cancelLabel: 'Cancel',
     fallbackLabel: 'Use Device PIN / Pattern',
     disableDeviceFallback: false,
   });
 
   assert.equal(res.success, true);
-  assert.equal(calledWith.promptMessage, 'Unlock UCB-HRMS');
+  assert.equal(calledWith.promptMessage, 'Unlock Seva');
   assert.equal(calledWith.disableDeviceFallback, false);
 });

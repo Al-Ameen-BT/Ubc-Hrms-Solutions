@@ -601,7 +601,7 @@ router.put('/settings', async (req, res) => {
     const s = await getPlatformSettings();
     const b = req.body || {};
     const text = (v, max) => (String(v == null ? '' : v).trim().slice(0, max) || null);
-    if (b.platformName !== undefined) s.platformName = text(b.platformName, 128) || 'UCB HRMS & Payroll';
+    if (b.platformName !== undefined) s.platformName = text(b.platformName, 128) || 'Seva';
     if (b.companyName !== undefined) s.companyName = text(b.companyName, 255) || 'Banihal Technologies LLP';
     if (b.supportEmail !== undefined) s.supportEmail = text(b.supportEmail, 255);
     if (b.supportPhone !== undefined) s.supportPhone = text(b.supportPhone, 64);

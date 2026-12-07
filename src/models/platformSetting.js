@@ -8,7 +8,7 @@ const sequelize = require('../config/sequelize');
  */
 const PlatformSetting = sequelize.define('PlatformSetting', {
   id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, defaultValue: 1 },
-  platformName: { type: DataTypes.STRING(128), allowNull: false, defaultValue: 'UCB HRMS & Payroll', field: 'platform_name' },
+  platformName: { type: DataTypes.STRING(128), allowNull: false, defaultValue: 'Seva', field: 'platform_name' },
   companyName: { type: DataTypes.STRING(255), allowNull: false, defaultValue: 'Banihal Technologies LLP', field: 'company_name' },
   supportEmail: { type: DataTypes.STRING(255), allowNull: true, field: 'support_email' },
   supportPhone: { type: DataTypes.STRING(64), allowNull: true, field: 'support_phone' },

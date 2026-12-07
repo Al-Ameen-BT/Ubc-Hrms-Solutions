@@ -109,7 +109,7 @@ function EmployeeApp() {
     return (
       <View style={[local.shell, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <Page>
-          <ScreenHeading eyebrow="Configuration" title="App setup needed" description="UCB-HRMS needs the secure HRMS server address before it can open." />
+          <ScreenHeading eyebrow="Configuration" title="App setup needed" description="Seva needs the secure HRMS server address before it can open." />
           <ErrorText message={configured.error} />
           <Text style={styles.body}>Set EXPO_PUBLIC_API_BASE_URL to your HRMS HTTPS origin and restart the app.</Text>
         </Page>
@@ -119,11 +119,11 @@ function EmployeeApp() {
 
   if (loading) {
     return (
-      <View style={[local.loading, { paddingTop: Math.max(insets.top, 24), paddingBottom: Math.max(insets.bottom, 24) }]} accessibilityRole="progressbar" accessibilityLabel="Opening UCB-HRMS">
+      <View style={[local.loading, { paddingTop: Math.max(insets.top, 24), paddingBottom: Math.max(insets.bottom, 24) }]} accessibilityRole="progressbar" accessibilityLabel="Opening Seva">
         <View style={local.loadingLogoWrap}>
           <Image source={require('./assets/icon.png')} style={local.loadingMark} resizeMode="contain" />
         </View>
-        <Text style={local.loadingBrand}>UCB-HRMS</Text>
+        <Text style={local.loadingBrand}>Seva</Text>
         <Text style={local.loadingTitle}>Cooperative Banking Solutions</Text>
         <Text style={[styles.muted, { textAlign: 'center' }]}>Restoring your secure banking session…</Text>
         <View style={{ width: '70%', marginTop: 8 }}><Loading rows={2} /></View>
