@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# deploy-prod.sh — Secure Rootless Podman + Quadlet Production Deployment for UCB-HRMS
+# deploy-prod.sh — Interactive & Hardened Rootless Podman + Quadlet Production Deployment
 #
 # Usage:
-#   ./deploy-prod.sh --host hrms.example.bank [--http-port 80] [--tls-port 443]
-#   ./deploy-prod.sh --help
+#   ./deploy-prod.sh
+#   ./deploy-prod.sh --host hrms.yourbank.in --cert /path/to/fullchain.pem --key /path/to/privkey.pem
+#   ./deploy-prod.sh --non-interactive --host hrms.yourbank.in --self-signed-fallback
 #
-# Prerequisites:
-#   - Rootless Podman >= 4.4 (Quadlet support) + systemd user linger enabled
-#   - Production secrets file at ~/.config/ucb-hrms/.env (mode 600)
-#   - Production TLS certificate/key at ~/.config/ucb-hrms/tls/server.crt & server.key
-#     (or --self-signed-fallback for internal LAN/UAT testing only)
+# The script interactively prompts for Domain/Hostname, Ports, TLS Certificate & Key paths,
+# Database Name/User/Passwords, JWT Secret, Rate Limits, and optional SMTP/VAPID settings,
+# writes ~/.config/ucb-hrms/.env (mode 600), provisions rootless Quadlets, initializes MySQL,
+# and verifies /ready.
 
 set -euo pipefail
 
@@ -29,20 +29,25 @@ IP_BACKEND="10.89.0.20"
 IP_REDIS="10.89.0.30"
 IP_NGINX="10.89.0.40"
 IMAGE_BACKEND="localhost/hrms-backend:latest"
-DB_NAME="ucb_hrms"
 
 PUBLIC_HOST=""
 HTTP_PORT="80"
 TLS_PORT="443"
+TLS_CERT_PATH=""
+TLS_KEY_PATH=""
 SELF_SIGNED_FALLBACK=0
+NON_INTERACTIVE=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --host) PUBLIC_HOST="$2"; shift 2 ;;
     --http-port) HTTP_PORT="$2"; shift 2 ;;
     --tls-port) TLS_PORT="$2"; shift 2 ;;
+    --cert) TLS_CERT_PATH="$2"; shift 2 ;;
+    --key) TLS_KEY_PATH="$2"; shift 2 ;;
     --self-signed-fallback) SELF_SIGNED_FALLBACK=1; shift ;;
-    --help|-h) sed -n '2,15p' "$0"; exit 0 ;;
+    --non-interactive) NON_INTERACTIVE=1; shift ;;
+    --help|-h) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -50,14 +55,66 @@ done
 log() { printf '[deploy-prod] %s\n' "$*"; }
 fail() { printf '[deploy-prod] ERROR: %s\n' "$*" >&2; exit 1; }
 
-get_env() {
+get_existing_env() {
   local key="$1"
+  [[ -f "$ENV_FILE" ]] || return 0
   grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d'=' -f2- | sed -e 's/^"//' -e 's/"$//' || true
+}
+
+prompt_val() {
+  local label="$1" default_val="$2" input=""
+  if [[ "$NON_INTERACTIVE" -eq 1 ]]; then
+    printf '%s' "$default_val"
+    return 0
+  fi
+  if [[ -n "$default_val" ]]; then
+    read -r -p "${label} [${default_val}]: " input
+    printf '%s' "${input:-$default_val}"
+  else
+    read -r -p "${label}: " input
+    printf '%s' "$input"
+  fi
+}
+
+prompt_secret() {
+  local label="$1" existing="$2" min_len="$3" gen_bytes="$4" input=""
+  if [[ "$NON_INTERACTIVE" -eq 1 ]]; then
+    if [[ -n "$existing" ]]; then
+      printf '%s' "$existing"
+      return 0
+    fi
+    openssl rand -hex "$gen_bytes"
+    return 0
+  fi
+  if [[ -n "$existing" ]]; then
+    read -r -s -p "${label} [press Enter to keep existing]: " input
+    echo "" >&2
+    if [[ -z "$input" ]]; then
+      printf '%s' "$existing"
+      return 0
+    fi
+  else
+    read -r -s -p "${label} (min ${min_len} chars, Enter to auto-generate): " input
+    echo "" >&2
+    if [[ -z "$input" ]]; then
+      local generated
+      generated="$(openssl rand -hex "$gen_bytes")"
+      log "Auto-generated secure value for ${label}." >&2
+      printf '%s' "$generated"
+      return 0
+    fi
+  fi
+  while [[ ${#input} -lt $min_len ]]; do
+    read -r -s -p "${label} must be at least ${min_len} characters. Try again: " input
+    echo "" >&2
+  done
+  printf '%s' "$input"
 }
 
 # 1. Preflight & Rootless Podman validation
 command -v podman >/dev/null 2>&1 || fail "podman is required"
 command -v systemctl >/dev/null 2>&1 || fail "systemd is required"
+command -v openssl >/dev/null 2>&1 || fail "openssl is required"
 [[ "$(id -u)" -ne 0 ]] || fail "Run as a non-root user (rootless Podman required)."
 
 PODMAN_VER="$(podman --version | awk '{print $3}')"
@@ -66,42 +123,146 @@ if command -v loginctl >/dev/null 2>&1; then
   loginctl enable-linger "$(id -un)" >/dev/null 2>&1 || true
 fi
 
-[[ -n "$PUBLIC_HOST" ]] || fail "--host <hostname> is required for production deployment."
-
-# 2. Validate production .env secrets (fail-closed)
 mkdir -p "$CONFIG_DIR" "$TLS_DIR" "$NGINX_DIR" "$QUADLET_DIR" "$SYSTEMD_USER_DIR"
 chmod 700 "$CONFIG_DIR" "$TLS_DIR"
 
-[[ -f "$ENV_FILE" ]] || fail "Missing ${ENV_FILE}. Copy .env.example and set production secrets before deploying."
-chmod 600 "$ENV_FILE"
+# 2. Interactive / Flag-driven Configuration Collection
+echo ""
+log "=== UCB-HRMS Production Configuration ==="
 
-NODE_ENV_VAL="$(get_env NODE_ENV)"
-DB_DIALECT_VAL="$(get_env DB_DIALECT)"
-JWT_VAL="$(get_env JWT_SECRET)"
-DB_PASS_VAL="$(get_env DB_PASSWORD)"
-ROOT_PASS_VAL="$(get_env MYSQL_ROOT_PASSWORD)"
-ALLOW_SETUP_VAL="$(get_env ALLOW_PROD_SETUP)"
+EXISTING_HOST="$(get_existing_env APP_BASE_URL | sed -E 's|^https?://||; s|:[0-9]+$||')"
+PUBLIC_HOST="$(prompt_val "Domain / Hostname (e.g. hrms.yourbank.in)" "${PUBLIC_HOST:-$EXISTING_HOST}")"
+[[ -n "$PUBLIC_HOST" ]] || fail "Domain / Hostname is required."
 
-[[ "$NODE_ENV_VAL" == "production" ]] || fail "NODE_ENV must be 'production' in ${ENV_FILE}"
-[[ "$DB_DIALECT_VAL" == "mysql" ]] || fail "DB_DIALECT must be 'mysql' in ${ENV_FILE}"
-[[ ${#JWT_VAL} -ge 32 ]] || fail "JWT_SECRET must be at least 32 characters"
-[[ -n "$DB_PASS_VAL" && ${#DB_PASS_VAL} -ge 12 ]] || fail "DB_PASSWORD must be at least 12 characters"
-[[ -n "$ROOT_PASS_VAL" && ${#ROOT_PASS_VAL} -ge 12 ]] || fail "MYSQL_ROOT_PASSWORD must be at least 12 characters"
-[[ -z "$ALLOW_SETUP_VAL" ]] || fail "ALLOW_PROD_SETUP must NOT be set in production"
+HTTP_PORT="$(prompt_val "HTTP redirect port" "${HTTP_PORT}")"
+TLS_PORT="$(prompt_val "HTTPS TLS port" "${TLS_PORT}")"
 
-# 3. Validate TLS certificates
-if [[ ! -f "$TLS_DIR/server.crt" || ! -f "$TLS_DIR/server.key" ]]; then
+# TLS Certificate & Key
+if [[ "$NON_INTERACTIVE" -eq 0 && -z "$TLS_CERT_PATH" ]]; then
+  echo ""
+  log "--- TLS / SSL Certificates ---"
+  if [[ -f "$TLS_DIR/server.crt" && -f "$TLS_DIR/server.key" ]]; then
+    TLS_CERT_PATH="$(prompt_val "Path to TLS Certificate (.crt/.pem) [Enter to keep existing]" "")"
+    if [[ -n "$TLS_CERT_PATH" ]]; then
+      TLS_KEY_PATH="$(prompt_val "Path to TLS Private Key (.key/.pem)" "")"
+    fi
+  else
+    TLS_CERT_PATH="$(prompt_val "Path to TLS Certificate (.crt/.pem) [Leave blank to generate self-signed]" "")"
+    if [[ -n "$TLS_CERT_PATH" ]]; then
+      TLS_KEY_PATH="$(prompt_val "Path to TLS Private Key (.key/.pem)" "")"
+    else
+      SELF_SIGNED_FALLBACK=1
+    fi
+  fi
+fi
+
+if [[ -n "$TLS_CERT_PATH" ]]; then
+  [[ -f "$TLS_CERT_PATH" ]] || fail "Certificate file not found: ${TLS_CERT_PATH}"
+  [[ -n "$TLS_KEY_PATH" && -f "$TLS_KEY_PATH" ]] || fail "Private key file not found: ${TLS_KEY_PATH}"
+  cp "$TLS_CERT_PATH" "$TLS_DIR/server.crt"
+  cp "$TLS_KEY_PATH" "$TLS_DIR/server.key"
+  log "Installed TLS certificate & key into ${TLS_DIR}/"
+elif [[ ! -f "$TLS_DIR/server.crt" || ! -f "$TLS_DIR/server.key" ]]; then
   if [[ "$SELF_SIGNED_FALLBACK" -eq 1 ]]; then
     log "Generating self-signed TLS certificate for ${PUBLIC_HOST}..."
     openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
       -keyout "$TLS_DIR/server.key" -out "$TLS_DIR/server.crt" \
       -subj "/CN=${PUBLIC_HOST}" >/dev/null 2>&1
   else
-    fail "Missing ${TLS_DIR}/server.crt or server.key. Install your CA-signed cert or pass --self-signed-fallback."
+    fail "TLS certificate and key are required."
   fi
 fi
 chmod 600 "$TLS_DIR/server.key"
 chmod 644 "$TLS_DIR/server.crt"
+
+# Database configuration
+echo ""
+log "--- MySQL Database Configuration ---"
+DB_NAME="$(prompt_val "MySQL Database Name" "$(get_existing_env DB_NAME | grep . || echo 'ucb_hrms')")"
+DB_USER="$(prompt_val "MySQL Application User" "$(get_existing_env DB_USER | grep . || echo 'ucb_hrms_user')")"
+DB_PASSWORD="$(prompt_secret "MySQL Application Password (DB_PASSWORD)" "$(get_existing_env DB_PASSWORD)" 12 18)"
+MYSQL_ROOT_PASSWORD="$(prompt_secret "MySQL Root Password (MYSQL_ROOT_PASSWORD)" "$(get_existing_env MYSQL_ROOT_PASSWORD)" 12 18)"
+DB_POOL_MAX="$(prompt_val "DB Pool Max Connections" "$(get_existing_env DB_POOL_MAX | grep . || echo '20')")"
+DB_POOL_MIN="$(prompt_val "DB Pool Min Connections" "$(get_existing_env DB_POOL_MIN | grep . || echo '2')")"
+
+# Auth & Rate Limiting
+echo ""
+log "--- Security & Rate Limiting ---"
+JWT_SECRET="$(prompt_secret "JWT Signing Secret (JWT_SECRET)" "$(get_existing_env JWT_SECRET)" 32 48)"
+JWT_EXPIRY="$(prompt_val "JWT Expiry" "$(get_existing_env JWT_EXPIRY | grep . || echo '12h')")"
+LOGIN_MAX_FAILURES="$(prompt_val "Login max failures / 15m per IP" "$(get_existing_env LOGIN_MAX_FAILURES | grep . || echo '20')")"
+MFA_MAX_FAILURES="$(prompt_val "MFA max failures / 15m per IP" "$(get_existing_env MFA_MAX_FAILURES | grep . || echo '10')")"
+API_RATE_LIMIT="$(prompt_val "API rate limit / 15m per IP" "$(get_existing_env API_RATE_LIMIT | grep . || echo '600')")"
+
+# Optional SMTP & Web Push
+SMTP_HOST="$(get_existing_env SMTP_HOST)"
+SMTP_PORT="$(get_existing_env SMTP_PORT)"
+SMTP_USER="$(get_existing_env SMTP_USER)"
+SMTP_PASS="$(get_existing_env SMTP_PASS)"
+SMTP_FROM="$(get_existing_env SMTP_FROM)"
+VAPID_PUBLIC_KEY="$(get_existing_env VAPID_PUBLIC_KEY)"
+VAPID_PRIVATE_KEY="$(get_existing_env VAPID_PRIVATE_KEY)"
+VAPID_SUBJECT="$(get_existing_env VAPID_SUBJECT)"
+
+if [[ "$NON_INTERACTIVE" -eq 0 ]]; then
+  echo ""
+  read -r -p "Configure optional SMTP email & Web Push (VAPID) now? [y/N]: " CFG_EXT
+  if [[ "${CFG_EXT,,}" == "y" ]]; then
+    SMTP_HOST="$(prompt_val "SMTP Host" "$SMTP_HOST")"
+    SMTP_PORT="$(prompt_val "SMTP Port" "${SMTP_PORT:-587}")"
+    SMTP_USER="$(prompt_val "SMTP Username" "$SMTP_USER")"
+    if [[ -n "$SMTP_USER" ]]; then
+      SMTP_PASS="$(prompt_secret "SMTP Password" "$SMTP_PASS" 1 16)"
+    fi
+    SMTP_FROM="$(prompt_val "SMTP From Address" "$SMTP_FROM")"
+    VAPID_PUBLIC_KEY="$(prompt_val "VAPID Public Key (optional)" "$VAPID_PUBLIC_KEY")"
+    if [[ -n "$VAPID_PUBLIC_KEY" ]]; then
+      VAPID_PRIVATE_KEY="$(prompt_secret "VAPID Private Key" "$VAPID_PRIVATE_KEY" 16 24)"
+      VAPID_SUBJECT="$(prompt_val "VAPID Subject (mailto:...)" "${VAPID_SUBJECT:-mailto:admin@${PUBLIC_HOST}}")"
+    fi
+  fi
+fi
+
+# 3. Write production .env securely (chmod 600)
+APP_BASE_URL="https://${PUBLIC_HOST}"
+if [[ "$TLS_PORT" != "443" ]]; then
+  APP_BASE_URL="https://${PUBLIC_HOST}:${TLS_PORT}"
+fi
+
+{
+  printf 'NODE_ENV=production\n'
+  printf 'PORT=3000\n'
+  printf 'APP_BASE_URL=%s\n' "$APP_BASE_URL"
+  printf 'DB_DIALECT=mysql\n'
+  printf 'DB_HOST=%s\n' "$IP_MYSQL"
+  printf 'DB_PORT=3306\n'
+  printf 'DB_NAME=%s\n' "$DB_NAME"
+  printf 'DB_USER=%s\n' "$DB_USER"
+  printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD"
+  printf 'MYSQL_DATABASE=%s\n' "$DB_NAME"
+  printf 'MYSQL_USER=%s\n' "$DB_USER"
+  printf 'MYSQL_PASSWORD=%s\n' "$DB_PASSWORD"
+  printf 'MYSQL_ROOT_PASSWORD=%s\n' "$MYSQL_ROOT_PASSWORD"
+  printf 'DB_POOL_MAX=%s\n' "$DB_POOL_MAX"
+  printf 'DB_POOL_MIN=%s\n' "$DB_POOL_MIN"
+  printf 'REDIS_URL=redis://%s:6379\n' "$IP_REDIS"
+  printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
+  printf 'JWT_EXPIRY=%s\n' "$JWT_EXPIRY"
+  printf 'LOGIN_MAX_FAILURES=%s\n' "$LOGIN_MAX_FAILURES"
+  printf 'MFA_MAX_FAILURES=%s\n' "$MFA_MAX_FAILURES"
+  printf 'API_RATE_LIMIT=%s\n' "$API_RATE_LIMIT"
+  printf 'AUTO_MIGRATE=true\n'
+  [[ -n "$SMTP_HOST" ]] && printf 'SMTP_HOST=%s\n' "$SMTP_HOST"
+  [[ -n "$SMTP_PORT" ]] && printf 'SMTP_PORT=%s\n' "$SMTP_PORT"
+  [[ -n "$SMTP_USER" ]] && printf 'SMTP_USER=%s\n' "$SMTP_USER"
+  [[ -n "$SMTP_PASS" ]] && printf 'SMTP_PASS=%s\n' "$SMTP_PASS"
+  [[ -n "$SMTP_FROM" ]] && printf 'SMTP_FROM=%s\n' "$SMTP_FROM"
+  [[ -n "$VAPID_PUBLIC_KEY" ]] && printf 'VAPID_PUBLIC_KEY=%s\n' "$VAPID_PUBLIC_KEY"
+  [[ -n "$VAPID_PRIVATE_KEY" ]] && printf 'VAPID_PRIVATE_KEY=%s\n' "$VAPID_PRIVATE_KEY"
+  [[ -n "$VAPID_SUBJECT" ]] && printf 'VAPID_SUBJECT=%s\n' "$VAPID_SUBJECT"
+} > "$ENV_FILE"
+chmod 600 "$ENV_FILE"
+log "Saved production secrets to ${ENV_FILE} (mode 600)."
 
 # 4. Build rootless production image
 log "Building ${IMAGE_BACKEND} from Containerfile..."
@@ -294,7 +455,6 @@ UNIT
 
 chmod 600 "${QUADLET_DIR}/hrms-mysql.container" "${QUADLET_DIR}/hrms-backend.container"
 
-# Nightly MySQL backup service + timer
 cat > "${SYSTEMD_USER_DIR}/hrms-backup.service" <<UNIT
 [Unit]
 Description=UCB HRMS Nightly MySQL Backup
@@ -341,7 +501,7 @@ systemctl --user enable --now hrms-backup.timer
 log "Verifying /healthz and /ready..."
 for _ in $(seq 1 20); do
   if curl -kfsS "https://127.0.0.1:${TLS_PORT}/ready" >/dev/null 2>&1; then
-    log "Deployment healthy! https://${PUBLIC_HOST}:${TLS_PORT}/ready returned 200 OK."
+    log "Deployment healthy! ${APP_BASE_URL}/ready returned 200 OK."
     exit 0
   fi
   sleep 2
