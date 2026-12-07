@@ -4,10 +4,17 @@ const { requireFeaturePermission, resource } = require('../middleware/permission
 
 const { Op } = require('sequelize');
 const { scopedWhere } = require('../services/accessControl');
-const { sequelize, EmployeeTimeEntry, Employee, AuditLog } = require('../models');
+const { sequelize, EmployeeTimeEntry, Employee, AuditLog, OrganizationBranch } = require('../models');
 const { authenticate } = require('../middleware/auth');
+const biometric = require('../services/biometric');
 const router = express.Router();
 router.use(authenticate);
+
+function getBranchScope(req, action) {
+  const grant = req.access?.grants?.find(g => g.action === action && g.scope === 'SELECTED_BRANCHES');
+  return grant ? grant.branchIds : null;
+}
+
 router.get('/', requireFeaturePermission('attendance.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
   try {
     const year = Number(req.query.year || new Date().getUTCFullYear());
@@ -19,6 +26,84 @@ router.get('/', requireFeaturePermission('attendance.view', ['ORG_ADMIN', 'HR_AD
     res.json({ data: rows });
   } catch (err) { res.status(500).json({ status: 'error', message: err.message }); }
 });
+
+router.get('/biometric-branches', requireFeaturePermission('attendance.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+  try {
+    const branchIds = getBranchScope(req, 'attendance.view');
+    const where = { organizationId: req.user.organizationId, status: 'ACTIVE' };
+    if (Array.isArray(branchIds)) where.id = { [Op.in]: branchIds };
+    const rows = await OrganizationBranch.findAll({ where, attributes: ['id', 'name', 'code'], order: [['name', 'ASC']] });
+    res.json({ data: rows });
+  } catch (err) { res.status(500).json({ status: 'error', message: err.message }); }
+});
+
+router.get('/biometric-devices', requireFeaturePermission('attendance.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+  try {
+    const data = await biometric.listDevices({
+      organizationId: req.user.organizationId,
+      branchIds: getBranchScope(req, 'attendance.view'),
+    });
+    res.json({ data });
+  } catch (err) { res.status(err.status || 500).json({ status: 'error', message: err.message }); }
+});
+
+router.post('/biometric-devices', requireFeaturePermission('attendance.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+  try {
+    const data = await biometric.registerDevice({
+      organizationId: req.user.organizationId,
+      branchId: req.body?.branchId,
+      deviceName: req.body?.deviceName,
+      serialNumber: req.body?.serialNumber,
+      vendor: req.body?.vendor,
+      ipAddress: req.body?.ipAddress,
+      locationLabel: req.body?.locationLabel,
+      branchIds: getBranchScope(req, 'attendance.manage'),
+      actor: req.user,
+    });
+    res.status(201).json({ data });
+  } catch (err) { res.status(err.status || 500).json({ status: 'error', message: err.message }); }
+});
+
+router.post('/biometric-devices/:id/rotate-key', requireFeaturePermission('attendance.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+  try {
+    const data = await biometric.rotateDeviceKey({
+      organizationId: req.user.organizationId,
+      deviceId: req.params.id,
+      branchIds: getBranchScope(req, 'attendance.manage'),
+      actor: req.user,
+    });
+    res.json({ data });
+  } catch (err) { res.status(err.status || 500).json({ status: 'error', message: err.message }); }
+});
+
+router.put('/biometric-devices/:id/status', requireFeaturePermission('attendance.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+  try {
+    const data = await biometric.setDeviceStatus({
+      organizationId: req.user.organizationId,
+      deviceId: req.params.id,
+      status: req.body?.status,
+      branchIds: getBranchScope(req, 'attendance.manage'),
+      actor: req.user,
+    });
+    res.json({ data });
+  } catch (err) { res.status(err.status || 500).json({ status: 'error', message: err.message }); }
+});
+
+router.get('/biometric-punches', requireFeaturePermission('attendance.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+  try {
+    const data = await biometric.listBranchPunches({
+      organizationId: req.user.organizationId,
+      branchIds: getBranchScope(req, 'attendance.view'),
+      branchId: req.query.branchId || null,
+      deviceId: req.query.deviceId || null,
+      date: req.query.date || null,
+      syncStatus: req.query.syncStatus || null,
+      limit: req.query.limit || 100,
+    });
+    res.json({ data });
+  } catch (err) { res.status(err.status || 500).json({ status: 'error', message: err.message }); }
+});
+
 router.put('/:id/correct', requireFeaturePermission('attendance.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER'], resource('EmployeeTimeEntry')), async (req, res) => {
   try {
     const row = await EmployeeTimeEntry.findOne({ where: { id: req.params.id, organizationId: req.user.organizationId } });

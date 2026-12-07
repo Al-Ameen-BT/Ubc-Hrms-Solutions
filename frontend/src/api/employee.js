@@ -41,6 +41,19 @@ export const employeeAdminApi = {
   updateHoliday: (id, data) => api.put(`/org/holidays/${id}`, data),
   time: (year, month) => api.get(`/org/time?${new URLSearchParams({ year, month })}`),
   correctTime: (id, data) => api.put(`/org/time/${id}/correct`, data),
+  biometricBranches: () => api.get('/org/time/biometric-branches'),
+  biometricDevices: () => api.get('/org/time/biometric-devices'),
+  registerBiometricDevice: (data) => api.post('/org/time/biometric-devices', data),
+  rotateBiometricKey: (id) => api.post(`/org/time/biometric-devices/${id}/rotate-key`, {}),
+  setBiometricStatus: (id, status) => api.put(`/org/time/biometric-devices/${id}/status`, { status }),
+  biometricPunches: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+    });
+    const q = qs.toString();
+    return api.get(`/org/time/biometric-punches${q ? `?${q}` : ''}`);
+  },
   expenses: () => api.get('/org/expenses'),
   prepareExpense: (id) => api.post(`/org/expenses/${id}/prepare`, {}),
   decideExpense: (id, decision, reason) => api.post(`/org/expenses/${id}/decide`, { decision, reason }),

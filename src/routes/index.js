@@ -17,6 +17,7 @@ router.use('/mobile', deviceRoutes.mobile);
 router.use('/me/exams', require('./meExams'));
 router.use('/me', require('./me'));
 router.use('/notifications', require('./notifications'));
+router.use('/biometric', require('./biometricPush'));
 
 // Super Admin platform administration.
 router.use('/admin/exams', require('./adminExams'));

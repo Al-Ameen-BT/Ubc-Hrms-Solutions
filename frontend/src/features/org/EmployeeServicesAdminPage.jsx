@@ -65,13 +65,249 @@ function Holidays() {
   </>;
 }
 
+function BiometricMachinesPanel() {
+  const { canPermission } = useAuth();
+  const canManage = canPermission('attendance.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']);
+  const client = useQueryClient();
+  const [error, setError] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [issuedKey, setIssuedKey] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const [form, setForm] = useState({ branchId: '', deviceName: '', serialNumber: '', vendor: '', ipAddress: '', locationLabel: '' });
+  const [filters, setFilters] = useState({ branchId: '', date: '', syncStatus: '' });
+
+  const { data: branches = [] } = useQuery({ queryKey: ['org', 'biometric-branches'], queryFn: employeeAdminApi.biometricBranches });
+  const { data: devices = [], error: devicesError } = useQuery({
+    queryKey: ['org', 'biometric-devices'],
+    queryFn: employeeAdminApi.biometricDevices,
+    refetchInterval: 30000,
+  });
+  const { data: punches = [], error: punchesError, refetch: refetchPunches, isFetching: punchesFetching } = useQuery({
+    queryKey: ['org', 'biometric-punches', filters],
+    queryFn: () => employeeAdminApi.biometricPunches({ ...filters, limit: 100 }),
+    refetchInterval: 30000,
+  });
+
+  const refreshDevices = () => {
+    client.invalidateQueries({ queryKey: ['org', 'biometric-devices'] });
+    client.invalidateQueries({ queryKey: ['org', 'biometric-punches'] });
+    client.invalidateQueries({ queryKey: ['org', 'time'] });
+  };
+
+  const register = useMutation({
+    mutationFn: () => employeeAdminApi.registerBiometricDevice({
+      ...form,
+      branchId: Number(form.branchId),
+    }),
+    onSuccess: (res) => {
+      setError('');
+      setShowForm(false);
+      setForm({ branchId: '', deviceName: '', serialNumber: '', vendor: '', ipAddress: '', locationLabel: '' });
+      setCopied(false);
+      setIssuedKey({
+        deviceName: res.device?.deviceName,
+        branchName: res.branchName,
+        serialNumber: res.device?.serialNumber,
+        deviceApiKey: res.deviceApiKey,
+      });
+      refreshDevices();
+    },
+    onError: e => setError(e.message),
+  });
+
+  const rotate = useMutation({
+    mutationFn: (device) => employeeAdminApi.rotateBiometricKey(device.id).then(res => ({ device, res })),
+    onSuccess: ({ device, res }) => {
+      setError('');
+      setCopied(false);
+      setIssuedKey({
+        deviceName: device.deviceName,
+        branchName: device.OrganizationBranch?.name,
+        serialNumber: device.serialNumber,
+        deviceApiKey: res.deviceApiKey,
+      });
+      refreshDevices();
+    },
+    onError: e => setError(e.message),
+  });
+
+  const toggleStatus = useMutation({
+    mutationFn: ({ id, status }) => employeeAdminApi.setBiometricStatus(id, status),
+    onSuccess: () => { setError(''); refreshDevices(); },
+    onError: e => setError(e.message),
+  });
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://seva.banihal.in';
+  const pushUrl = `${origin}/api/v1/biometric/punch`;
+  const heartbeatUrl = `${origin}/api/v1/biometric/heartbeat`;
+
+  const copyCredentials = () => {
+    if (!issuedKey?.deviceApiKey || !navigator.clipboard) return;
+    const text = `Push Punch URL: ${pushUrl}\nHeartbeat URL: ${heartbeatUrl}\nHeader: X-Device-Key: ${issuedKey.deviceApiKey}`;
+    navigator.clipboard.writeText(text).then(() => setCopied(true)).catch(() => {});
+  };
+
+  return <>
+    <Notice error={error || devicesError?.message || punchesError?.message} />
+    {issuedKey && (
+      <Card
+        title={`Device API key issued · ${issuedKey.deviceName}`}
+        actions={<div className="row-actions"><Button size="sm" variant="secondary" onClick={copyCredentials}>{copied ? 'Copied' : 'Copy setup'}</Button><Button size="sm" variant="secondary" onClick={() => setIssuedKey(null)}>Dismiss</Button></div>}
+      >
+        <p>Save this key now. For security, it is only shown once and cannot be retrieved later.</p>
+        <div className="ess-scroll">
+          <table className="table">
+            <tbody>
+              <tr><th>Branch</th><td>{issuedKey.branchName || '—'}</td></tr>
+              <tr><th>Serial number</th><td><code>{issuedKey.serialNumber}</code></td></tr>
+              <tr><th>Push Punch URL</th><td><code>{pushUrl}</code></td></tr>
+              <tr><th>Heartbeat URL</th><td><code>{heartbeatUrl}</code></td></tr>
+              <tr><th>Header</th><td><code>X-Device-Key: {issuedKey.deviceApiKey}</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    )}
+
+    <Card
+      title="Branch biometric machines"
+      actions={canManage && <Button size="sm" onClick={() => setShowForm(v => !v)}>{showForm ? 'Close form' : 'Connect machine'}</Button>}
+    >
+      <p>Connect each branch punching terminal to push staff attendance directly to this server. Punches sync automatically into daily time entries.</p>
+      {showForm && canManage && (
+        <form onSubmit={e => { e.preventDefault(); register.mutate(); }} className="ess-form">
+          <div className="field">
+            <label className="field-label" htmlFor="bio-branch">Branch</label>
+            <select id="bio-branch" className="input" required value={form.branchId} onChange={e => setForm({ ...form, branchId: e.target.value })}>
+              <option value="">Select branch</option>
+              {branches.map(b => <option key={b.id} value={b.id}>{b.name}{b.code ? ` (${b.code})` : ''}</option>)}
+            </select>
+          </div>
+          <Input id="bio-name" label="Machine name" placeholder="e.g. Main Lobby Terminal" required value={form.deviceName} onChange={e => setForm({ ...form, deviceName: e.target.value })} />
+          <Input id="bio-serial" label="Serial number" placeholder="e.g. ZK-2026-001" required value={form.serialNumber} onChange={e => setForm({ ...form, serialNumber: e.target.value })} />
+          <Input id="bio-vendor" label="Vendor / model" placeholder="e.g. eSSL / ZKTeco" value={form.vendor} onChange={e => setForm({ ...form, vendor: e.target.value })} />
+          <Input id="bio-ip" label="Device IP address (optional)" placeholder="e.g. 192.168.1.50" value={form.ipAddress} onChange={e => setForm({ ...form, ipAddress: e.target.value })} />
+          <Input id="bio-location" label="Location label (optional)" placeholder="e.g. Ground Floor Reception" value={form.locationLabel} onChange={e => setForm({ ...form, locationLabel: e.target.value })} />
+          <div className="row-actions">
+            <Button type="submit" loading={register.isPending}>Register machine</Button>
+            <Button variant="secondary" onClick={() => setShowForm(false)}>Cancel</Button>
+          </div>
+        </form>
+      )}
+      <div className="ess-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Branch</th>
+              <th>Machine</th>
+              <th>Serial</th>
+              <th>Key prefix</th>
+              <th>Connection</th>
+              <th>Last punch</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {devices.map(d => (
+              <tr key={d.id}>
+                <td>{d.OrganizationBranch?.name || '—'}</td>
+                <td>{d.deviceName}{d.locationLabel ? ` · ${d.locationLabel}` : ''}</td>
+                <td><code>{d.serialNumber}</code></td>
+                <td><code>{d.apiKeyPrefix}…</code></td>
+                <td>
+                  <Badge variant={d.online ? 'success' : 'default'}>{d.online ? 'ONLINE' : 'OFFLINE'}</Badge>
+                  {d.lastHeartbeatAt ? <span> · {bankTime(d.lastHeartbeatAt)}</span> : null}
+                </td>
+                <td>{d.lastPunchAt ? bankTime(d.lastPunchAt) : '—'}</td>
+                <td><Badge variant={d.status === 'ACTIVE' ? 'success' : 'danger'}>{d.status}</Badge></td>
+                <td>
+                  {canManage && (
+                    <div className="row-actions">
+                      <Button size="sm" variant="secondary" loading={rotate.isPending} onClick={() => rotate.mutate(d)}>Rotate key</Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={toggleStatus.isPending}
+                        onClick={() => toggleStatus.mutate({ id: d.id, status: d.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE' })}
+                      >
+                        {d.status === 'ACTIVE' ? 'Disable' : 'Enable'}
+                      </Button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!devices.length && <EmptyState title="No biometric machines registered" />}
+    </Card>
+
+    <Card
+      title="Live branch staff punch monitor"
+      actions={<Button size="sm" variant="secondary" loading={punchesFetching} onClick={() => refetchPunches()}>Refresh</Button>}
+    >
+      <div className="ess-form">
+        <div className="field">
+          <label className="field-label" htmlFor="punch-filter-branch">Branch</label>
+          <select id="punch-filter-branch" className="input" value={filters.branchId} onChange={e => setFilters({ ...filters, branchId: e.target.value })}>
+            <option value="">All accessible branches</option>
+            {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </div>
+        <Input id="punch-filter-date" label="Date" type="date" value={filters.date} onChange={e => setFilters({ ...filters, date: e.target.value })} />
+        <div className="field">
+          <label className="field-label" htmlFor="punch-filter-status">Sync status</label>
+          <select id="punch-filter-status" className="input" value={filters.syncStatus} onChange={e => setFilters({ ...filters, syncStatus: e.target.value })}>
+            <option value="">All statuses</option>
+            <option value="RECORDED">Recorded</option>
+            <option value="UNMATCHED_EMPLOYEE">Unmatched employee</option>
+          </select>
+        </div>
+      </div>
+      <div className="ess-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Punch time (IST)</th>
+              <th>Staff</th>
+              <th>Branch</th>
+              <th>Machine</th>
+              <th>Type</th>
+              <th>Sync status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {punches.map(p => (
+              <tr key={p.id}>
+                <td>{bankTime(p.punchAt)}</td>
+                <td>{p.Employee ? `${p.Employee.name} · ${p.Employee.empCode}` : `Code: ${p.biometricUserCode}`}</td>
+                <td>{p.OrganizationBranch?.name || '—'}</td>
+                <td>{p.BiometricDevice?.deviceName || '—'}</td>
+                <td>{p.punchType}</td>
+                <td>
+                  <Badge variant={p.syncStatus === 'RECORDED' ? 'success' : p.syncStatus === 'UNMATCHED_EMPLOYEE' ? 'warning' : 'default'}>
+                    {p.syncStatus}
+                  </Badge>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!punches.length && <EmptyState title="No biometric punches recorded" />}
+    </Card>
+  </>;
+}
+
 function TimeCorrections() {
   const { canPermission } = useAuth();
   const client = useQueryClient(); const [error, setError] = useState(''); const today = new Date(); const [period, setPeriod] = useState({ year: today.getFullYear(), month: today.getMonth() + 1 });
   const { data, error: queryError } = useQuery({ queryKey: ['org', 'time', period.year, period.month], queryFn: () => employeeAdminApi.time(period.year, period.month) });
   const [editing, setEditing] = useState(null); const [reason, setReason] = useState(''); const [checkInAt, setCheckInAt] = useState(''); const [checkOutAt, setCheckOutAt] = useState('');
   const correct = useMutation({ mutationFn: () => employeeAdminApi.correctTime(editing.id, { checkInAt: bankIso(checkInAt), checkOutAt: bankIso(checkOutAt), reason }), onSuccess: () => { client.invalidateQueries({ queryKey: ['org', 'time'] }); setEditing(null); setError(''); }, onError: e => setError(e.message) });
-  return <><Notice error={error || queryError?.message} /><Card title="Daily time records" actions={<input aria-label="Month" className="input" type="month" value={`${period.year}-${String(period.month).padStart(2, '0')}`} onChange={e => { if (e.target.value) { const [year, month] = e.target.value.split('-').map(Number); setPeriod({ year, month }); } }} />}><p>Corrections require a reason and are recorded in the audit log. Monthly LOP remains a separate payroll action.</p><div className="ess-scroll"><table className="table"><thead><tr><th>Employee</th><th>Date</th><th>Check-in</th><th>Check-out</th><th></th></tr></thead><tbody>{(data?.rows || []).map(row => <tr key={row.id}><td>{row.Employee?.name} · {row.Employee?.empCode}</td><td>{fmt.date(row.localDate)}</td><td>{bankTime(row.checkInAt)}</td><td>{row.checkOutAt ? bankTime(row.checkOutAt) : 'Open'}</td><td>{canPermission('attendance.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button size="sm" variant="secondary" onClick={() => { setEditing(row); setReason(''); setCheckInAt(bankInput(row.checkInAt)); setCheckOutAt(bankInput(row.checkOutAt)); }}>Correct</Button>}</td></tr>)}</tbody></table></div>{!(data?.rows || []).length && <EmptyState title="No entries this month" />}</Card>{editing && <Card title={`Correct ${editing.Employee?.name} · ${editing.localDate}`}><form onSubmit={e => { e.preventDefault(); correct.mutate(); }} className="ess-form"><Input id="time-correct-in" label="Check-in time (IST)" type="datetime-local" required value={checkInAt} onChange={e => setCheckInAt(e.target.value)} /><Input id="time-correct-out" label="Check-out time (IST)" type="datetime-local" value={checkOutAt} onChange={e => setCheckOutAt(e.target.value)} /><Input id="time-correct-reason" label="Reason" required value={reason} onChange={e => setReason(e.target.value)} /><div className="row-actions"><Button type="submit" loading={correct.isPending}>Save correction</Button><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button></div></form></Card>}</>;
+  return <><Notice error={error || queryError?.message} /><Card title="Daily time records" actions={<input aria-label="Month" className="input" type="month" value={`${period.year}-${String(period.month).padStart(2, '0')}`} onChange={e => { if (e.target.value) { const [year, month] = e.target.value.split('-').map(Number); setPeriod({ year, month }); } }} />}><p>Corrections require a reason and are recorded in the audit log. Monthly LOP remains a separate payroll action.</p><div className="ess-scroll"><table className="table"><thead><tr><th>Employee</th><th>Date</th><th>Check-in</th><th>Check-out</th><th></th></tr></thead><tbody>{(data?.rows || []).map(row => <tr key={row.id}><td>{row.Employee?.name} · {row.Employee?.empCode}</td><td>{fmt.date(row.localDate)}</td><td>{bankTime(row.checkInAt)}</td><td>{row.checkOutAt ? bankTime(row.checkOutAt) : 'Open'}</td><td>{canPermission('attendance.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button size="sm" variant="secondary" onClick={() => { setEditing(row); setReason(''); setCheckInAt(bankInput(row.checkInAt)); setCheckOutAt(bankInput(row.checkOutAt)); }}>Correct</Button>}</td></tr>)}</tbody></table></div>{!(data?.rows || []).length && <EmptyState title="No entries this month" />}</Card>{editing && <Card title={`Correct ${editing.Employee?.name} · ${editing.localDate}`}><form onSubmit={e => { e.preventDefault(); correct.mutate(); }} className="ess-form"><Input id="time-correct-in" label="Check-in time (IST)" type="datetime-local" required value={checkInAt} onChange={e => setCheckInAt(e.target.value)} /><Input id="time-correct-out" label="Check-out time (IST)" type="datetime-local" value={checkOutAt} onChange={e => setCheckOutAt(e.target.value)} /><Input id="time-correct-reason" label="Reason" required value={reason} onChange={e => setReason(e.target.value)} /><div className="row-actions"><Button type="submit" loading={correct.isPending}>Save correction</Button><Button variant="secondary" onClick={() => setEditing(null)}>Cancel</Button></div></form></Card>}<BiometricMachinesPanel /></>;
 }
 
 function ExpenseReview() {

@@ -19,6 +19,7 @@ const excluded = new Map([
   [require('../src/routes/adminExams'), 'Explicit platform gate'],
   [require('../src/routes/adminCyberSecurity'), 'Explicit platform gate'],
   [require('../src/routes/bankRuleCatalogue'), 'Explicit platform gate'],
+  [require('../src/routes/biometricPush'), 'Device-key authenticated biometric push endpoints'],
 ]);
 function uncovered(router, inherited = [], prefix = '') {
   const missing = [];

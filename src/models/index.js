@@ -108,6 +108,20 @@ const UserNotification = require('./userNotification');
 const PushSubscription = require('./pushSubscription');
 const OrganizationFeature = require('./organizationFeature');
 const BootstrapAdminHandover = require('./bootstrapAdminHandover');
+const BiometricDevice = require('./biometricDevice');
+const BiometricPunchLog = require('./biometricPunchLog');
+
+Organization.hasMany(BiometricDevice, { foreignKey: 'organizationId' });
+BiometricDevice.belongsTo(Organization, { foreignKey: 'organizationId' });
+OrganizationBranch.hasMany(BiometricDevice, { foreignKey: 'branchId' });
+BiometricDevice.belongsTo(OrganizationBranch, { foreignKey: 'branchId' });
+
+BiometricDevice.hasMany(BiometricPunchLog, { foreignKey: 'deviceId' });
+BiometricPunchLog.belongsTo(BiometricDevice, { foreignKey: 'deviceId' });
+OrganizationBranch.hasMany(BiometricPunchLog, { foreignKey: 'branchId' });
+BiometricPunchLog.belongsTo(OrganizationBranch, { foreignKey: 'branchId' });
+Employee.hasMany(BiometricPunchLog, { foreignKey: 'employeeId' });
+BiometricPunchLog.belongsTo(Employee, { foreignKey: 'employeeId' });
 
 // ----------------------------------------------------------------------------
 // Associations — this is the literal implementation of the required chain:
@@ -663,4 +677,6 @@ module.exports = {
   CyberSecurityTrainingRecord,
   CyberSecurityModule,
   CyberSecurityQuestion,
+  BiometricDevice,
+  BiometricPunchLog,
 };
