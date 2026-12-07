@@ -155,6 +155,13 @@ export function LoginPage() {
       const result = await login(trimmedEmail, password, orgCode);
       if (result.mfaRequired) {
         sessionStorage.setItem('mfaChallengeToken', result.challengeToken);
+        sessionStorage.setItem('mfaChallengeMeta', JSON.stringify({
+          mfaSetupRequired: result.mfaSetupRequired,
+          methods: result.methods,
+          defaultMethod: result.defaultMethod,
+          emailSent: result.emailSent,
+          maskedEmail: result.maskedEmail,
+        }));
         navigate('/mfa-verify');
       } else {
         navigate('/');

@@ -85,11 +85,26 @@ export function AuthProvider({ children }) {
       setUser(await authApi.me());
       return { mfaRequired: false };
     }
-    return { mfaRequired: true, challengeToken: data.mfaToken };
+    return {
+      mfaRequired: true,
+      challengeToken: data.mfaToken,
+      mfaSetupRequired: Boolean(data.mfaSetupRequired),
+      methods: data.methods || ['TOTP'],
+      defaultMethod: data.defaultMethod || 'TOTP',
+      emailSent: Boolean(data.emailSent),
+      maskedEmail: data.maskedEmail || '',
+    };
   }, [queryClient]);
 
-  const verifyMfa = useCallback(async (challengeToken, code) => {
-    const data = await authApi.verifyMfa(challengeToken, code);
+  const verifyMfa = useCallback(async (challengeToken, code, method) => {
+    const data = await authApi.verifyMfa(challengeToken, code, method);
+    queryClient.clear();
+    sessionStorage.setItem('token', data.token);
+    setUser(await authApi.me());
+  }, [queryClient]);
+
+  const confirmMfaSetupChallenge = useCallback(async (challengeToken, secret, code) => {
+    const data = await authApi.mfaConfirmChallenge(challengeToken, secret, code);
     queryClient.clear();
     sessionStorage.setItem('token', data.token);
     setUser(await authApi.me());
@@ -150,6 +165,7 @@ export function AuthProvider({ children }) {
     flash,
     login,
     verifyMfa,
+    confirmMfaSetupChallenge,
     logout,
     refreshMe,
     clearFlash,

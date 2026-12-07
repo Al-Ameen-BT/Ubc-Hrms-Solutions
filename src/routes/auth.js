@@ -27,6 +27,7 @@ const { findOrgByCode } = require('./public');
 const {
   hashPassword, verifyPassword, signToken, signMfaChallengeToken, verifyMfaChallengeToken,
   generateMfaSecret, mfaKeyUri, mfaQrCodeDataUrl, verifyMfaCode, encryptMfaSecret, decryptMfaSecret,
+  generateEmailOtp, hashEmailOtp, verifyEmailOtpHash,
 } = require('../services/authService');
 const dpdpAcknowledgements = require('../services/dpdpAcknowledgements');
 const { markDpdpPendingAllowed } = require('../middleware/dpdp');
@@ -34,6 +35,54 @@ const { markDpdpPendingAllowed } = require('../middleware/dpdp');
 const router = express.Router();
 
 const RESET_TTL_MS = 30 * 60 * 1000;
+const EMAIL_OTP_TTL_MS = 10 * 60 * 1000;
+const EMAIL_OTP_MAX_ATTEMPTS = 5;
+
+function is2MfaEnforced() {
+  return process.env.ENFORCE_2MFA !== 'false';
+}
+
+function maskEmail(email) {
+  const [local, domain] = String(email || '').split('@');
+  if (!domain) return '***';
+  return `${local.slice(0, 1)}***@${domain}`;
+}
+
+async function sendMfaEmailCode(user) {
+  const code = generateEmailOtp();
+  user.mfaEmailCodeHash = hashEmailOtp(code);
+  user.mfaEmailCodeExpiresAt = new Date(Date.now() + EMAIL_OTP_TTL_MS);
+  user.mfaEmailCodeAttempts = 0;
+  await user.save();
+  return mailer.sendMail({
+    organizationId: user.organizationId,
+    to: user.email,
+    subject: 'Seva — Two-Factor Verification Code',
+    text: `Your Seva 2-factor verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not try to sign in, change your password immediately.`,
+    html: `<p>Your Seva 2-factor verification code is:</p><p style="font-size:24px;font-weight:700;letter-spacing:4px;">${code}</p><p>This code expires in 10 minutes.</p>`,
+  });
+}
+
+async function verifyUserEmailOtp(user, code) {
+  if (!user.mfaEmailCodeHash || !user.mfaEmailCodeExpiresAt) return false;
+  if (new Date(user.mfaEmailCodeExpiresAt).getTime() <= Date.now()) return false;
+  if ((user.mfaEmailCodeAttempts || 0) >= EMAIL_OTP_MAX_ATTEMPTS) return false;
+  const ok = verifyEmailOtpHash(code, user.mfaEmailCodeHash);
+  if (!ok) {
+    user.mfaEmailCodeAttempts = (user.mfaEmailCodeAttempts || 0) + 1;
+    if (user.mfaEmailCodeAttempts >= EMAIL_OTP_MAX_ATTEMPTS) {
+      user.mfaEmailCodeHash = null;
+      user.mfaEmailCodeExpiresAt = null;
+    }
+    await user.save();
+    return false;
+  }
+  user.mfaEmailCodeHash = null;
+  user.mfaEmailCodeExpiresAt = null;
+  user.mfaEmailCodeAttempts = 0;
+  await user.save();
+  return true;
+}
 
 const withOrg = {
   include: [{
@@ -67,6 +116,8 @@ async function publicUser(user) {
     employeeId: user.employeeId,
     mustChangePassword: user.mustChangePassword,
     mfaEnabled: user.mfaEnabled,
+    mfaMethod: user.mfaMethod || 'EMAIL',
+    mfaEnforced: is2MfaEnforced(),
     mfaEnrolledAt: user.mfaEnrolledAt,
     status: user.status,
     themePreference: user.themePreference || 'light',
@@ -158,9 +209,54 @@ router.post('/login', async (req, res) => {
       if (!access.ok) { await fail(access.code); return res.status(403).json({ status: 'error', code: access.code, message: access.message }); }
     }
 
-    if (user.mfaEnabled) {
-      await audit(req, 'auth.login.password_ok_mfa_pending', { actor: actorOf(user), organizationId: user.organizationId });
-      return res.json({ mfaRequired: true, mfaToken: signMfaChallengeToken(user), user: { name: user.name, email: user.email } });
+    if (is2MfaEnforced() || user.mfaEnabled) {
+      const hasTotp = Boolean(user.mfaEnabled && user.mfaSecret);
+      const smtpAvailable = Boolean(await mailer.resolve(user.organizationId));
+      const methods = [];
+      if (hasTotp) methods.push('TOTP');
+      if (smtpAvailable) methods.push('EMAIL');
+
+      if (!methods.length) {
+        await audit(req, 'auth.login.password_ok_mfa_setup_required', { actor: actorOf(user), organizationId: user.organizationId });
+        return res.json({
+          mfaRequired: true,
+          mfaSetupRequired: true,
+          mfaToken: signMfaChallengeToken(user),
+          methods: ['TOTP'],
+          defaultMethod: 'TOTP',
+          emailSent: false,
+          canEnrollTotp: true,
+          maskedEmail: maskEmail(user.email),
+          user: { name: user.name, email: user.email },
+        });
+      }
+
+      let defaultMethod = (user.mfaMethod === 'EMAIL' && smtpAvailable) ? 'EMAIL' : (hasTotp ? 'TOTP' : 'EMAIL');
+      let emailSent = false;
+      if (defaultMethod === 'EMAIL') {
+        const mailResult = await sendMfaEmailCode(user);
+        emailSent = Boolean(mailResult?.sent);
+        if (!emailSent && hasTotp) {
+          defaultMethod = 'TOTP';
+        }
+      }
+
+      await audit(req, 'auth.login.password_ok_mfa_pending', {
+        actor: actorOf(user),
+        organizationId: user.organizationId,
+        details: { methods, defaultMethod, emailSent },
+      });
+      return res.json({
+        mfaRequired: true,
+        mfaSetupRequired: false,
+        mfaToken: signMfaChallengeToken(user),
+        methods,
+        defaultMethod,
+        emailSent,
+        canEnrollTotp: !hasTotp,
+        maskedEmail: maskEmail(user.email),
+        user: { name: user.name, email: user.email },
+      });
     }
     res.json(await finishLogin(req, user, false));
   } catch (err) {
@@ -168,22 +264,117 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// POST /mfa/verify-login — { mfaToken, code } -> full session
+// POST /mfa/send-email-code — { mfaToken } -> sends 6-digit email OTP
+router.post('/mfa/send-email-code', async (req, res) => {
+  try {
+    const { mfaToken } = req.body || {};
+    if (!mfaToken) return res.status(400).json({ status: 'error', message: 'mfaToken is required' });
+    let payload;
+    try { payload = verifyMfaChallengeToken(mfaToken); } catch (err) {
+      return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'This sign-in attempt has expired. Please sign in again.' });
+    }
+    const user = await User.findByPk(payload.sub, withOrg);
+    if (!user || user.status !== 'ACTIVE') {
+      return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'Invalid sign-in attempt. Please sign in again.' });
+    }
+    const mailResult = await sendMfaEmailCode(user);
+    if (!mailResult?.sent) {
+      return res.status(400).json({ status: 'error', message: mailResult?.error || 'Email delivery is not configured.' });
+    }
+    await audit(req, 'auth.mfa.email_code_sent', { actor: actorOf(user), organizationId: user.organizationId });
+    res.json({ status: 'ok', message: `Verification code sent to ${maskEmail(user.email)}.` });
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// POST /mfa/setup-challenge — { mfaToken } -> QR + secret for enforced first-time TOTP enrollment
+router.post('/mfa/setup-challenge', async (req, res) => {
+  try {
+    const { mfaToken } = req.body || {};
+    if (!mfaToken) return res.status(400).json({ status: 'error', message: 'mfaToken is required' });
+    let payload;
+    try { payload = verifyMfaChallengeToken(mfaToken); } catch (err) {
+      return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'This sign-in attempt has expired. Please sign in again.' });
+    }
+    const user = await User.findByPk(payload.sub, withOrg);
+    if (!user || user.status !== 'ACTIVE') {
+      return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'Invalid sign-in attempt. Please sign in again.' });
+    }
+    if (user.mfaEnabled && user.mfaSecret) {
+      return res.status(400).json({ status: 'error', message: 'Authenticator app is already enrolled for this account.' });
+    }
+    const secret = generateMfaSecret();
+    const otpauthUrl = mfaKeyUri(user.email, secret);
+    res.json({ data: { secret, otpauthUrl, qrCodeDataUrl: await mfaQrCodeDataUrl(otpauthUrl) } });
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// POST /mfa/confirm-challenge — { mfaToken, secret, code } -> enroll TOTP & finish login
+router.post('/mfa/confirm-challenge', async (req, res) => {
+  try {
+    const { mfaToken, secret, code } = req.body || {};
+    if (!mfaToken || !secret || !code) return res.status(400).json({ status: 'error', message: 'mfaToken, secret, and code are required' });
+    if (!/^[A-Z2-7]{16,64}$/.test(String(secret))) return res.status(400).json({ status: 'error', message: 'Invalid secret. Start the setup again.' });
+    let payload;
+    try { payload = verifyMfaChallengeToken(mfaToken); } catch (err) {
+      return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'This sign-in attempt has expired. Please sign in again.' });
+    }
+    const user = await User.findByPk(payload.sub, withOrg);
+    if (!user || user.status !== 'ACTIVE') {
+      return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'Invalid sign-in attempt. Please sign in again.' });
+    }
+    if (user.organizationId) {
+      const access = checkOrgAccess(user.Organization);
+      if (!access.ok) return res.status(403).json({ status: 'error', code: access.code, message: access.message });
+    }
+    if (!verifyMfaCode(code, secret)) {
+      return res.status(400).json({ status: 'error', message: 'Incorrect code. Check the time on your device and try again.' });
+    }
+    user.mfaSecret = encryptMfaSecret(secret);
+    user.mfaEnabled = true;
+    user.mfaMethod = 'TOTP';
+    user.mfaEnrolledAt = new Date();
+    await user.save();
+    await audit(req, 'auth.mfa.enable', { actor: actorOf(user), organizationId: user.organizationId, targetType: 'user', targetId: user.id });
+    res.json(await finishLogin(req, user, true));
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// POST /mfa/verify-login — { mfaToken, code, method? } -> full session
 router.post('/mfa/verify-login', async (req, res) => {
   try {
-    const { mfaToken, code } = req.body || {};
+    const { mfaToken, code, method } = req.body || {};
     if (!mfaToken || !code) return res.status(400).json({ status: 'error', message: 'mfaToken and code are required' });
     let payload;
     try { payload = verifyMfaChallengeToken(mfaToken); } catch (err) {
       return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'This sign-in attempt has expired. Please sign in again.' });
     }
     const user = await User.findByPk(payload.sub, withOrg);
-    if (!user || user.status !== 'ACTIVE' || !user.mfaEnabled || !user.mfaSecret) {
+    if (!user || user.status !== 'ACTIVE') {
       return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'Invalid sign-in attempt. Please sign in again.' });
     }
     if (user.organizationId) {
       const access = checkOrgAccess(user.Organization);
       if (!access.ok) return res.status(403).json({ status: 'error', code: access.code, message: access.message });
+    }
+
+    const useEmail = String(method || '').toUpperCase() === 'EMAIL' || (!user.mfaEnabled && Boolean(user.mfaEmailCodeHash));
+    if (useEmail) {
+      const ok = await verifyUserEmailOtp(user, code);
+      if (!ok) {
+        await audit(req, 'auth.login.failed', { actor: actorOf(user), organizationId: user.organizationId, details: { reason: 'bad_email_mfa_code' } });
+        return res.status(401).json({ status: 'error', message: 'Incorrect or expired email verification code.' });
+      }
+      return res.json(await finishLogin(req, user, true));
+    }
+
+    if (!user.mfaEnabled || !user.mfaSecret) {
+      return res.status(401).json({ status: 'error', code: 'MFA_EXPIRED', message: 'Invalid sign-in attempt. Please sign in again.' });
     }
     if (!verifyMfaCode(code, decryptMfaSecret(user.mfaSecret))) {
       await audit(req, 'auth.login.failed', { actor: actorOf(user), organizationId: user.organizationId, details: { reason: 'bad_mfa_code' } });
@@ -344,10 +535,33 @@ router.post('/mfa/confirm', authenticate, async (req, res) => {
     if (user.mfaEnabled) return res.status(400).json({ status: 'error', message: 'MFA is already enabled.' });
     user.mfaSecret = encryptMfaSecret(secret);
     user.mfaEnabled = true;
+    user.mfaMethod = 'TOTP';
     user.mfaEnrolledAt = new Date();
     await user.save();
     await audit(req, 'auth.mfa.enable', { targetType: 'user', targetId: user.id });
     res.json({ status: 'ok', message: 'Two-factor authentication is now on for your account.' });
+  } catch (err) {
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/mfa/method', authenticate, async (req, res) => {
+  try {
+    const method = String(req.body?.method || '').toUpperCase();
+    if (!['TOTP', 'EMAIL'].includes(method)) {
+      return res.status(400).json({ status: 'error', message: 'Method must be TOTP or EMAIL.' });
+    }
+    const user = await User.findByPk(req.user.id);
+    if (method === 'TOTP' && (!user.mfaEnabled || !user.mfaSecret)) {
+      return res.status(400).json({ status: 'error', message: 'Set up an authenticator app first.' });
+    }
+    if (method === 'EMAIL' && !(await mailer.resolve(user.organizationId))) {
+      return res.status(400).json({ status: 'error', message: 'Email (SMTP) is not configured for your organisation or platform.' });
+    }
+    user.mfaMethod = method;
+    await user.save();
+    await audit(req, 'auth.mfa.method', { targetType: 'user', targetId: user.id, details: { method } });
+    res.json({ status: 'ok', data: { mfaMethod: user.mfaMethod } });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
@@ -360,6 +574,19 @@ router.post('/mfa/disable', authenticate, async (req, res) => {
     if (!password) return res.status(400).json({ status: 'error', message: 'Password is required' });
     const user = await User.findByPk(req.user.id);
     if (!(await verifyPassword(password, user.passwordHash))) return res.status(401).json({ status: 'error', message: 'Password is incorrect' });
+    if (is2MfaEnforced()) {
+      const smtpAvailable = Boolean(await mailer.resolve(user.organizationId));
+      if (!smtpAvailable) {
+        return res.status(400).json({ status: 'error', message: 'Two-factor authentication is enforced. Configure SMTP mailing before removing your authenticator app.' });
+      }
+      user.mfaEnabled = false;
+      user.mfaSecret = null;
+      user.mfaEnrolledAt = null;
+      user.mfaMethod = 'EMAIL';
+      await user.save();
+      await audit(req, 'auth.mfa.disable_totp_fallback_email', { targetType: 'user', targetId: user.id });
+      return res.json({ status: 'ok', message: 'Authenticator app removed. Sign-in will now use Email OTP.' });
+    }
     user.mfaEnabled = false;
     user.mfaSecret = null;
     user.mfaEnrolledAt = null;

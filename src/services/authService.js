@@ -152,6 +152,22 @@ function verifyMfaCode(code, plainSecret) {
   }
 }
 
+function generateEmailOtp() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function hashEmailOtp(code) {
+  return crypto.createHash('sha256').update(String(code || '').trim()).digest('hex');
+}
+
+function verifyEmailOtpHash(code, storedHash) {
+  if (!storedHash || !code) return false;
+  const candidate = Buffer.from(hashEmailOtp(code), 'hex');
+  const stored = Buffer.from(storedHash, 'hex');
+  if (candidate.length !== stored.length) return false;
+  return crypto.timingSafeEqual(candidate, stored);
+}
+
 module.exports = {
   hashPassword,
   verifyPassword,
@@ -170,4 +186,7 @@ module.exports = {
   mfaKeyUri,
   mfaQrCodeDataUrl,
   verifyMfaCode,
+  generateEmailOtp,
+  hashEmailOtp,
+  verifyEmailOtpHash,
 };

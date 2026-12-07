@@ -3,6 +3,7 @@
 process.env.DB_DIALECT = 'sqlite';
 process.env.DB_STORAGE = ':memory:';
 process.env.JWT_SECRET = 'no-smtp-bypass-test-secret';
+process.env.ENFORCE_2MFA = 'false';
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');

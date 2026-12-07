@@ -29,6 +29,10 @@ const User = sequelize.define('User', {
   mfaEnabled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'mfa_enabled' },
   mfaSecret: { type: DataTypes.STRING(255), allowNull: true, field: 'mfa_secret' },
   mfaEnrolledAt: { type: DataTypes.DATE, allowNull: true, field: 'mfa_enrolled_at' },
+  mfaMethod: { type: DataTypes.ENUM('TOTP', 'EMAIL'), allowNull: false, defaultValue: 'EMAIL', field: 'mfa_method' },
+  mfaEmailCodeHash: { type: DataTypes.STRING(128), allowNull: true, field: 'mfa_email_code_hash' },
+  mfaEmailCodeExpiresAt: { type: DataTypes.DATE, allowNull: true, field: 'mfa_email_code_expires_at' },
+  mfaEmailCodeAttempts: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0, field: 'mfa_email_code_attempts' },
 }, {
   tableName: 'users',
   validate: {

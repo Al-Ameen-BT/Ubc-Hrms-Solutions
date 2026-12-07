@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthContext';
 import { employeeApi } from '../../api/employee';
-import { fmt } from '../../api/client';
+import { authApi, fmt } from '../../api/client';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { useToast } from '../../components/ui/Toast';
 
 export function MyAccountPage() {
-  const { user, canPermission } = useAuth();
+  const { user, canPermission, refreshMe } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('profile');
 
@@ -42,13 +44,32 @@ export function MyAccountPage() {
       {activeTab === 'mfa' && (
         <Card title="Two-Factor Authentication">
           <div className="mfa-section">
-            <p>Status: {user?.mfaEnabled ? <Badge variant="success">Enabled</Badge> : <Badge variant="default">Disabled</Badge>}</p>
-            <p className="form-note">Add a second step to your sign-in using any authenticator app.</p>
-            {!user?.mfaEnabled ? (
-              <Button onClick={() => navigate('/account/mfa/setup')}>Set Up 2FA</Button>
-            ) : (
-              <Button variant="danger" onClick={() => navigate('/account/mfa/disable')}>Disable 2FA</Button>
-            )}
+            <p>
+              Policy: <Badge variant="success">Enforced</Badge> · Preferred method:{' '}
+              <Badge variant="info">{user?.mfaMethod === 'TOTP' && user?.mfaEnabled ? 'Authenticator App' : 'Email OTP'}</Badge>
+            </p>
+            <p className="form-note">
+              Two-factor authentication is required for all organisation and platform administration accounts. You can verify sign-ins using an authenticator app or a 6-digit code sent to your email.
+            </p>
+            <div className="row-actions">
+              {!user?.mfaEnabled ? (
+                <Button onClick={() => navigate('/account/mfa/setup')}>Set Up Authenticator App</Button>
+              ) : (
+                <>
+                  {user?.mfaMethod !== 'TOTP' && (
+                    <Button onClick={() => authApi.setMfaMethod('TOTP').then(() => refreshMe()).catch(e => toast.add(e.message, 'error'))}>
+                      Use Authenticator App as Default
+                    </Button>
+                  )}
+                  {user?.mfaMethod !== 'EMAIL' && (
+                    <Button variant="secondary" onClick={() => authApi.setMfaMethod('EMAIL').then(() => refreshMe()).catch(e => toast.add(e.message, 'error'))}>
+                      Use Email OTP as Default
+                    </Button>
+                  )}
+                  <Button variant="danger" onClick={() => navigate('/account/mfa/disable')}>Remove Authenticator App</Button>
+                </>
+              )}
+            </div>
           </div>
         </Card>
       )}

@@ -207,8 +207,16 @@ export async function openFile(path) {
 export const authApi = {
   login: (email, password, orgCode) =>
     api.post('/auth/login', { email, password, orgCode }),
-  verifyMfa: (challengeToken, code) =>
-    api.post('/auth/mfa/verify-login', { mfaToken: challengeToken, code }),
+  verifyMfa: (challengeToken, code, method) =>
+    api.post('/auth/mfa/verify-login', { mfaToken: challengeToken, code, method }),
+  sendMfaEmailCode: (challengeToken) =>
+    api.post('/auth/mfa/send-email-code', { mfaToken: challengeToken }),
+  mfaSetupChallenge: (challengeToken) =>
+    api.post('/auth/mfa/setup-challenge', { mfaToken: challengeToken }),
+  mfaConfirmChallenge: (challengeToken, secret, code) =>
+    api.post('/auth/mfa/confirm-challenge', { mfaToken: challengeToken, secret, code }),
+  setMfaMethod: (method) =>
+    api.post('/auth/mfa/method', { method }),
   me: () => api.get('/auth/me'),
   updateThemePreference: (preference) => api.put('/auth/me/theme', { preference }),
   changePassword: (currentPassword, newPassword) =>
