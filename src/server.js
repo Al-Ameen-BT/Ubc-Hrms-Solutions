@@ -19,6 +19,7 @@ const { hashPassword } = require('./services/authService');
 const { migrate } = require('./scripts/migrate');
 const { assertSchemaCurrent } = require('./services/schemaReadiness');
 const redis = require('./services/redis');
+const { wafMiddleware } = require('./middleware/waf');
 const apiRoutes = require('./routes');
 
 const app = express();
@@ -70,6 +71,7 @@ app.use(helmet({
 
 // A 5 MB receipt becomes about 6.7 MB when sent as a base64 data URL.
 app.use(express.json({ limit: '8mb' }));
+app.use(wafMiddleware());
 
 /**
  * Brute-force protection on the login endpoint: per IP, counting only

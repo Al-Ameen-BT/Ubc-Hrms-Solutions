@@ -351,8 +351,11 @@ podman rm "${CTR_ID}" >/dev/null
 podman run --rm -v hrms-page:/target:z -v "${TMP_DIST}":/src:Z docker.io/library/alpine:3 \
   sh -c 'rm -rf /target/* && cp -r /src/. /target/ && test -f /target/index.html'
 
-# 6. Write hardened Nginx production edge config (TLS 1.2/1.3, HTTP/2, gzip, immutable /assets/)
+# 6. Write hardened Nginx production edge config (TLS 1.2/1.3, HTTP/2, gzip, edge WAF, immutable /assets/)
 cat > "${NGINX_DIR}/prod.conf" <<NGINX
+limit_req_zone \$binary_remote_addr zone=edge_api:10m rate=30r/s;
+limit_req_zone \$binary_remote_addr zone=edge_auth:10m rate=5r/s;
+
 server {
   listen 80;
   server_name ${PUBLIC_HOST};
@@ -373,6 +376,10 @@ server {
 
   server_tokens off;
   client_max_body_size 12m;
+  client_body_timeout 15s;
+  client_header_timeout 15s;
+  keepalive_timeout 30s;
+  send_timeout 15s;
 
   gzip on;
   gzip_vary on;
@@ -382,6 +389,17 @@ server {
   add_header X-Content-Type-Options "nosniff" always;
   add_header X-Frame-Options "DENY" always;
   add_header Referrer-Policy "same-origin" always;
+
+  # Edge WAF: block hidden dotfiles (.env, .git) and common scanner probes
+  location ~ /\.(?!well-known) {
+    return 403;
+  }
+  location ~* ^/(wp-admin|wp-login\.php|phpmyadmin|xmlrpc\.php|server-status|actuator) {
+    return 403;
+  }
+  if (\$request_method !~ ^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)\$) {
+    return 405;
+  }
 
   root /usr/share/nginx/html;
   index index.html;
@@ -424,7 +442,17 @@ server {
     proxy_set_header X-Forwarded-For \$remote_addr;
   }
 
+  location ^~ /api/v1/auth/ {
+    limit_req zone=edge_auth burst=15 nodelay;
+    proxy_pass http://${IP_BACKEND}:3000;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$remote_addr;
+  }
+
   location /api {
+    limit_req zone=edge_api burst=60 nodelay;
     proxy_pass http://${IP_BACKEND}:3000;
     proxy_set_header Host \$host;
     proxy_set_header X-Forwarded-Proto https;
