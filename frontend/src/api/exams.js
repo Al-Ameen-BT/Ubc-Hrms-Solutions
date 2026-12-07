@@ -1,4 +1,4 @@
-import { api } from './client.js';
+import { api, downloadFile } from './client.js';
 
 export const adminExamsApi = {
   courses: params => {
@@ -34,6 +34,8 @@ export const adminExamsApi = {
 export const orgExamsApi = {
   policies: () => api.get('/org/exams/policies'),
   compliance: templateId => api.get(`/org/exams/compliance${templateId ? `?templateId=${templateId}` : ''}`),
+  downloadCertificatePdf: (assignmentId, certNumber) =>
+    downloadFile(`/org/exams/assignments/${assignmentId}/certificate.pdf`, `certificate-${certNumber || assignmentId}.pdf`),
 };
 
 export const meExamsApi = {
@@ -41,6 +43,8 @@ export const meExamsApi = {
   start: (assignmentId, language) => api.post(`/me/exams/${assignmentId}/start`, { language }),
   submit: (attemptId, answers) => api.post(`/me/exams/attempts/${attemptId}/submit`, { answers }),
   certificate: assignmentId => api.get(`/me/exams/${assignmentId}/certificate`),
+  downloadCertificatePdf: (assignmentId, certNumber) =>
+    downloadFile(`/me/exams/${assignmentId}/certificate.pdf`, `certificate-${certNumber || assignmentId}.pdf`),
 };
 
 export const adminCyberSecurityApi = {

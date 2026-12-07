@@ -34,6 +34,20 @@ if (dialect === 'sqlite') {
     ...baseOptions,
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT || 3306),
+    dialectOptions: {
+      charset: 'utf8mb4',
+    },
+    define: {
+      ...baseOptions.define,
+      charset: 'utf8mb4',
+      collate: 'utf8mb4_unicode_ci',
+    },
+    pool: {
+      max: Number(process.env.DB_POOL_MAX || 20),
+      min: Number(process.env.DB_POOL_MIN || 2),
+      acquire: 30000,
+      idle: 10000,
+    },
   };
 }
 

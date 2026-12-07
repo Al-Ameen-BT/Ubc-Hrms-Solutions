@@ -205,6 +205,27 @@ const FEATURE_GROUPS = [
     ]
   },
   {
+    id: 'promotions',
+    title: 'Employee Promotions',
+    Icon: ZapIcon,
+    description: 'Cadre promotion proposals, eligibility checks and final approvals.',
+    permissions: [
+      { code: 'promotions.view', name: 'View Promotions', desc: 'View promotion proposals and cadre progression history', risk: 'READ' },
+      { code: 'promotions.propose', name: 'Propose Promotions', desc: 'Submit employee promotion proposals for approval', risk: 'WRITE' },
+      { code: 'promotions.approve', name: 'Approve Promotions', desc: 'Approve or reject employee promotion proposals', risk: 'FINANCIAL' },
+    ]
+  },
+  {
+    id: 'exams',
+    title: 'Exams & Compliance Training',
+    Icon: ClipboardListIcon,
+    description: 'Bilingual compliance exams, org compliance tracking and certificates.',
+    permissions: [
+      { code: 'exams.view', name: 'View Exam Compliance', desc: 'View organisation exam policies and employee completion status', risk: 'READ' },
+      { code: 'exams.take', name: 'Take Assigned Exams', desc: 'Attempt assigned bilingual exams and download certificates', risk: 'READ' },
+    ]
+  },
+  {
     id: 'self',
     title: 'Employee Self-Service (ESS)',
     Icon: SmartphoneIcon,
@@ -342,7 +363,7 @@ export function RolesPermissionsPage() {
   const client = useQueryClient();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(params.get('tab') || 'readiness');
+  const [activeTab, setActiveTab] = useState(params.get('tab') || 'roles');
   const [selectedRoleId, setSelectedRoleId] = useState('');
   const [copying, setCopying] = useState(false);
   const [search, setSearch] = useState('');
@@ -970,13 +991,20 @@ export function RolesPermissionsPage() {
               copying={copying}
               permissions={catalogueQuery.data?.permissions || []}
               templates={catalogueQuery.data?.templates || []}
-              enabled={customEnabled && !coreLoadError}
+              enabled={allowed && !coreLoadError}
+              isLegacyMode={readiness?.accessControlMode !== 'PERMISSIONS'}
               busy={busy}
               onCopy={() => setCopying(true)}
               onCancel={() => setCopying(false)}
-              onSave={body => copying
-                ? apply(() => accessApi.createRole(body), 'Custom role created.')
-                : previewRoleChange(selectedRole, () => accessApi.updateRole(selectedRole.id, body), 'Save role changes')}
+              onSave={body => {
+                if (copying) {
+                  return apply(() => accessApi.createRole(body), 'Custom role created.');
+                }
+                if ((selectedRole.activeAssigneeCount ?? 0) === 0) {
+                  return apply(() => accessApi.updateRole(selectedRole.id, body), 'Role features and permissions updated.');
+                }
+                return previewRoleChange(selectedRole, () => accessApi.updateRole(selectedRole.id, body), 'Save role changes');
+              }}
               onDeactivate={() => previewRoleChange(selectedRole, () => accessApi.deactivateRole(selectedRole.id), 'Deactivate custom role')}
             />
           ) : (
@@ -1044,7 +1072,7 @@ export function RolesPermissionsPage() {
   );
 }
 
-function RoleEditor({ role, copying, permissions, templates, enabled, busy, onCopy, onCancel, onSave, onDeactivate }) {
+function RoleEditor({ role, copying, permissions, templates, enabled, isLegacyMode = false, busy, onCopy, onCancel, onSave, onDeactivate }) {
   const [name, setName] = useState(copying ? `${role.name} copy` : role.name);
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState(role.permissionCodes || []);
@@ -1133,8 +1161,51 @@ function RoleEditor({ role, copying, permissions, templates, enabled, busy, onCo
           <div>
             <strong>Configurable Role Features &amp; Permissions</strong>
             <p style={{ margin: 0, fontSize: '0.8125rem' }}>
-              Select the specific features and action permissions needed for this role. Only administrative role management (<code>roles.manage</code>) is reserved for Organisation Admins.
+              Check or uncheck any feature below to enable or disable it for this role, then click <strong>Save Role Features &amp; Permissions</strong>. Only <code>roles.manage</code> is reserved for Organisation Admins.
             </p>
+            {isLegacyMode && (
+              <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: '#92400e', fontWeight: 600 }}>
+                Setup Mode: Your organisation is currently in Legacy Mode. Changes you save here will be stored immediately and enforced as soon as you activate Permission Mode in the Access Readiness tab.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!locked && dirty && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px',
+            padding: '10px 14px',
+            marginBottom: '1rem',
+            borderRadius: '8px',
+            background: 'var(--accent-soft, #eff6ff)',
+            border: '1px solid var(--accent-strong, #3b82f6)',
+          }}
+        >
+          <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>
+            Unsaved changes ({codes.length} features selected)
+          </span>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => { setName(copying ? `${role.name} copy` : role.name); setCodes(role.permissionCodes || []); }}
+            >
+              Discard
+            </Button>
+            <Button
+              size="sm"
+              disabled={!enabled || busy || !name.trim() || (copying && !/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(code))}
+              onClick={() => onSave({ name: name.trim(), permissionCodes: codes, ...(copying ? { sourceRoleId: role.id, code } : {}) })}
+            >
+              {copying ? 'Create Custom Role' : 'Save Role Features & Permissions'}
+            </Button>
           </div>
         </div>
       )}

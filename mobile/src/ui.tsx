@@ -208,6 +208,26 @@ export function CalendarGridIcon({ color = colors.blue, size = 20 }: { color?: s
   return <View style={{ width: size, height: size, borderRadius: 4, borderWidth: 1.7, borderColor: color, overflow: 'hidden' }}><View style={{ height: size * 0.32, backgroundColor: color }} /><View style={{ flex: 1, padding: 3, flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>{Array.from({ length: 4 }, (_, index) => <View key={index} style={{ width: 3, height: 3, borderRadius: 1, backgroundColor: color }} />)}</View></View>;
 }
 
+export function BellIcon({ color = colors.white, size = 20 }: { color?: string; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size * 0.62, height: size * 0.56, borderTopLeftRadius: size * 0.31, borderTopRightRadius: size * 0.31, borderWidth: 1.8, borderColor: color, borderBottomWidth: 0 }} />
+      <View style={{ width: size * 0.82, height: 2, borderRadius: 1, backgroundColor: color }} />
+      <View style={{ width: size * 0.24, height: size * 0.14, borderBottomLeftRadius: size * 0.12, borderBottomRightRadius: size * 0.12, backgroundColor: color, marginTop: 1 }} />
+    </View>
+  );
+}
+
+export function ExamIcon({ color = colors.blue, size = 20 }: { color?: string; size?: number }) {
+  return (
+    <View style={{ width: size * 0.84, height: size, borderRadius: 4, borderWidth: 1.8, borderColor: color, padding: 3, justifyContent: 'space-between' }}>
+      <View style={{ height: 2, backgroundColor: color, borderRadius: 1, width: '75%' }} />
+      <View style={{ height: 2, backgroundColor: color, borderRadius: 1, width: '90%' }} />
+      <View style={{ alignSelf: 'flex-end', width: size * 0.28, height: size * 0.28, borderRadius: size * 0.14, borderWidth: 1.6, borderColor: color }} />
+    </View>
+  );
+}
+
 export function WorkplaceIcon({ color = colors.blue, size = 20 }: { color?: string; size?: number }) {
   return <View style={{ width: size, height: size, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}><View style={{ width: size * 0.3, height: size * 0.55, borderWidth: 1.6, borderColor: color }} /><View style={{ width: size * 0.36, height: size, borderWidth: 1.6, borderColor: color }} /><View style={{ width: size * 0.3, height: size * 0.7, borderWidth: 1.6, borderColor: color }} /></View>;
 }

@@ -17,6 +17,7 @@ const {
   ExamAttempt,
 } = require('../models');
 const { todayIST } = require('./orgAccess');
+const notifications = require('./notifications');
 
 class ExamError extends Error {
   constructor(message, status = 400) {
@@ -571,6 +572,19 @@ async function assignExam(input, actor) {
     }, transaction);
   });
 
+  try {
+    const tpl = await ExamTemplate.findByPk(templateId, { attributes: ['name'] });
+    await notifications.notifyEmployees({
+      organizationId: Number(organizationId),
+      senderUserId: null,
+      employeeIds: employees.map(e => e.id),
+      title: `New Exam Assigned: ${tpl?.name || 'Compliance Assessment'}`,
+      message: dueDate
+        ? `You have been assigned "${tpl?.name || 'an exam'}". Please complete it on or before ${dueDate}.`
+        : `You have been assigned "${tpl?.name || 'an exam'}". Open My Exams to review and complete it.`,
+    });
+  } catch { /* non-blocking notification */ }
+
   return { createdCount, updatedCount, totalTargeted: employees.length };
 }
 
@@ -856,13 +870,25 @@ async function submitExamAttempt({ attemptId, employeeId, organizationId, answer
     }, transaction);
   });
 
+  try {
+    await notifications.notifyEmployees({
+      organizationId: Number(organizationId),
+      senderUserId: null,
+      employeeIds: [Number(employeeId)],
+      title: passed ? `Exam Passed: ${tpl.name}` : `Exam Completed: ${tpl.name}`,
+      message: passed
+        ? `Congratulations! You scored ${scorePercent}% in "${tpl.name}". Your completion certificate is ready to download.`
+        : `You scored ${scorePercent}% in "${tpl.name}" (pass mark ${effectivePassPercent}%). Your participation certificate is available to download.`,
+    });
+  } catch { /* non-blocking notification */ }
+
   return {
     attemptId: attempt.id,
     scorePercent,
     passPercent: effectivePassPercent,
     passed,
     topicBreakdown: topicStats,
-    certificateNumber: passed ? `CERT-EXM-${organizationId}-${assignment.id}-${today.slice(0, 4)}` : null,
+    certificateNumber: passed ? `CERT-EXM-${organizationId}-${assignment.id}-${today.slice(0, 4)}` : `CERT-ATT-${organizationId}-${assignment.id}`,
     details: policy.resultVisibility === 'SCORE_AND_ANSWERS'
       ? attempt.questionSnapshot.map((q, idx) => ({
         questionId: q.questionId,
@@ -879,21 +905,18 @@ async function submitExamAttempt({ attemptId, employeeId, organizationId, answer
   };
 }
 
-async function getCertificate({ assignmentId, employeeId, organizationId }) {
-  const assignment = await ExamAssignment.findOne({
-    where: { id: Number(assignmentId), employeeId: Number(employeeId), organizationId: Number(organizationId) },
-    include: [
-      { model: Organization, attributes: ['id', 'code', 'name'] },
-      { model: Employee, attributes: ['id', 'empCode', 'name', 'designation', 'branchName'] },
-      { model: ExamTemplate, include: [{ model: ExamCourse, attributes: ['titleEn', 'titleMl'] }] },
-    ],
-  });
-  if (!assignment) fail('Exam assignment not found', 404);
-  if (assignment.status !== 'PASSED' || !assignment.certificateNumber) {
-    fail('Certificate is only available after passing the exam', 409);
-  }
+function formatCertificatePayload(assignment) {
+  const isPassed = assignment.status === 'PASSED';
+  const issueDate = assignment.passedAt
+    || (assignment.updatedAt ? new Date(assignment.updatedAt).toISOString().slice(0, 10) : todayIST());
   return {
-    certificateNumber: assignment.certificateNumber,
+    organizationId: assignment.organizationId,
+    certificateType: isPassed ? 'COMPLETION' : 'PARTICIPATION',
+    certificateTitle: isPassed ? 'Certificate of Completion' : 'Certificate of Participation',
+    certificateNumber: assignment.certificateNumber || `CERT-ATT-${assignment.organizationId}-${assignment.id}`,
+    status: assignment.status,
+    attemptsUsed: assignment.attemptsUsed,
+    passPercent: assignment.ExamOrgPolicy?.passPercentOverride ?? assignment.ExamTemplate?.passPercent ?? 80,
     organizationName: assignment.Organization?.name || '',
     employeeName: assignment.Employee?.name || '',
     empCode: assignment.Employee?.empCode || '',
@@ -903,9 +926,47 @@ async function getCertificate({ assignmentId, employeeId, organizationId }) {
     courseTitleEn: assignment.ExamTemplate?.ExamCourse?.titleEn || assignment.ExamTemplate?.name || '',
     courseTitleMl: assignment.ExamTemplate?.ExamCourse?.titleMl || '',
     scorePercent: assignment.bestScorePercent,
-    passedAt: assignment.passedAt,
-    expiresAt: assignment.expiresAt,
+    passedAt: issueDate,
+    expiresAt: isPassed ? assignment.expiresAt : null,
   };
+}
+
+async function getCertificate({ assignmentId, employeeId, organizationId }) {
+  const assignment = await ExamAssignment.findOne({
+    where: { id: Number(assignmentId), employeeId: Number(employeeId), organizationId: Number(organizationId) },
+    include: [
+      { model: Organization, attributes: ['id', 'code', 'name'] },
+      { model: Employee, attributes: ['id', 'empCode', 'name', 'designation', 'branchName'] },
+      { model: ExamTemplate, include: [{ model: ExamCourse, attributes: ['titleEn', 'titleMl'] }] },
+      { model: ExamOrgPolicy, attributes: ['passPercentOverride'] },
+    ],
+  });
+  if (!assignment) fail('Exam assignment not found', 404);
+  if (assignment.status !== 'PASSED' && !(assignment.attemptsUsed > 0)) {
+    fail('Certificate is available after attending the exam', 409);
+  }
+  return formatCertificatePayload(assignment);
+}
+
+async function getCertificateForOrg({ assignmentId, organizationId, branchIds = null }) {
+  const empWhere = { organizationId: Number(organizationId) };
+  if (Array.isArray(branchIds) && branchIds.length) {
+    empWhere.branchId = { [Op.in]: branchIds };
+  }
+  const assignment = await ExamAssignment.findOne({
+    where: { id: Number(assignmentId), organizationId: Number(organizationId) },
+    include: [
+      { model: Organization, attributes: ['id', 'code', 'name'] },
+      { model: Employee, where: empWhere, attributes: ['id', 'empCode', 'name', 'designation', 'branchName'] },
+      { model: ExamTemplate, include: [{ model: ExamCourse, attributes: ['titleEn', 'titleMl'] }] },
+      { model: ExamOrgPolicy, attributes: ['passPercentOverride'] },
+    ],
+  });
+  if (!assignment) fail('Exam assignment not found', 404);
+  if (assignment.status !== 'PASSED' && !(assignment.attemptsUsed > 0)) {
+    fail('Certificate is available after the employee attends the exam', 409);
+  }
+  return formatCertificatePayload(assignment);
 }
 
 module.exports = {
@@ -932,4 +993,5 @@ module.exports = {
   startExamAttempt,
   submitExamAttempt,
   getCertificate,
+  getCertificateForOrg,
 };

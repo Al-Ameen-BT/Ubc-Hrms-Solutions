@@ -1,0 +1,1 @@
+import{j as e}from"./query-vendor-GbNOB6My.js";function g({children:a,variant:s="default",stamp:t}){return t?e.jsx("span",{className:`badge badge-stamp badge-${s}`,children:a}):e.jsx("span",{className:`badge badge-${s}`,children:a})}export{g as B};

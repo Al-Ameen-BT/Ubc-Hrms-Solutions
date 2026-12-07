@@ -5,7 +5,7 @@ import type { EmployeeSession } from '../session';
 import { sharePrivateFile, pickReceipt } from '../files';
 import { bankToday, claimAmount, periodQuery } from '../validation';
 import { initials, isCurrentBankPeriod, statusMeta } from '../presentation';
-import { Action, Avatar, BanihalWatermark, CalendarGridIcon, Card, CheckboxIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, DataRow, Empty, ErrorText, Field, HomeIcon, Loading, Notice, Page, PolicyIcon, PrivacyIcon, ProfileIcon, radius, ReceiptIcon, ScreenHeading, StatusBadge, WorkplaceIcon, colors, dateText, money, styles, timeText, useResource } from '../ui';
+import { Action, Avatar, BanihalWatermark, BellIcon, CalendarGridIcon, Card, CheckboxIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, DataRow, Empty, ErrorText, ExamIcon, Field, HomeIcon, Loading, Notice, Page, PolicyIcon, PrivacyIcon, ProfileIcon, radius, ReceiptIcon, ScreenHeading, StatusBadge, WorkplaceIcon, colors, dateText, money, styles, timeText, useResource } from '../ui';
 import { checkBiometricsAvailable, isAppLockConfigured, promptAppUnlock, setAppLockConfigured } from '../appLock';
 import { PasswordForm } from './Auth';
 import { version } from '../../package.json';
@@ -20,6 +20,19 @@ type CalendarData = { holidays: { date: string; name: string }[]; leave: LeaveAp
 type TimeEntry = { id: number; localDate: string; checkInAt: string; checkOutAt?: string | null; correctionReason?: string };
 type Claim = { id: number; expenseDate: string; category: string; purpose: string; amount: number; status: string; decisionReason?: string; paidAt?: string; paymentReference?: string };
 type NotificationMessage = { id: number; title: string; message: string; sender: string; createdAt: string; readAt?: string | null };
+type ExamQuestionItem = { questionId: number; topic?: string; questionEn: string; questionMl?: string; optionsEn: string[]; optionsMl?: string[] };
+type ExamAssignmentItem = {
+  id: number;
+  templateId: number;
+  status: string;
+  attemptsUsed: number;
+  bestScorePercent?: number | null;
+  dueDate?: string | null;
+  certificateNumber?: string | null;
+  expiresAt?: string | null;
+  ExamTemplate?: { id: number; name: string; passPercent: number; timeLimitMinutes: number; ExamCourse?: { titleEn?: string; titleMl?: string } };
+  ExamOrgPolicy?: { passPercentOverride?: number | null; timeLimitOverride?: number | null; maxAttempts?: number; allowedLanguages?: string[]; showBothLanguages?: boolean };
+};
 
 function Feedback({ error, loading, notice }: { error?: string; loading?: boolean; notice?: string }) {
   return <>{loading && <Loading />}<ErrorText message={error} /><Notice message={notice} tone="success" /></>;
@@ -27,15 +40,262 @@ function Feedback({ error, loading, notice }: { error?: string; loading?: boolea
 
 function Notifications({ api, session }: Props) {
   const [refresh, setRefresh] = useState(0);
-  const { data, error, loading } = useResource<NotificationMessage[]>(api, '/notifications', session.token, refresh);
+  const [filter, setFilter] = useState<'ALL' | 'UNREAD'>('ALL');
+  const action = useAction();
+  const { data, error, loading } = useResource<NotificationMessage[]>(api, '/notifications?limit=50', session.token, refresh);
+  const rows = data || [];
+  const unreadCount = rows.filter(r => !r.readAt).length;
+  const visible = filter === 'UNREAD' ? rows.filter(r => !r.readAt) : rows;
+
   const read = async (row: NotificationMessage) => {
     if (row.readAt) return;
     await api.post(`/notifications/${row.id}/read`, {}, session.token);
     setRefresh(value => value + 1);
   };
-  return <Page><ScreenHeading eyebrow="Updates" title="Notifications" description="Messages from your organisation's authorised leadership." /><Feedback error={error} loading={loading} />
-    <Card>{data?.length ? data.map(row => <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`${row.title}${row.readAt ? '' : ', unread'}`} onPress={() => read(row)} style={({ pressed }) => [local.listItem, !row.readAt && local.unreadNotice, pressed && local.pressed]}><View style={local.cardHeader}><Text style={[styles.cardTitle, { flex: 1 }]}>{row.title}</Text>{!row.readAt && <StatusBadge label="New" tone="info" />}</View><Text style={styles.body}>{row.message}</Text><Text style={styles.muted}>{row.sender} · {dateText(row.createdAt)}</Text></Pressable>) : !loading && <Empty message="No notifications yet." />}</Card>
-  </Page>;
+
+  return (
+    <Page>
+      <ScreenHeading eyebrow="Updates" title="Notifications" description="Messages, announcements, and exam alerts from your organisation." />
+      <Feedback error={error || action.error} loading={loading} notice={action.notice} />
+      <View style={local.chips}>
+        <Pressable onPress={() => setFilter('ALL')} style={[local.chip, filter === 'ALL' && local.chipSelected]}>
+          <Text style={[local.chipText, filter === 'ALL' && local.chipTextSelected]}>All ({rows.length})</Text>
+        </Pressable>
+        <Pressable onPress={() => setFilter('UNREAD')} style={[local.chip, filter === 'UNREAD' && local.chipSelected]}>
+          <Text style={[local.chipText, filter === 'UNREAD' && local.chipTextSelected]}>Unread ({unreadCount})</Text>
+        </Pressable>
+      </View>
+      {unreadCount > 0 && (
+        <Action
+          title={`Mark all read (${unreadCount})`}
+          secondary
+          busy={action.busyKey === 'notif-read-all'}
+          disabled={action.busy}
+          onPress={() => action.run('notif-read-all', () => api.post('/notifications/read-all', {}, session.token), () => setRefresh(v => v + 1), 'All notifications marked as read.')}
+        />
+      )}
+      <Card>
+        {visible.length ? visible.map(row => (
+          <Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`${row.title}${row.readAt ? '' : ', unread'}`} onPress={() => read(row)} style={({ pressed }) => [local.listItem, !row.readAt && local.unreadNotice, pressed && local.pressed]}>
+            <View style={local.cardHeader}>
+              <Text style={[styles.cardTitle, { flex: 1, lineHeight: 23 }]}>{row.title}</Text>
+              {!row.readAt && <StatusBadge label="New" tone="info" />}
+            </View>
+            <Text style={[styles.body, { lineHeight: 23 }]}>{row.message}</Text>
+            <Text style={styles.muted}>{row.sender} · {dateText(row.createdAt)}</Text>
+          </Pressable>
+        )) : !loading && <Empty message={filter === 'UNREAD' ? 'You have no unread notifications.' : 'No notifications yet.'} />}
+      </Card>
+    </Page>
+  );
+}
+
+function formatTimer(seconds: number) {
+  const s = Math.max(0, seconds);
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function Exams({ api, session }: Props) {
+  const [refresh, setRefresh] = useState(0);
+  const [tab, setTab] = useState<'ALL' | 'PENDING' | 'CERTIFICATES'>('ALL');
+  const [langByAssignment, setLangByAssignment] = useState<Record<number, 'en' | 'ml' | 'both'>>({});
+  const [activeAttempt, setActiveAttempt] = useState<{ attemptId: number; title: string; languageUsed: 'en' | 'ml' | 'both'; timeLimitMinutes: number; questions: ExamQuestionItem[] } | null>(null);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [lastResult, setLastResult] = useState<{ scorePercent: number; passPercent: number; passed: boolean; certificateNumber?: string | null; assignmentId: number } | null>(null);
+
+  const action = useAction();
+  const { data, error, loading } = useResource<ExamAssignmentItem[]>(api, '/me/exams', session.token, refresh);
+  const assignments = data || [];
+
+  useEffect(() => {
+    if (!activeAttempt) return undefined;
+    const t = setInterval(() => setSecondsLeft(prev => (prev > 0 ? prev - 1 : 0)), 1000);
+    return () => clearInterval(t);
+  }, [activeAttempt]);
+
+  const filtered = assignments.filter(a => {
+    if (tab === 'PENDING') return ['ASSIGNED', 'IN_PROGRESS'].includes(a.status);
+    if (tab === 'CERTIFICATES') return a.status === 'PASSED' || a.attemptsUsed > 0;
+    return true;
+  });
+
+  if (activeAttempt) {
+    const questions = activeAttempt.questions || [];
+    const q = questions[currentIdx];
+    const lang = activeAttempt.languageUsed || 'en';
+    const answeredCount = questions.filter(item => answers[item.questionId] !== undefined).length;
+
+    const submitExam = () => action.run('exam-submit', async () => {
+      const payload = questions.map(item => ({ questionId: item.questionId, selectedIndex: answers[item.questionId] }));
+      const res = await api.post<{ scorePercent: number; passPercent: number; passed: boolean; certificateNumber?: string | null }>(`/me/exams/attempts/${activeAttempt.attemptId}/submit`, { answers: payload }, session.token);
+      setActiveAttempt(null);
+      setLastResult({ ...res, assignmentId: 0 });
+      setRefresh(v => v + 1);
+    }, undefined, 'Exam submitted.');
+
+    return (
+      <Page>
+        <ScreenHeading eyebrow="Assessment in progress" title={activeAttempt.title} description={`Time left ${formatTimer(secondsLeft)} · ${answeredCount}/${questions.length} answered`} />
+        <Feedback error={action.error} />
+        {q && (
+          <Card title={`Question ${currentIdx + 1} of ${questions.length}`}>
+            {q.topic ? <StatusBadge label={q.topic} tone="info" /> : null}
+            {(lang === 'en' || lang === 'both') && (
+              <Text style={[styles.cardTitle, { lineHeight: 24 }]}>{q.questionEn}</Text>
+            )}
+            {(lang === 'ml' || lang === 'both') && (
+              <Text style={[styles.cardTitle, { lineHeight: 27, color: lang === 'both' ? colors.blue : colors.ink }]}>
+                {q.questionMl || q.questionEn}
+              </Text>
+            )}
+            <View style={{ gap: 10, marginTop: 4 }}>
+              {[0, 1, 2, 3].map(optIdx => {
+                const selected = answers[q.questionId] === optIdx;
+                const optEn = q.optionsEn?.[optIdx];
+                const optMl = q.optionsMl?.[optIdx];
+                return (
+                  <Pressable
+                    key={optIdx}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => setAnswers(prev => ({ ...prev, [q.questionId]: optIdx }))}
+                    style={[local.checkRow, selected && local.checkRowSelected, { alignItems: 'flex-start', paddingVertical: 12 }]}
+                  >
+                    <CheckboxIcon checked={selected} size={22} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      {(lang === 'en' || lang === 'both') && <Text style={[styles.body, { lineHeight: 22 }]}>{optEn}</Text>}
+                      {lang === 'both' && optMl ? <Text style={[styles.muted, { lineHeight: 24, color: colors.ink }]}>{optMl}</Text> : null}
+                      {lang === 'ml' ? <Text style={[styles.body, { lineHeight: 24 }]}>{optMl || optEn}</Text> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={local.actionGrid}>
+              <View style={{ flex: 1 }}>
+                <Action title="Previous" secondary disabled={currentIdx === 0 || action.busy} onPress={() => setCurrentIdx(i => Math.max(0, i - 1))} />
+              </View>
+              <View style={{ flex: 1 }}>
+                {currentIdx < questions.length - 1 ? (
+                  <Action title="Next" onPress={() => setCurrentIdx(i => Math.min(questions.length - 1, i + 1))} />
+                ) : (
+                  <Action title="Submit exam" busy={action.busyKey === 'exam-submit'} disabled={action.busy} onPress={submitExam} />
+                )}
+              </View>
+            </View>
+            {currentIdx < questions.length - 1 && (
+              <Action title="Submit exam now" secondary busy={action.busyKey === 'exam-submit'} disabled={action.busy} onPress={submitExam} />
+            )}
+            <Action title="Exit without submitting" secondary disabled={action.busy} onPress={() => setActiveAttempt(null)} />
+          </Card>
+        )}
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      <ScreenHeading eyebrow="Learning & compliance" title="Exams & certificates" description="Take bilingual (English / മലയാളം) assessments and download certificates anytime." />
+      <Feedback error={error || action.error} loading={loading} notice={action.notice} />
+
+      {lastResult && (
+        <Card title={lastResult.passed ? 'Assessment Passed!' : 'Assessment Completed'}>
+          <DataRow label="Score achieved" value={`${lastResult.scorePercent}%`} emphasis />
+          <DataRow label="Pass mark" value={`${lastResult.passPercent}%`} />
+          {lastResult.certificateNumber && <DataRow label="Certificate ID" value={lastResult.certificateNumber} last />}
+          <Notice tone={lastResult.passed ? 'success' : 'info'} message="Your certificate PDF is ready to download from your exam card below." />
+        </Card>
+      )}
+
+      <View style={local.chips}>
+        <Pressable onPress={() => setTab('ALL')} style={[local.chip, tab === 'ALL' && local.chipSelected]}>
+          <Text style={[local.chipText, tab === 'ALL' && local.chipTextSelected]}>All ({assignments.length})</Text>
+        </Pressable>
+        <Pressable onPress={() => setTab('PENDING')} style={[local.chip, tab === 'PENDING' && local.chipSelected]}>
+          <Text style={[local.chipText, tab === 'PENDING' && local.chipTextSelected]}>Pending</Text>
+        </Pressable>
+        <Pressable onPress={() => setTab('CERTIFICATES')} style={[local.chip, tab === 'CERTIFICATES' && local.chipSelected]}>
+          <Text style={[local.chipText, tab === 'CERTIFICATES' && local.chipTextSelected]}>Certificates</Text>
+        </Pressable>
+      </View>
+
+      {filtered.length ? filtered.map(a => {
+        const policy = a.ExamOrgPolicy || {};
+        const tpl = a.ExamTemplate;
+        const course = tpl?.ExamCourse;
+        const allowed = (Array.isArray(policy.allowedLanguages) && policy.allowedLanguages.length ? policy.allowedLanguages : ['en', 'ml']) as ('en' | 'ml')[];
+        const selectedLang = langByAssignment[a.id] || allowed[0] || 'en';
+        const canAttempt = a.status !== 'PASSED' && a.attemptsUsed < (policy.maxAttempts ?? 3);
+        const hasCert = a.status === 'PASSED' || a.attemptsUsed > 0;
+        const passMark = policy.passPercentOverride ?? tpl?.passPercent ?? 80;
+        const title = course?.titleEn || tpl?.name || `Exam #${a.templateId}`;
+
+        return (
+          <Card key={a.id}>
+            <View style={local.cardHeader}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.cardTitle, { lineHeight: 23 }]}>{title}</Text>
+                {course?.titleMl ? <Text style={[styles.muted, { lineHeight: 24, color: colors.blue, fontWeight: '700' }]}>{course.titleMl}</Text> : null}
+              </View>
+              <StatusBadge {...statusMeta(a.status)} />
+            </View>
+            <View style={local.ledger}>
+              <DataRow label="Pass mark" value={`${passMark}%`} />
+              <DataRow label="Attempts" value={`${a.attemptsUsed} / ${policy.maxAttempts ?? 3}`} />
+              {a.bestScorePercent != null && <DataRow label="Best score" value={`${a.bestScorePercent}%`} emphasis />}
+              {a.dueDate && <DataRow label="Due date" value={dateText(a.dueDate)} last={!a.certificateNumber} />}
+              {a.certificateNumber && <DataRow label="Certificate ID" value={a.certificateNumber} last />}
+            </View>
+            {canAttempt && (
+              <>
+                <Text style={styles.label}>Language</Text>
+                <View style={local.chips}>
+                  {allowed.includes('en') && (
+                    <Pressable onPress={() => setLangByAssignment(p => ({ ...p, [a.id]: 'en' }))} style={[local.chip, selectedLang === 'en' && local.chipSelected]}>
+                      <Text style={[local.chipText, selectedLang === 'en' && local.chipTextSelected]}>English</Text>
+                    </Pressable>
+                  )}
+                  {allowed.includes('ml') && (
+                    <Pressable onPress={() => setLangByAssignment(p => ({ ...p, [a.id]: 'ml' }))} style={[local.chip, selectedLang === 'ml' && local.chipSelected]}>
+                      <Text style={[local.chipText, selectedLang === 'ml' && local.chipTextSelected]}>മലയാളം</Text>
+                    </Pressable>
+                  )}
+                  {policy.showBothLanguages && (
+                    <Pressable onPress={() => setLangByAssignment(p => ({ ...p, [a.id]: 'both' }))} style={[local.chip, selectedLang === 'both' && local.chipSelected]}>
+                      <Text style={[local.chipText, selectedLang === 'both' && local.chipTextSelected]}>EN + ML</Text>
+                    </Pressable>
+                  )}
+                </View>
+                <Action
+                  title={a.status === 'IN_PROGRESS' ? 'Resume exam' : 'Start exam'}
+                  busy={action.busyKey === `exam-start-${a.id}`}
+                  disabled={action.busy}
+                  onPress={() => action.run(`exam-start-${a.id}`, async () => {
+                    const started = await api.post<{ attemptId: number; languageUsed: 'en' | 'ml' | 'both'; timeLimitMinutes: number; questions: ExamQuestionItem[] }>(`/me/exams/${a.id}/start`, { language: selectedLang }, session.token);
+                    setCurrentIdx(0);
+                    setAnswers({});
+                    setSecondsLeft((Number(started.timeLimitMinutes) || 30) * 60);
+                    setActiveAttempt({ ...started, title });
+                  })}
+                />
+              </>
+            )}
+            {hasCert && (
+              <Action
+                title="Download certificate PDF"
+                secondary={canAttempt}
+                busy={action.busyKey === `exam-cert-${a.id}`}
+                disabled={action.busy}
+                onPress={() => action.run(`exam-cert-${a.id}`, () => sharePrivateFile(api, `/me/exams/${a.id}/certificate.pdf`, session.token, `certificate-${a.certificateNumber || a.id}`))}
+              />
+            )}
+          </Card>
+        );
+      }) : !loading && !error && <Empty message="No exams found in this view." />}
+    </Page>
+  );
 }
 
 function useAction() {
@@ -371,7 +631,8 @@ function AppLockSettings() {
 }
 
 const moreItems = [
-  { section: 'Notifications', icon: 'policy', title: 'Notifications', detail: 'Organisation messages and updates' },
+  { section: 'Exams', icon: 'exams', title: 'Exams & certificates', detail: 'Take bilingual assessments and download certificates' },
+  { section: 'Notifications', icon: 'notifications', title: 'Notifications', detail: 'Organisation messages and exam alerts' },
   { section: 'Policies', icon: 'policy', title: 'Bank policies', detail: 'Read and acknowledge current guidance' },
   { section: 'Calendar', icon: 'calendar', title: 'My calendar', detail: 'Holidays, leave and workdays' },
   { section: 'Workplace', icon: 'workplace', title: 'Workplace tree', detail: 'Branches, departments and roles' },
@@ -381,6 +642,8 @@ const moreItems = [
 ];
 
 function MoreServiceIcon({ name }: { name: string }) {
+  if (name === 'exams') return <ExamIcon />;
+  if (name === 'notifications') return <BellIcon color={colors.blue} />;
   if (name === 'policy') return <PolicyIcon />;
   if (name === 'calendar') return <CalendarGridIcon />;
   if (name === 'workplace') return <WorkplaceIcon />;
@@ -393,6 +656,7 @@ export function Services({ section, api, session, navigate, signOut }: Props & {
   if (section === 'Payslips') return <Payslips api={api} session={session} navigate={navigate} />;
   if (section === 'Leave') return <Leave api={api} session={session} navigate={navigate} />;
   if (section === 'Time') return <Time api={api} session={session} navigate={navigate} />;
+  if (section === 'Exams') return <Exams api={api} session={session} navigate={navigate} />;
   if (section === 'Notifications') return <Notifications api={api} session={session} navigate={navigate} />;
   if (section === 'Policies') return <Policies api={api} session={session} navigate={navigate} />;
   if (section === 'Calendar') return <Calendar api={api} session={session} navigate={navigate} />;

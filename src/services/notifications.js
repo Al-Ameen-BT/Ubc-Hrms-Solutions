@@ -93,4 +93,57 @@ async function inbox(user, limit = 30) {
   return rows.map(row => ({ id: row.id, readAt: row.readAt, createdAt: row.createdAt, title: row.NotificationBroadcast.title, message: row.NotificationBroadcast.message, sender: row.NotificationBroadcast.Sender?.name || 'Organisation', broadcastId: row.broadcastId }));
 }
 
-module.exports = { configureWebPush, mayBroadcast, saveSubscription, disableSubscription, broadcast, inbox };
+async function markAllRead(user) {
+  const [updated] = await UserNotification.update(
+    { readAt: new Date() },
+    { where: { userId: user.id, organizationId: user.organizationId, readAt: null } },
+  );
+  return { updated };
+}
+
+async function notifyEmployees({ organizationId, senderUserId = null, employeeIds = [], title, message }, transaction = null) {
+  const cleanTitle = clean(title, 120);
+  const cleanMessage = clean(message, 500);
+  if (!organizationId || !cleanTitle || !cleanMessage || !Array.isArray(employeeIds) || !employeeIds.length) {
+    return null;
+  }
+
+  let effectiveSenderId = senderUserId;
+  if (!effectiveSenderId) {
+    const admin = await User.findOne({
+      where: { organizationId: Number(organizationId), status: 'ACTIVE', role: { [Op.in]: ['ORG_ADMIN', 'HR_ADMIN'] } },
+      attributes: ['id'],
+      transaction,
+    });
+    if (!admin) return null;
+    effectiveSenderId = admin.id;
+  }
+
+  const recipients = await User.findAll({
+    where: {
+      organizationId: Number(organizationId),
+      employeeId: { [Op.in]: employeeIds.map(Number) },
+      status: 'ACTIVE',
+    },
+    attributes: ['id'],
+    transaction,
+  });
+  if (!recipients.length) return null;
+
+  const created = await NotificationBroadcast.create({
+    organizationId: Number(organizationId),
+    senderUserId: effectiveSenderId,
+    title: cleanTitle,
+    message: cleanMessage,
+    recipientCount: recipients.length,
+  }, { transaction });
+
+  await UserNotification.bulkCreate(
+    recipients.map(r => ({ organizationId: Number(organizationId), userId: r.id, broadcastId: created.id })),
+    { transaction },
+  );
+
+  return created;
+}
+
+module.exports = { configureWebPush, mayBroadcast, saveSubscription, disableSubscription, broadcast, inbox, markAllRead, notifyEmployees };

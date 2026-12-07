@@ -10,9 +10,9 @@ import { AuthScreen } from './src/screens/Auth';
 import { Home } from './src/screens/Home';
 import { Services } from './src/screens/Services';
 import { isPrimarySectionSelected, navigationItems, type PrimarySection } from './src/presentation';
-import { Action, colors, ErrorText, HomeIcon, LeaveIcon, Loading, MoreIcon, Page, PayIcon, radius, ScreenHeading, styles, TimeIcon } from './src/ui';
+import { Action, BellIcon, colors, ErrorText, HomeIcon, LeaveIcon, Loading, MoreIcon, Page, PayIcon, radius, ScreenHeading, styles, TimeIcon } from './src/ui';
 
-type Section = typeof navigationItems[number]['section'] | 'Notifications' | 'Policies' | 'Calendar' | 'Workplace' | 'Claims' | 'Privacy' | 'Profile';
+type Section = typeof navigationItems[number]['section'] | 'Notifications' | 'Exams' | 'Policies' | 'Calendar' | 'Workplace' | 'Claims' | 'Privacy' | 'Profile';
 
 function TabIcon({ section, selected }: { section: PrimarySection; selected: boolean }) {
   const iconColor = selected ? colors.blue : colors.muted;
@@ -35,6 +35,7 @@ function EmployeeApp() {
   const [relinkNotice, setRelinkNotice] = useState('');
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [section, setSection] = useState<Section>('Home');
+  const [unreadCount, setUnreadCount] = useState(0);
   const refreshInFlight = React.useRef<Promise<string> | null>(null);
   const expire = useCallback(async (code?: string) => {
     try { await clearEmployeeSession(SecureStore); }
@@ -80,6 +81,21 @@ function EmployeeApp() {
     });
     return () => sub.remove();
   }, [session]);
+
+  useEffect(() => {
+    if (!api || !session || isLocked) { setUnreadCount(0); return undefined; }
+    let active = true;
+    const loadUnread = () => {
+      api.get<Array<{ readAt?: string | null }>>('/notifications?limit=30', session.token)
+        .then(rows => {
+          if (active && Array.isArray(rows)) setUnreadCount(rows.filter(r => !r.readAt).length);
+        })
+        .catch(() => {});
+    };
+    loadUnread();
+    const timer = setInterval(loadUnread, 30000);
+    return () => { active = false; clearInterval(timer); };
+  }, [api, session, isLocked, section]);
 
   const signOut = async () => {
     if (!api) return;
@@ -184,6 +200,19 @@ function EmployeeApp() {
           <Text style={local.bank} numberOfLines={1}>{organization}</Text>
           <Text style={local.name} numberOfLines={1}>{employee}</Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          onPress={() => setSection('Notifications')}
+          style={({ pressed }) => [local.bellButton, pressed && local.tabPressed]}
+        >
+          <BellIcon color={colors.white} size={20} />
+          {unreadCount > 0 && (
+            <View style={local.bellBadge}>
+              <Text style={local.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+            </View>
+          )}
+        </Pressable>
       </View>
 
       {/* Screen Body */}
@@ -278,6 +307,9 @@ const local = StyleSheet.create({
   identity: { flex: 1, minWidth: 0 },
   bank: { color: '#b2d1ea', fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.2 },
   name: { color: colors.white, fontSize: 17, lineHeight: 22, fontWeight: '800', marginTop: 1 },
+  bellButton: { width: 42, height: 42, borderRadius: 12, backgroundColor: '#1d3e5e', alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  bellBadge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1.5, borderColor: colors.ink },
+  bellBadgeText: { color: colors.white, fontSize: 10, fontWeight: '900' },
   lockContainer: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
   lockCard: { width: '100%', maxWidth: 380, backgroundColor: colors.white, borderRadius: radius.lg, padding: 24, alignItems: 'center', shadowColor: colors.shadow, shadowOpacity: 0.15, shadowRadius: 20, elevation: 8 },
   lockLogo: { width: 64, height: 64, borderRadius: 16, marginBottom: 14 },

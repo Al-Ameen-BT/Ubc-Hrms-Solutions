@@ -2,11 +2,21 @@
 .env
 .env.*
 !.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+frontend/.env
+frontend/.env.*
 *.pem
 !mobile/certs/uat-server.pem
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.der
 
 # --- Databases (contain real HR data, not just schema) -------------------
 *.sqlite
@@ -14,8 +24,10 @@
 *.db
 *.sql
 *.sql.bak
-*.sql
 src/backup_*
+backups/
+uploads/
+storage/
 
 # --- Dependencies --------------------------------------------------------
 node_modules/
@@ -27,6 +39,12 @@ mobile/android/
 mobile/.local-build/
 mobile/builds/
 *.tsbuildinfo
+coverage/
+.nyc_output/
+tmp/
+*.tmp
+*.bak
+*.orig
 
 # --- Logs ----------------------------------------------------------------
 *.log

@@ -449,13 +449,6 @@ export function EmployeeDetailPage() {
                   )}
                 </div>
               </div>
-              {canPermission('roles.manage', ['ORG_ADMIN']) && (
-                <div className="card-actions" style={{ marginTop: '0.5rem' }}>
-                  <Button size="sm" variant="secondary" onClick={() => navigate(`/roles-permissions?userId=${linkedAccount.id}`)}>
-                    Manage Roles &amp; Scopes
-                  </Button>
-                </div>
-              )}
             </div>
           )}
         </Card>

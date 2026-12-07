@@ -9,7 +9,7 @@ export const navigationItems: ReadonlyArray<{ section: PrimarySection; label: st
   { section: 'More', label: 'More', accessibilityLabel: 'More employee services' },
 ];
 
-const nestedSections = new Set(['Notifications', 'Policies', 'Calendar', 'Workplace', 'Claims', 'Privacy', 'Profile']);
+const nestedSections = new Set(['Notifications', 'Exams', 'Policies', 'Calendar', 'Workplace', 'Claims', 'Privacy', 'Profile']);
 
 export function isPrimarySectionSelected(current: string, item: PrimarySection) {
   return current === item || (item === 'More' && nestedSections.has(current));
@@ -17,9 +17,9 @@ export function isPrimarySectionSelected(current: string, item: PrimarySection) 
 
 export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 const toneByStatus: Record<string, StatusTone> = {
-  APPROVED: 'success', PAID: 'success', FINALIZED: 'success', ACKNOWLEDGED: 'success', COMPLETED: 'success',
-  PENDING: 'warning', SUBMITTED: 'warning', PREPARED: 'warning', OPEN: 'warning',
-  REJECTED: 'danger', DECLINED: 'danger', CANCELLED: 'danger', WITHDRAWN: 'danger', EXPIRED: 'danger',
+  APPROVED: 'success', PAID: 'success', FINALIZED: 'success', ACKNOWLEDGED: 'success', COMPLETED: 'success', PASSED: 'success',
+  PENDING: 'warning', SUBMITTED: 'warning', PREPARED: 'warning', OPEN: 'warning', ASSIGNED: 'warning',
+  REJECTED: 'danger', DECLINED: 'danger', CANCELLED: 'danger', WITHDRAWN: 'danger', EXPIRED: 'danger', FAILED: 'danger',
   IN_PROGRESS: 'info', REQUIRED: 'info', ACTIVE: 'info',
 };
 

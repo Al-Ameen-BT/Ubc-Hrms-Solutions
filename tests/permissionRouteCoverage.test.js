@@ -16,6 +16,8 @@ const excluded = new Map([
   [require('../src/routes/public'), 'Public login branding'],
   [require('../src/routes/auth'), 'Authentication, MFA and own-account recovery'],
   [require('../src/routes/admin'), 'Explicit platform gate'],
+  [require('../src/routes/adminExams'), 'Explicit platform gate'],
+  [require('../src/routes/adminCyberSecurity'), 'Explicit platform gate'],
   [require('../src/routes/bankRuleCatalogue'), 'Explicit platform gate'],
 ]);
 function uncovered(router, inherited = [], prefix = '') {

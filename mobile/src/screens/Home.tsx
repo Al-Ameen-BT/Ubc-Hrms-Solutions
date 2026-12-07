@@ -12,6 +12,7 @@ import {
   dateText,
   Empty,
   ErrorText,
+  ExamIcon,
   LeaveIcon,
   Loading,
   money,
@@ -465,6 +466,23 @@ export function Home({ api, session, navigate }: { api: Api; session: EmployeeSe
             <View style={{ flex: 1 }}>
               <Text style={local.serviceTitle}>Organisation Calendar</Text>
               <Text style={styles.muted} numberOfLines={1}>Bank holidays, leave & attendance</Text>
+            </View>
+            <ChevronRightIcon color={colors.blue} size={16} />
+          </Pressable>
+
+          {/* Exams & Certificates */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Exams and Certificates"
+            onPress={() => navigate('Exams')}
+            style={({ pressed }) => [local.serviceCard, pressed && local.serviceCardPressed]}
+          >
+            <View style={local.serviceIconWrap}>
+              <ExamIcon color={colors.blue} size={22} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={local.serviceTitle}>Exams &amp; Certificates</Text>
+              <Text style={styles.muted} numberOfLines={1}>Take exams &amp; download PDFs</Text>
             </View>
             <ChevronRightIcon color={colors.blue} size={16} />
           </Pressable>

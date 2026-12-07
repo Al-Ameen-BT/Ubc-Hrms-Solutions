@@ -25,12 +25,12 @@ export const MODULE_GROUPS = [
   {
     key: 'structure_branches',
     label: 'Structure, Branches & Staffing',
-    modules: ['structure', 'branches', 'departments', 'positions', 'assignments', 'transfers'],
+    modules: ['structure', 'branches', 'departments', 'positions', 'assignments', 'transfers', 'promotions'],
   },
   {
     key: 'compliance_audit',
     label: 'Compliance, Audit & DPDP',
-    modules: ['dpdp', 'dpdp.sensitive', 'audit'],
+    modules: ['dpdp', 'dpdp.sensitive', 'audit', 'exams'],
   },
   {
     key: 'admin_security',

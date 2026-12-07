@@ -23,6 +23,10 @@ router.delete('/subscriptions', async (req, res) => {
   try { await notifications.disableSubscription(req.user, req.body?.endpoint); res.json({ data: { subscribed: false } }); }
   catch (error) { res.status(500).json({ status: 'error', message: error.message }); }
 });
+router.post('/read-all', async (req, res) => {
+  try { res.json({ data: await notifications.markAllRead(req.user) }); }
+  catch (error) { res.status(500).json({ status: 'error', message: error.message }); }
+});
 router.post('/:id/read', async (req, res) => {
   const row = await UserNotification.findOne({ where: { id: req.params.id, userId: req.user.id, organizationId: req.user.organizationId } });
   if (!row) return res.status(404).json({ status: 'error', message: 'Notification not found.' });

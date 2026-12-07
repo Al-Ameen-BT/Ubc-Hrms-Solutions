@@ -242,6 +242,13 @@ app.get(['/o/:code', '/o/:code/'], (req, res) => {
 // is present it is served in preference to the incumbent public/ bundle, so
 // deploying the rebuild is "run the build", not "delete files". Both are
 // plain static assets — the JSON API and its middleware are untouched.
+// Serve hashed Vite assets (/assets/*) with immutable long-term caching in production,
+// while keeping HTML uncached so new deployments take effect immediately.
+app.use('/assets', express.static(path.join(WEB_ROOT, 'assets'), {
+  maxAge: process.env.NODE_ENV === 'production' ? '365d' : 0,
+  immutable: process.env.NODE_ENV === 'production',
+}));
+
 app.use(express.static(WEB_ROOT, {
   extensions: ['html'],
   maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,

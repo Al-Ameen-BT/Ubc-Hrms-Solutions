@@ -33,6 +33,7 @@ const payScaleLibrary = require('../services/payScaleLibrary');
 const payScaleRevision = require('../services/payScaleRevision');
 const { parseCsv, toCsv } = require('../services/csv');
 const orgFeatures = require('../services/orgFeatures');
+const { bootstrapOrganizationAccess } = require('../services/accessBootstrap');
 
 const router = express.Router();
 router.use(authenticate, requireRole('SUPER_ADMIN'));
@@ -496,10 +497,12 @@ async function loadSuperAdmin(req, res) {
   return u;
 }
 
+const ALLOWED_PLATFORM_CAPABILITIES = ['exam.content.edit', 'exam.translate', 'exam.review'];
+
 router.get('/platform-users', async (req, res) => {
   try {
     const list = await User.findAll({ where: { role: 'SUPER_ADMIN' }, order: [['id', 'ASC']] });
-    res.json({ data: list.map(publicUser) });
+    res.json({ data: list.map(u => ({ ...publicUser(u), platformCapabilities: u.platformCapabilities || [] })) });
   } catch (err) { sendError(res, err); }
 });
 
@@ -524,11 +527,21 @@ router.put('/platform-users/:userId', async (req, res) => {
       }
       await users.setStatus(req, u, b.status);
     }
+    let dirty = false;
     if (b.name !== undefined && String(b.name).trim()) {
       u.name = String(b.name).trim();
-      await u.save();
+      dirty = true;
     }
-    res.json({ data: publicUser(u) });
+    if (b.platformCapabilities !== undefined) {
+      if (!Array.isArray(b.platformCapabilities)) {
+        return res.status(400).json({ status: 'error', message: 'platformCapabilities must be an array.' });
+      }
+      const cleanCaps = [...new Set(b.platformCapabilities.filter(c => ALLOWED_PLATFORM_CAPABILITIES.includes(c)))];
+      u.platformCapabilities = cleanCaps;
+      dirty = true;
+    }
+    if (dirty) await u.save();
+    res.json({ data: { ...publicUser(u), platformCapabilities: u.platformCapabilities || [] } });
   } catch (err) { sendError(res, err); }
 });
 
@@ -779,10 +792,17 @@ router.get('/organizations/:id/roles', async (req, res) => {
   try {
     const org = await Organization.findByPk(req.params.id);
     if (!org) return res.status(404).json({ status: 'error', message: 'Organisation not found' });
-    const roles = await OrganizationRole.findAll({
+    let roles = await OrganizationRole.findAll({
       where: { organizationId: org.id },
       order: [['isProtected', 'DESC'], ['id', 'ASC']],
     });
+    if (!roles.length) {
+      await bootstrapOrganizationAccess({ organizationId: org.id });
+      roles = await OrganizationRole.findAll({
+        where: { organizationId: org.id },
+        order: [['isProtected', 'DESC'], ['id', 'ASC']],
+      });
+    }
     const roleIds = roles.map((r) => r.id);
     const allPermissions = roleIds.length
       ? await OrganizationRolePermission.findAll({

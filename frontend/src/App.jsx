@@ -1,90 +1,94 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { createHashRouter, RouterProvider, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { ThemeProvider } from './auth/ThemeContext';
 import { ToastProvider } from './components/ui/Toast';
 import { AppShell } from './components/AppShell';
 import { LoginPage } from './features/auth/LoginPage';
-import { MfaVerifyPage } from './features/auth/MfaVerifyPage';
-import { MfaSetupPage } from './features/auth/MfaSetupPage';
-import { MfaDisablePage } from './features/auth/MfaDisablePage';
-import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
-import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
-import { MyAccountPage } from './features/auth/MyAccountPage';
-import { PlatformDashboard } from './features/platform/PlatformDashboard';
-import { PlatformUsersPage } from './features/platform/PlatformUsersPage';
-import { PlatformSettingsPage } from './features/platform/PlatformSettingsPage';
-import { BankRulesPage } from './features/platform/BankRulesPage';
-import { OrgDashboard } from './features/org/OrgDashboard';
-import { BulkImportPage } from './features/employees/BulkImportPage';
-import { NewEmployeePage } from './features/employees/NewEmployeePage';
-import { EmployeeDetailPage } from './features/employees/EmployeeDetailPage';
-import { PayrollPage } from './features/payroll/PayrollPage';
-import { NewPayrollRunPage } from './features/payroll/NewPayrollRunPage';
-import { PayrollRunPage } from './features/payroll/PayrollRunPage';
-import { PeoplePage } from './features/people/PeoplePage';
-import { OrganisationsPage } from './features/org/OrganisationsPage';
-import { NewOrganisationPage } from './features/org/NewOrganisationPage';
-import { OrganisationDetailPage } from './features/org/OrganisationDetailPage';
-import { PostsCadresPage } from './features/org/PostsCadresPage';
-import { PayScalesPage } from './features/org/PayScalesPage';
-import { LeavePage } from './features/org/LeavePage';
-import { GovernmentOrdersPage } from './features/org/GovernmentOrdersPage';
-import { KsrRulesPage } from './features/org/KsrRulesPage';
-import { OrgProfilePage } from './features/org/OrgProfilePage';
-import { AllowancesPage } from './features/org/AllowancesPage';
-import { DeductionsPage } from './features/org/DeductionsPage';
-import { YearEndPage } from './features/org/YearEndPage';
-import { ReportsPage } from './features/reports/ReportsPage';
-import { ArrearsPage } from './features/org/ArrearsPage';
-import { ArrearsCasePage } from './features/org/ArrearsCasePage';
-import { DaRevisionPage } from './features/org/DaRevisionPage';
-import { PayRevisionsPage } from './features/org/PayRevisionsPage';
-import { AuditPage } from './features/org/AuditPage';
-import { PayrollSettingsPage } from './features/org/PayrollSettingsPage';
-import { MandatoryFieldsPage } from './features/org/MandatoryFieldsPage';
-import { SettingsPage } from './features/org/SettingsPage';
-import { EmployeePortalPage } from './features/employee/EmployeePortalPage';
-import { EmployeeServicesPage } from './features/employee/EmployeeServicesPage';
-import { EmployeeServicesAdminPage } from './features/org/EmployeeServicesAdminPage';
-import { CatalogueAdoptionPage } from './features/org/CatalogueAdoptionPage';
-import { CompensationPage } from './features/employees/CompensationPage';
-import { FinancialApprovalsPage } from './features/org/FinancialApprovalsPage';
-import { OrganisationStructurePage } from './features/org/OrganisationStructurePage';
-import { PromotionsPage } from './features/org/PromotionsPage';
-import { BranchDashboardPage } from './features/org/BranchDashboardPage';
-import { OrganisationExplorerPage } from './features/org/OrganisationExplorerPage';
-
 import { hasServiceAccess } from './api/organizationAccess';
-import { RolesPermissionsPage } from './features/org/RolesPermissionsPage';
-import { DpdpAcknowledgementPage } from './features/privacy/DpdpAcknowledgementPage';
-import { PublicPrivacyPage } from './features/privacy/PublicPrivacyPage';
-import { DpdpDocumentsPage } from './features/platform/DpdpDocumentsPage';
-import { PlatformRoleControlPage } from './features/platform/PlatformRoleControlPage';
-import { DpdpCompliancePage } from './features/org/DpdpCompliancePage';
-import { CyberSecurityCompliancePage } from './features/org/CyberSecurityCompliancePage';
-import { PlatformExamManagementPage } from './features/platform/PlatformExamManagementPage';
-import { OrgExamCompliancePage } from './features/org/OrgExamCompliancePage';
-import { EmployeeExamsPage } from './features/employee/EmployeeExamsPage';
-import { NotificationsPage } from './features/notifications/NotificationsPage';
+
+const lazyNamed = (loader, name) => React.lazy(() => loader().then(m => ({ default: m[name] })));
+
+const MfaVerifyPage = lazyNamed(() => import('./features/auth/MfaVerifyPage'), 'MfaVerifyPage');
+const MfaSetupPage = lazyNamed(() => import('./features/auth/MfaSetupPage'), 'MfaSetupPage');
+const MfaDisablePage = lazyNamed(() => import('./features/auth/MfaDisablePage'), 'MfaDisablePage');
+const ForgotPasswordPage = lazyNamed(() => import('./features/auth/ForgotPasswordPage'), 'ForgotPasswordPage');
+const ResetPasswordPage = lazyNamed(() => import('./features/auth/ResetPasswordPage'), 'ResetPasswordPage');
+const ChangePasswordPage = lazyNamed(() => import('./features/auth/ChangePasswordPage'), 'ChangePasswordPage');
+const MyAccountPage = lazyNamed(() => import('./features/auth/MyAccountPage'), 'MyAccountPage');
+const PlatformDashboard = lazyNamed(() => import('./features/platform/PlatformDashboard'), 'PlatformDashboard');
+const PlatformUsersPage = lazyNamed(() => import('./features/platform/PlatformUsersPage'), 'PlatformUsersPage');
+const PlatformSettingsPage = lazyNamed(() => import('./features/platform/PlatformSettingsPage'), 'PlatformSettingsPage');
+const BankRulesPage = lazyNamed(() => import('./features/platform/BankRulesPage'), 'BankRulesPage');
+const OrgDashboard = lazyNamed(() => import('./features/org/OrgDashboard'), 'OrgDashboard');
+const BulkImportPage = lazyNamed(() => import('./features/employees/BulkImportPage'), 'BulkImportPage');
+const NewEmployeePage = lazyNamed(() => import('./features/employees/NewEmployeePage'), 'NewEmployeePage');
+const EmployeeDetailPage = lazyNamed(() => import('./features/employees/EmployeeDetailPage'), 'EmployeeDetailPage');
+const PayrollPage = lazyNamed(() => import('./features/payroll/PayrollPage'), 'PayrollPage');
+const NewPayrollRunPage = lazyNamed(() => import('./features/payroll/NewPayrollRunPage'), 'NewPayrollRunPage');
+const PayrollRunPage = lazyNamed(() => import('./features/payroll/PayrollRunPage'), 'PayrollRunPage');
+const PeoplePage = lazyNamed(() => import('./features/people/PeoplePage'), 'PeoplePage');
+const OrganisationsPage = lazyNamed(() => import('./features/org/OrganisationsPage'), 'OrganisationsPage');
+const NewOrganisationPage = lazyNamed(() => import('./features/org/NewOrganisationPage'), 'NewOrganisationPage');
+const OrganisationDetailPage = lazyNamed(() => import('./features/org/OrganisationDetailPage'), 'OrganisationDetailPage');
+const PostsCadresPage = lazyNamed(() => import('./features/org/PostsCadresPage'), 'PostsCadresPage');
+const PayScalesPage = lazyNamed(() => import('./features/org/PayScalesPage'), 'PayScalesPage');
+const LeavePage = lazyNamed(() => import('./features/org/LeavePage'), 'LeavePage');
+const GovernmentOrdersPage = lazyNamed(() => import('./features/org/GovernmentOrdersPage'), 'GovernmentOrdersPage');
+const KsrRulesPage = lazyNamed(() => import('./features/org/KsrRulesPage'), 'KsrRulesPage');
+const OrgProfilePage = lazyNamed(() => import('./features/org/OrgProfilePage'), 'OrgProfilePage');
+const AllowancesPage = lazyNamed(() => import('./features/org/AllowancesPage'), 'AllowancesPage');
+const DeductionsPage = lazyNamed(() => import('./features/org/DeductionsPage'), 'DeductionsPage');
+const YearEndPage = lazyNamed(() => import('./features/org/YearEndPage'), 'YearEndPage');
+const ReportsPage = lazyNamed(() => import('./features/reports/ReportsPage'), 'ReportsPage');
+const ArrearsPage = lazyNamed(() => import('./features/org/ArrearsPage'), 'ArrearsPage');
+const ArrearsCasePage = lazyNamed(() => import('./features/org/ArrearsCasePage'), 'ArrearsCasePage');
+const DaRevisionPage = lazyNamed(() => import('./features/org/DaRevisionPage'), 'DaRevisionPage');
+const PayRevisionsPage = lazyNamed(() => import('./features/org/PayRevisionsPage'), 'PayRevisionsPage');
+const AuditPage = lazyNamed(() => import('./features/org/AuditPage'), 'AuditPage');
+const PayrollSettingsPage = lazyNamed(() => import('./features/org/PayrollSettingsPage'), 'PayrollSettingsPage');
+const MandatoryFieldsPage = lazyNamed(() => import('./features/org/MandatoryFieldsPage'), 'MandatoryFieldsPage');
+const SettingsPage = lazyNamed(() => import('./features/org/SettingsPage'), 'SettingsPage');
+const EmployeePortalPage = lazyNamed(() => import('./features/employee/EmployeePortalPage'), 'EmployeePortalPage');
+const EmployeeServicesPage = lazyNamed(() => import('./features/employee/EmployeeServicesPage'), 'EmployeeServicesPage');
+const EmployeeServicesAdminPage = lazyNamed(() => import('./features/org/EmployeeServicesAdminPage'), 'EmployeeServicesAdminPage');
+const CatalogueAdoptionPage = lazyNamed(() => import('./features/org/CatalogueAdoptionPage'), 'CatalogueAdoptionPage');
+const CompensationPage = lazyNamed(() => import('./features/employees/CompensationPage'), 'CompensationPage');
+const FinancialApprovalsPage = lazyNamed(() => import('./features/org/FinancialApprovalsPage'), 'FinancialApprovalsPage');
+const OrganisationStructurePage = lazyNamed(() => import('./features/org/OrganisationStructurePage'), 'OrganisationStructurePage');
+const PromotionsPage = lazyNamed(() => import('./features/org/PromotionsPage'), 'PromotionsPage');
+const BranchDashboardPage = lazyNamed(() => import('./features/org/BranchDashboardPage'), 'BranchDashboardPage');
+const OrganisationExplorerPage = lazyNamed(() => import('./features/org/OrganisationExplorerPage'), 'OrganisationExplorerPage');
+const DpdpAcknowledgementPage = lazyNamed(() => import('./features/privacy/DpdpAcknowledgementPage'), 'DpdpAcknowledgementPage');
+const PublicPrivacyPage = lazyNamed(() => import('./features/privacy/PublicPrivacyPage'), 'PublicPrivacyPage');
+const DpdpDocumentsPage = lazyNamed(() => import('./features/platform/DpdpDocumentsPage'), 'DpdpDocumentsPage');
+const PlatformRoleControlPage = lazyNamed(() => import('./features/platform/PlatformRoleControlPage'), 'PlatformRoleControlPage');
+const DpdpCompliancePage = lazyNamed(() => import('./features/org/DpdpCompliancePage'), 'DpdpCompliancePage');
+const CyberSecurityCompliancePage = lazyNamed(() => import('./features/org/CyberSecurityCompliancePage'), 'CyberSecurityCompliancePage');
+const PlatformExamManagementPage = lazyNamed(() => import('./features/platform/PlatformExamManagementPage'), 'PlatformExamManagementPage');
+const OrgExamCompliancePage = lazyNamed(() => import('./features/org/OrgExamCompliancePage'), 'OrgExamCompliancePage');
+const EmployeeExamsPage = lazyNamed(() => import('./features/employee/EmployeeExamsPage'), 'EmployeeExamsPage');
+const NotificationsPage = lazyNamed(() => import('./features/notifications/NotificationsPage'), 'NotificationsPage');
+
+const RouteFallback = () => (
+  <div className="flex items-center justify-center h-screen">
+    <div className="text-lg animate-fade-in">Loading…</div>
+  </div>
+);
 
 function AppRoutes() {
   const { user, isAuthenticated, loading, isSuperAdmin, canPermission } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="text-lg animate-fade-in">Loading…</div>
-      </div>
-    );
+    return <RouteFallback />;
   }
 
   const mustChangePassword = user?.mustChangePassword;
   const dpdpPending = user?.dpdpPending;
 
   return (
-    <Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
       <Route path="/login" element={
         isAuthenticated ? (
           mustChangePassword ? <Navigate to="/change-password" replace /> :
@@ -128,7 +132,7 @@ function AppRoutes() {
         <Route path="bank-rules" element={isSuperAdmin ? <BankRulesPage /> : <Navigate to="/" replace />} />
         <Route path="bank-rules/:id" element={isSuperAdmin ? <BankRulesPage /> : <Navigate to="/" replace />} />
 
-        <Route path="roles-permissions" element={<RolesPermissionsPage />} />
+        <Route path="roles-permissions" element={<Navigate to="/" replace />} />
         <Route path="people" element={<PeoplePage />} />
         <Route path="employees" element={<Navigate to="/people" replace />} />
         <Route path="employees/new" element={<NewEmployeePage />} />
@@ -180,7 +184,8 @@ function AppRoutes() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }
 

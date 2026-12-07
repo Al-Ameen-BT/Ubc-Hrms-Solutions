@@ -216,7 +216,7 @@ export function UsersPage({ embedded = false }) {
   const columns = [
     { field: 'name', label: 'Name' },
     { field: 'email', label: 'Email', mono: true },
-    { field: 'role', label: 'Role assignments', render: row => <Link to={`/roles-permissions?userId=${row.id}`}>Review roles & scopes</Link> },
+    { field: 'role', label: 'Role', render: row => <Badge variant="info">{(row.role || 'EMPLOYEE').replace(/_/g, ' ')}</Badge> },
     { field: 'employeeId', label: 'Employee', render: (row) => employeeNameById(row.employeeId) },
     { field: 'mfaEnabled', label: '2FA', render: (row) => (row.mfaEnabled ? <Badge variant="success">On</Badge> : '—') },
     { field: 'status', label: 'Status', render: (row) => <Badge variant={row.status === 'ACTIVE' ? 'success' : 'default'}>{row.status}</Badge> },
@@ -301,7 +301,7 @@ export function UsersPage({ embedded = false }) {
       </header>}
 
       {roleLoadError && <p className="auth-error" role="alert">Role templates could not be loaded: {roleLoadError.message}. Reload this page before creating an account.</p>}
-      <p className="form-note">Every operational account must link to an active employee. Create an own-record account here, then <Link to="/roles-permissions">assign operational roles in Roles &amp; Permissions</Link>. Role and scope changes force browser sign-in and mobile QR relinking.</p>
+      <p className="form-note">Every operational account must link to an active employee. Role permissions and feature access are governed centrally by the Platform Provider. Role and scope changes force browser sign-in and mobile QR relinking.</p>
       {(data?.rows || []).some(account => !account.employeeId && account.status === 'ACTIVE') && <p className="auth-notice">Unlinked accounts need resolution. Only one protected bootstrap Organisation Admin may remain unlinked during onboarding; link it before activating permission mode.</p>}
       {(isBootstrapAdmin || pendingAcceptance) && <Card title="Protected Organisation Admin handover">
         {isBootstrapAdmin && <><p className="form-note">Select a linked active employee account. The bootstrap account remains active until the successor signs in and accepts the protected role.</p><div className="row-actions"><select className="input" aria-label="Organisation Admin successor" value={handoverSuccessorId} onChange={event => setHandoverSuccessorId(event.target.value)}><option value="">Select successor</option>{successorOptions.map(row => <option key={row.id} value={row.id}>{row.name} · {row.email}</option>)}</select><Button disabled={!handoverSuccessorId} loading={handoverMutation.isPending} onClick={() => handoverMutation.mutate({ action: organizationAccessApi.beginBootstrapHandover, id: Number(handoverSuccessorId) })}>Send handover request</Button></div></>}
@@ -402,7 +402,7 @@ export function UsersPage({ embedded = false }) {
             onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
             required
           />
-          <p><Link to={`/roles-permissions?userId=${editTarget?.id}`}>Manage roles and scopes</Link> in Roles &amp; Permissions.</p>
+          <p className="form-note">Role permissions and feature access are configured per bank by the Platform Admin.</p>
           <div className="field">
             <label className="field-label" htmlFor="eu-employee">Linked Employee</label>
             <select

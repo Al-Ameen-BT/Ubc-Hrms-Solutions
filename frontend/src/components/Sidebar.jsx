@@ -18,7 +18,6 @@ const NAV = {
         icon: 'structure',
         items: [
           { to: '/organisations/new', label: 'Onboard New Bank', icon: 'allowances' },
-          { to: '/platform-role-control', label: 'Role & Feature Control', icon: 'roles' },
         ],
       },
       {
@@ -26,6 +25,7 @@ const NAV = {
         label: 'Security & Access',
         icon: 'adoption',
         items: [
+          { to: '/platform-role-control', label: 'RBAC & Feature Control', icon: 'roles' },
           { to: '/platform-users', label: 'Platform Users', icon: 'directory' },
           { to: '/audit', label: 'Audit Log', icon: 'history' },
         ],
@@ -164,7 +164,6 @@ const NAV = {
           { to: '/settings', label: 'Organisation Settings', icon: 'settings' },
           { to: '/payroll-settings', label: 'Payroll Settings', icon: 'scales' },
           { to: '/mandatory-fields', label: 'Mandatory Fields', icon: 'orders' },
-          { to: '/roles-permissions', label: 'Roles & Permissions', icon: 'roles' },
         ],
       },
     ],
