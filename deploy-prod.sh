@@ -187,11 +187,62 @@ prompt_secret() {
   printf '%s' "$input"
 }
 
-# 1. Preflight & Rootless Podman validation
-command -v podman >/dev/null 2>&1 || fail "podman is required"
-command -v systemctl >/dev/null 2>&1 || fail "systemd is required"
-command -v openssl >/dev/null 2>&1 || fail "openssl is required"
+# 1. Preflight & Rootless Podman validation (auto-install missing tools)
 [[ "$(id -u)" -ne 0 ]] || fail "Run as a non-root user (rootless Podman required)."
+command -v systemctl >/dev/null 2>&1 || fail "systemd is required on this host."
+
+install_packages() {
+  local pkgs=("$@")
+  [[ ${#pkgs[@]} -eq 0 ]] && return 0
+  local run_as=""
+  if [[ "$(id -u)" -ne 0 ]]; then
+    command -v sudo >/dev/null 2>&1 || fail "sudo is required to auto-install missing packages: ${pkgs[*]}"
+    run_as="sudo"
+  fi
+  log "Auto-installing missing packages: ${pkgs[*]}..."
+  if command -v apt-get >/dev/null 2>&1; then
+    $run_as apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive $run_as apt-get install -y -qq "${pkgs[@]}"
+  elif command -v dnf >/dev/null 2>&1; then
+    $run_as dnf install -y -q "${pkgs[@]}"
+  elif command -v yum >/dev/null 2>&1; then
+    $run_as yum install -y -q "${pkgs[@]}"
+  elif command -v zypper >/dev/null 2>&1; then
+    $run_as zypper --non-interactive install -y "${pkgs[@]}"
+  elif command -v pacman >/dev/null 2>&1; then
+    $run_as pacman -Sy --noconfirm "${pkgs[@]}"
+  else
+    fail "Unsupported package manager. Please install manually: ${pkgs[*]}"
+  fi
+}
+
+ensure_prereqs() {
+  local missing=()
+  command -v podman >/dev/null 2>&1 || missing+=("podman")
+  command -v openssl >/dev/null 2>&1 || missing+=("openssl")
+  command -v curl >/dev/null 2>&1 || missing+=("curl")
+  command -v git >/dev/null 2>&1 || missing+=("git")
+  if ! command -v newuidmap >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+      missing+=("uidmap")
+    else
+      missing+=("shadow-utils")
+    fi
+  fi
+  if ! command -v slirp4netns >/dev/null 2>&1 && ! command -v pasta >/dev/null 2>&1; then
+    missing+=("slirp4netns")
+  fi
+
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    install_packages "${missing[@]}"
+  fi
+
+  command -v podman >/dev/null 2>&1 || fail "podman installation failed"
+  command -v openssl >/dev/null 2>&1 || fail "openssl installation failed"
+  command -v curl >/dev/null 2>&1 || fail "curl installation failed"
+}
+
+ensure_prereqs
 
 PODMAN_VER="$(podman --version | awk '{print $3}')"
 log "Podman version: ${PODMAN_VER}"
