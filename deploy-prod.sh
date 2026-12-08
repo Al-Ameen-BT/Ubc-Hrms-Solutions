@@ -556,6 +556,7 @@ podman volume exists hrms-backups 2>/dev/null || podman volume create hrms-backu
 
 cat > "${QUADLET_DIR}/hrms-net.network" <<UNIT
 [Network]
+NetworkName=${NET_NAME}
 Subnet=${NET_SUBNET}
 Gateway=${NET_GATEWAY}
 IPRange=${NET_IP_RANGE}

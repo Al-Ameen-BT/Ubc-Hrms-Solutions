@@ -52,8 +52,8 @@ if [[ "$TARGET" == "all" || "$TARGET" == "backend" ]]; then
   log "Running additive DB migration (src/scripts/dbInit.js)..."
   podman run --rm --network "${NET_NAME}" \
     --env-file "${ENV_FILE}" \
-    -e "DB_HOST=${IP_MYSQL}" \
-    -e "REDIS_URL=redis://${IP_REDIS}:6379" \
+    -e "DB_HOST=mysql" \
+    -e "REDIS_URL=redis://redis:6379" \
     "${IMAGE_BACKEND}" node src/scripts/dbInit.js
 
   log "Restarting hrms-backend Quadlet..."
