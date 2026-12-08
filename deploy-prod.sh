@@ -538,6 +538,15 @@ podman volume exists hrms-mysql-data 2>/dev/null || podman volume create hrms-my
 podman volume exists hrms-redis-data 2>/dev/null || podman volume create hrms-redis-data >/dev/null
 podman volume exists hrms-backups 2>/dev/null || podman volume create hrms-backups >/dev/null
 
+if ! podman network exists "${NET_NAME}" 2>/dev/null; then
+  log "Creating Podman network ${NET_NAME} (${NET_SUBNET})..."
+  podman network create \
+    --subnet="${NET_SUBNET}" \
+    --gateway="${NET_GATEWAY}" \
+    --ip-range="${NET_IP_RANGE}" \
+    "${NET_NAME}" >/dev/null
+fi
+
 cat > "${QUADLET_DIR}/hrms-net.network" <<UNIT
 [Network]
 Subnet=${NET_SUBNET}
