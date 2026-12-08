@@ -7,6 +7,8 @@ const jwt = require('jsonwebtoken');
 const { authenticator } = require('otplib');
 const QRCode = require('qrcode');
 
+authenticator.options = { window: 2 };
+
 const JWT_EXPIRY = process.env.JWT_EXPIRY || '12h';
 const MFA_CHALLENGE_EXPIRY = '5m';
 const MFA_ISSUER = 'Seva';

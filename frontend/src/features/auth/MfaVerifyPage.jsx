@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { authApi } from '../../api/client';
@@ -22,11 +22,13 @@ export function MfaVerifyPage() {
   const [emailSent, setEmailSent] = useState(Boolean(meta.emailSent));
   const [setup, setSetup] = useState(null);
   const [setupLoading, setSetupLoading] = useState(Boolean(meta.mfaSetupRequired));
+  const [copiedKey, setCopiedKey] = useState(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState(meta.emailSent && meta.maskedEmail ? `A 6-digit code was sent to ${meta.maskedEmail}.` : '');
   const [loading, setLoading] = useState(false);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const setupFetchedRef = useRef(false);
 
   const challengeToken = sessionStorage.getItem('mfaChallengeToken');
 
@@ -35,7 +37,8 @@ export function MfaVerifyPage() {
       navigate('/login', { replace: true });
       return;
     }
-    if (meta.mfaSetupRequired) {
+    if (meta.mfaSetupRequired && !setupFetchedRef.current) {
+      setupFetchedRef.current = true;
       setSetupLoading(true);
       authApi.mfaSetupChallenge(challengeToken)
         .then(data => setSetup(data))
@@ -70,6 +73,17 @@ export function MfaVerifyPage() {
     }
   };
 
+  const handleCopyKey = () => {
+    if (!setup?.secret || !navigator.clipboard) return;
+    navigator.clipboard.writeText(setup.secret).then(() => setCopiedKey(true)).catch(() => {});
+  };
+
+  const handleBackToLogin = () => {
+    sessionStorage.removeItem('mfaChallengeToken');
+    sessionStorage.removeItem('mfaChallengeMeta');
+    navigate('/login', { replace: true });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -92,7 +106,7 @@ export function MfaVerifyPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
+      <div className="auth-card" style={{ maxWidth: meta.mfaSetupRequired ? '460px' : '420px' }}>
         <div className="auth-header">
           <h1 className="auth-title">
             {meta.mfaSetupRequired ? 'Set Up Two-Factor Authentication' : 'Two-Factor Verification'}
@@ -107,7 +121,7 @@ export function MfaVerifyPage() {
         </div>
 
         {!meta.mfaSetupRequired && methods.length > 1 && (
-          <div className="row-actions" style={{ marginBottom: '1rem' }}>
+          <div className="row-actions" style={{ justifyContent: 'center', marginBottom: '1rem' }}>
             {methods.includes('TOTP') && (
               <Button
                 type="button"
@@ -132,26 +146,33 @@ export function MfaVerifyPage() {
         )}
 
         {meta.mfaSetupRequired && (
-          <div style={{ marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
             {setupLoading ? (
               <p>Generating authenticator setup…</p>
             ) : setup ? (
-              <div className="mfa-setup-grid">
-                <div className="qr-placeholder" aria-label="QR code">
-                  {setup.qrCodeDataUrl ? <img src={setup.qrCodeDataUrl} alt="Scan this QR code" /> : null}
+              <>
+                <div className="qr-placeholder" aria-label="QR code" style={{ padding: '0.5rem', background: '#fff', borderRadius: '0.5rem', border: '1px solid var(--border-subtle, #e2e8f0)' }}>
+                  {setup.qrCodeDataUrl ? <img src={setup.qrCodeDataUrl} alt="Scan this QR code" style={{ display: 'block', width: '180px', height: '180px' }} /> : null}
                 </div>
-                <div className="mfa-manual">
-                  <p className="mfa-hint">Manual setup key:</p>
-                  <code className="manual-key mono">{setup.secret}</code>
+                <div style={{ width: '100%', textAlign: 'center' }}>
+                  <p className="mfa-hint" style={{ marginBottom: '0.35rem' }}>Or enter this setup key manually:</p>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <code className="manual-key mono" style={{ whiteSpace: 'nowrap', fontSize: '0.85rem', letterSpacing: '0.06em', padding: '0.4rem 0.65rem' }}>
+                      {setup.secret}
+                    </code>
+                    <Button type="button" size="sm" variant="secondary" onClick={handleCopyKey}>
+                      {copiedKey ? 'Copied' : 'Copy'}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              </>
             ) : null}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="auth-form" noValidate>
           {error && <div className="auth-error" role="alert">{error}</div>}
-          {info && !error && <p className="form-note">{info}</p>}
+          {info && !error && <p className="form-note" style={{ textAlign: 'center' }}>{info}</p>}
 
           <Input
             id="mfa-code"
@@ -166,6 +187,7 @@ export function MfaVerifyPage() {
             autoComplete="one-time-code"
             placeholder="000000"
             mono
+            style={{ textAlign: 'center', letterSpacing: '0.3em', fontSize: '1.125rem' }}
           />
 
           <Button type="submit" loading={loading} disabled={code.length !== 6 || (meta.mfaSetupRequired && !setup?.secret)} className="auth-submit">
@@ -177,6 +199,10 @@ export function MfaVerifyPage() {
               Resend Email Code
             </Button>
           )}
+
+          <Button type="button" variant="secondary" onClick={handleBackToLogin}>
+            Back to Sign In
+          </Button>
         </form>
       </div>
     </div>
