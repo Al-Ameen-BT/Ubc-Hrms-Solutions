@@ -83,25 +83,33 @@ subnet_in_use() {
 }
 
 resolve_network_ips() {
-  if [[ -f "$NET_STATE_FILE" ]]; then
-    # Reuse previously allocated collision-free subnet for idempotent redeploys
-    # shellcheck disable=SC1090
-    source "$NET_STATE_FILE"
-  elif podman network exists "$NET_NAME" 2>/dev/null; then
+  if podman network exists "$NET_NAME" 2>/dev/null; then
     local existing_sub
     existing_sub="$(podman network inspect "$NET_NAME" --format '{{range .Subnets}}{{.Subnet}}{{end}}' 2>/dev/null || true)"
     if [[ "$existing_sub" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\.0/24$ ]]; then
       NET_PREFIX="${BASH_REMATCH[1]}"
+    elif [[ -f "$NET_STATE_FILE" ]]; then
+      # shellcheck disable=SC1090
+      source "$NET_STATE_FILE"
     fi
   else
-    local oct
-    for oct in 42 43 44 45 50 60 70 80 90 100 110 120; do
-      if ! subnet_in_use "10.89.${oct}.0/24"; then
+    local oct created=0
+    for oct in 42 43 44 45 50 60 70 80 90 100 110 120 130 140 150 160 170 180 190 200 210 220 230 240; do
+      if subnet_in_use "10.89.${oct}.0/24"; then
+        continue
+      fi
+      if podman network create \
+        --subnet="10.89.${oct}.0/24" \
+        --gateway="10.89.${oct}.1" \
+        --ip-range="10.89.${oct}.100-10.89.${oct}.250" \
+        "${NET_NAME}" >/dev/null 2>&1; then
         NET_PREFIX="10.89.${oct}"
+        created=1
+        log "Created Podman network ${NET_NAME} (${NET_PREFIX}.0/24)."
         break
       fi
     done
-    subnet_in_use "${NET_PREFIX}.0/24" && fail "Could not find a free 10.89.x.0/24 subnet for ${NET_NAME}."
+    [[ "$created" -eq 1 ]] || fail "Could not find a free 10.89.x.0/24 subnet for ${NET_NAME}."
   fi
 
   NET_SUBNET="${NET_PREFIX}.0/24"
@@ -545,15 +553,6 @@ NGINX
 podman volume exists hrms-mysql-data 2>/dev/null || podman volume create hrms-mysql-data >/dev/null
 podman volume exists hrms-redis-data 2>/dev/null || podman volume create hrms-redis-data >/dev/null
 podman volume exists hrms-backups 2>/dev/null || podman volume create hrms-backups >/dev/null
-
-if ! podman network exists "${NET_NAME}" 2>/dev/null; then
-  log "Creating Podman network ${NET_NAME} (${NET_SUBNET})..."
-  podman network create \
-    --subnet="${NET_SUBNET}" \
-    --gateway="${NET_GATEWAY}" \
-    --ip-range="${NET_IP_RANGE}" \
-    "${NET_NAME}" >/dev/null
-fi
 
 cat > "${QUADLET_DIR}/hrms-net.network" <<UNIT
 [Network]
