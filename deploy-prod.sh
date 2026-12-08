@@ -332,6 +332,14 @@ VAPID_PUBLIC_KEY="$(get_existing_env VAPID_PUBLIC_KEY)"
 VAPID_PRIVATE_KEY="$(get_existing_env VAPID_PRIVATE_KEY)"
 VAPID_SUBJECT="$(get_existing_env VAPID_SUBJECT)"
 
+if [[ -z "$VAPID_PUBLIC_KEY" || -z "$VAPID_PRIVATE_KEY" ]]; then
+  VAPID_DER_B64="$(openssl ecparam -name prime256v1 -genkey -noout | openssl ec -outform DER 2>/dev/null | base64 -w0)"
+  VAPID_PRIVATE_KEY="$(printf '%s' "$VAPID_DER_B64" | base64 -d | dd bs=1 skip=7 count=32 2>/dev/null | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+  VAPID_PUBLIC_KEY="$(printf '%s' "$VAPID_DER_B64" | base64 -d | tail -c 65 | base64 -w0 | tr '+/' '-_' | tr -d '=')"
+  log "Auto-generated Web Push VAPID keypair."
+fi
+VAPID_SUBJECT="${VAPID_SUBJECT:-mailto:${SUPER_ADMIN_EMAIL:-admin@${PUBLIC_HOST}}}"
+
 if [[ "$NON_INTERACTIVE" -eq 0 ]]; then
   echo ""
   read -r -p "Configure optional SMTP email & Web Push (VAPID) now? [y/N]: " CFG_EXT
