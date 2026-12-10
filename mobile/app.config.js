@@ -4,7 +4,7 @@ const path = require('node:path');
 module.exports = ({ config }) => {
   const generatedIcon = './assets/generated/platform-icon.png';
   const icon = fs.existsSync(path.join(__dirname, generatedIcon)) ? generatedIcon : './assets/splash-icon.png';
-  config.name = 'UCB-HRMS';
+  config.name = config.name || 'Seva';
   config.icon = icon;
   config.android = { ...config.android, adaptiveIcon: { ...config.android?.adaptiveIcon, foregroundImage: icon } };
   config.web = { ...config.web, favicon: icon };
