@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Button, Input, Table, Badge, Modal } from '../../components/ui';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card, Button, Input, Badge, Modal, EmptyState } from '../../components/ui';
 import { dpdpApi, fmt } from '../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 
@@ -8,8 +8,8 @@ export function DpdpDocumentsPage() {
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [filterType, setFilterType] = useState('ALL');
 
-  // Publish modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [publishType, setPublishType] = useState('TERMS');
   const [title, setTitle] = useState('');
@@ -18,6 +18,7 @@ export function DpdpDocumentsPage() {
   const [summary, setSummary] = useState('');
   const [effectiveAt, setEffectiveAt] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [viewingDoc, setViewingDoc] = useState(null);
 
   useEffect(() => {
     loadDocuments();
@@ -49,10 +50,10 @@ export function DpdpDocumentsPage() {
   async function handlePublish(e) {
     e.preventDefault();
     if (!title.trim() || !body.trim() || !version.trim()) {
-      alert('Title, body content, and version string are required.');
+      setError('Title, body content, and version string are required.');
       return;
     }
-    if (!window.confirm(`Are you sure you want to publish version ${version} of ${title}? Published legal versions are immutable.`)) {
+    if (!window.confirm(`Publish version ${version} of ${title}? Published legal versions are immutable.`)) {
       return;
     }
 
@@ -70,74 +71,120 @@ export function DpdpDocumentsPage() {
       setModalOpen(false);
       await loadDocuments();
     } catch (err) {
-      alert(err.message || 'Failed to publish document.');
+      setError(err.message || 'Failed to publish document.');
     } finally {
       setSubmitting(false);
     }
   }
 
+  const activeTerms = useMemo(
+    () => documents.find((d) => d.type === 'TERMS' && d.state === 'ACTIVE') || documents.find((d) => d.type === 'TERMS'),
+    [documents]
+  );
+  const activePrivacy = useMemo(
+    () => documents.find((d) => d.type === 'PLATFORM_PRIVACY' && d.state === 'ACTIVE') || documents.find((d) => d.type === 'PLATFORM_PRIVACY'),
+    [documents]
+  );
+  const filtered = useMemo(
+    () => (filterType === 'ALL' ? documents : documents.filter((d) => d.type === filterType)),
+    [documents, filterType]
+  );
+
   if (!isSuperAdmin) {
     return (
-      <div className="page p-6">
-        <h1 className="text-xl font-bold text-red-600">Access Denied</h1>
-        <p className="text-slate-600 mt-2">Only platform super administrators can manage platform legal documents.</p>
+      <div className="page">
+        <EmptyState title="Access denied" description="Only platform super administrators can manage platform DPDP legal documents." />
       </div>
     );
   }
 
   return (
-    <div className="page space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="page">
+      <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Platform DPDP Legal Documents</h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Manage and publish versioned Terms of Service and Platform Privacy Notices required across all organisations.
-          </p>
+          <h1>Platform DPDP Legal Documents</h1>
+          <p>Publish and version Terms of Service and Platform Privacy Notices required under the DPDP Act across all organisations.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="row-actions">
           <Button onClick={() => handleOpenPublish('TERMS')}>Publish New Terms</Button>
           <Button variant="secondary" onClick={() => handleOpenPublish('PLATFORM_PRIVACY')}>Publish New Privacy Policy</Button>
         </div>
-      </div>
+      </header>
 
-      {error && (
-        <div className="p-4 bg-red-50 text-red-700 text-sm rounded border border-red-200">
-          {error}
-        </div>
-      )}
+      {error && <p className="auth-error" role="alert">{error}</p>}
 
-      <Card className="p-6">
-        <h2 className="text-lg font-semibold text-slate-800 mb-4">Published Document History</h2>
+      <section className="kpi-grid" style={{ marginBottom: '1.25rem' }}>
+        <Card title="Terms of Service">
+          <p className="mono" style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>
+            {activeTerms ? `v${activeTerms.version}` : 'Not published'}
+          </p>
+          <p className="form-note">
+            {activeTerms ? `Effective ${fmt.dateTime(activeTerms.effectiveAt)}` : 'Publish Terms of Service for organisation onboarding and login acknowledgement.'}
+          </p>
+        </Card>
+        <Card title="Platform Privacy Notice">
+          <p className="mono" style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>
+            {activePrivacy ? `v${activePrivacy.version}` : 'Not published'}
+          </p>
+          <p className="form-note">
+            {activePrivacy ? `Effective ${fmt.dateTime(activePrivacy.effectiveAt)}` : 'Publish a DPDP-compliant Privacy Notice for all tenant staff.'}
+          </p>
+        </Card>
+        <Card title="Published Revisions">
+          <p className="mono" style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.25rem' }}>
+            {documents.length}
+          </p>
+          <p className="form-note">Immutable audit-tracked legal document versions.</p>
+        </Card>
+      </section>
+
+      <Card
+        title="Published Document History"
+        actions={
+          <div className="row-actions">
+            <Button size="sm" variant={filterType === 'ALL' ? 'primary' : 'secondary'} onClick={() => setFilterType('ALL')}>All</Button>
+            <Button size="sm" variant={filterType === 'TERMS' ? 'primary' : 'secondary'} onClick={() => setFilterType('TERMS')}>Terms</Button>
+            <Button size="sm" variant={filterType === 'PLATFORM_PRIVACY' ? 'primary' : 'secondary'} onClick={() => setFilterType('PLATFORM_PRIVACY')}>Privacy Notice</Button>
+          </div>
+        }
+      >
         {loading ? (
-          <div className="text-sm text-slate-500 py-4">Loading documents…</div>
-        ) : documents.length === 0 ? (
-          <div className="text-sm text-slate-500 py-4">No platform documents published yet.</div>
+          <p className="form-note">Loading documents…</p>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            title="No platform documents published yet"
+            description="Publish Terms of Service or a Platform Privacy Policy above to begin tracking DPDP acknowledgements."
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="border-b bg-slate-50 text-slate-700">
+          <div className="table-wrapper">
+            <table className="table">
+              <thead>
                 <tr>
-                  <th className="py-2 px-3">Type</th>
-                  <th className="py-2 px-3">Title</th>
-                  <th className="py-2 px-3">Version</th>
-                  <th className="py-2 px-3">Status</th>
-                  <th className="py-2 px-3">Effective At</th>
-                  <th className="py-2 px-3">Published At</th>
+                  <th>Type</th>
+                  <th>Title</th>
+                  <th>Version</th>
+                  <th>Status</th>
+                  <th>Effective At</th>
+                  <th>Published At</th>
+                  <th></th>
                 </tr>
               </thead>
-              <tbody className="divide-y text-slate-600">
-                {documents.map((doc) => (
+              <tbody>
+                {filtered.map((doc) => (
                   <tr key={doc.id}>
-                    <td className="py-2 px-3 font-medium">{doc.type}</td>
-                    <td className="py-2 px-3">{doc.title}</td>
-                    <td className="py-2 px-3 font-mono text-xs">{doc.version}</td>
-                    <td className="py-2 px-3">
-                      <span className="px-2 py-0.5 text-xs rounded bg-emerald-100 text-emerald-800 font-semibold">
+                    <td>{doc.type === 'TERMS' ? 'Terms of Service' : 'Privacy Notice'}</td>
+                    <td>{doc.title}</td>
+                    <td className="mono">v{doc.version}</td>
+                    <td>
+                      <Badge variant={doc.state === 'ACTIVE' ? 'success' : 'default'}>
                         {doc.state}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="py-2 px-3">{fmt.dateTime(doc.effectiveAt)}</td>
-                    <td className="py-2 px-3">{fmt.dateTime(doc.publishedAt)}</td>
+                    <td>{fmt.dateTime(doc.effectiveAt)}</td>
+                    <td>{fmt.dateTime(doc.publishedAt)}</td>
+                    <td>
+                      <Button size="sm" variant="secondary" onClick={() => setViewingDoc(doc)}>View</Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -146,75 +193,49 @@ export function DpdpDocumentsPage() {
         )}
       </Card>
 
-      {modalOpen && (
-        <Modal
-          title={`Publish ${publishType === 'TERMS' ? 'Terms of Service' : 'Privacy Notice'}`}
-          onClose={() => setModalOpen(false)}
-        >
-          <form onSubmit={handlePublish} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
-              <Input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-              />
-            </div>
+      <Modal
+        open={modalOpen}
+        title={`Publish ${publishType === 'TERMS' ? 'Terms of Service' : 'Platform Privacy Notice'}`}
+        onClose={() => !submitting && setModalOpen(false)}
+      >
+        <form onSubmit={handlePublish} className="ess-form">
+          <Input id="dpdp-title" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          <Input id="dpdp-version" label="Version (e.g. 1.0, 2.0)" value={version} onChange={(e) => setVersion(e.target.value)} placeholder="1.0" required />
+          <Input id="dpdp-summary" label="Summary of Key Changes" value={summary} onChange={(e) => setSummary(e.target.value)} placeholder="Plain-language summary of clauses or updates" />
+          <Input id="dpdp-effective" label="Effective Date & Time" type="datetime-local" value={effectiveAt} onChange={(e) => setEffectiveAt(e.target.value)} required />
+          <div className="field">
+            <label className="field-label" htmlFor="dpdp-body">Document Content (Plain text / Markdown)</label>
+            <textarea
+              id="dpdp-body"
+              className="input ess-textarea"
+              rows={8}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Full text of legal document..."
+              required
+            />
+          </div>
+          <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
+            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)} disabled={submitting}>Cancel</Button>
+            <Button type="submit" loading={submitting}>Publish Document</Button>
+          </div>
+        </form>
+      </Modal>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Version (e.g. 1.0, 2.0)</label>
-              <Input
-                type="text"
-                value={version}
-                onChange={(e) => setVersion(e.target.value)}
-                placeholder="1.0"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Summary of Key Changes</label>
-              <Input
-                type="text"
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                placeholder="Plain-language summary of clauses or updates"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Effective Date & Time</label>
-              <Input
-                type="datetime-local"
-                value={effectiveAt}
-                onChange={(e) => setEffectiveAt(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Document Content (Plain text / Markdown)</label>
-              <textarea
-                className="w-full border rounded p-2 text-sm text-slate-800 font-mono h-48 focus:ring-1 focus:ring-slate-900"
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Full text of legal document..."
-                required
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button type="button" variant="outline" onClick={() => setModalOpen(false)} disabled={submitting}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? 'Publishing…' : 'Publish Document'}
-              </Button>
-            </div>
-          </form>
-        </Modal>
-      )}
+      <Modal
+        open={Boolean(viewingDoc)}
+        title={viewingDoc ? `${viewingDoc.title} (v${viewingDoc.version})` : ''}
+        onClose={() => setViewingDoc(null)}
+      >
+        {viewingDoc && (
+          <div className="ess-form">
+            {viewingDoc.summary && <p className="form-note"><strong>Summary:</strong> {viewingDoc.summary}</p>}
+            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', maxHeight: '55vh', overflowY: 'auto', padding: '0.75rem', background: 'var(--bg-subtle, #f8fafc)', borderRadius: '0.5rem' }}>
+              {viewingDoc.body}
+            </pre>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

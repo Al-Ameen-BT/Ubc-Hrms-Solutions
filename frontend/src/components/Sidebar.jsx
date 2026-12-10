@@ -46,6 +46,7 @@ const NAV = {
         icon: 'settings',
         items: [
           { to: '/platform-settings', label: 'Platform Settings', icon: 'settings' },
+          { to: '/account', label: 'My Profile & Account', icon: 'profile' },
         ],
       },
     ],

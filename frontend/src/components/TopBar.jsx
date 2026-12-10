@@ -198,7 +198,7 @@ export function TopBar({ onToggleSidebar }) {
           </div>
         )}
 
-        <Link to={isPlatform ? '/platform-settings' : '/account'} className="topbar-user topbar-user-link" title="My Profile & Account">
+        <Link to="/account" className="topbar-user topbar-user-link" title="My Profile & Account">
           <span className="topbar-user-name">{user?.name}</span>
           <span className="topbar-user-role">{user?.role?.replace(/_/g, ' ')}</span>
         </Link>
