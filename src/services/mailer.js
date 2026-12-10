@@ -214,11 +214,11 @@ function resetEmail({ name, resetUrl }) {
   return {
     subject: 'Reset your Seva password',
     text:
-      `Hello ${name},\n\nA password reset was requested for your account. Open this link within 30 minutes to choose a new password:\n\n${resetUrl}\n\n` +
+      `Hello ${name},\n\nA password reset was requested for your account. Open this link within 5 minutes to choose a new password:\n\n${resetUrl}\n\n` +
       'If you did not request this, ignore this email — your password has not been changed.\n',
     html: wrapHtml('Reset your password', [
       `<p>Hello ${escapeHtml(name)},</p>`,
-      '<p>A password reset was requested for your account. Open this link within 30 minutes to choose a new password:</p>',
+      '<p>A password reset was requested for your account. Open this link within 5 minutes to choose a new password:</p>',
       `<p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>`,
       '<p>If you did not request this, ignore this email — your password has not been changed.</p>',
     ]),

@@ -2464,6 +2464,13 @@ input[type="file"].input::file-selector-button:hover {
   padding: clamp(12px, 2vh, 28px) clamp(16px, 3vw, 44px);
 }
 
+@media (min-width: 921px) {
+  .login-page {
+    height: 100svh;
+    overflow: hidden;
+  }
+}
+
 .login-page .login-shell {
   width: min(1380px, 100%);
   min-height: 0;
@@ -2482,9 +2489,11 @@ input[type="file"].input::file-selector-button:hover {
 
 .login-page .login-brand {
   display: flex;
+  flex-direction: column;
   justify-content: flex-start;
+  min-height: 0;
   gap: 0;
-  padding: clamp(32px, 3.6vw, 58px) clamp(34px, 4vw, 64px) 26px;
+  padding: clamp(24px, 3vh, 52px) clamp(28px, 3.6vw, 56px) 22px;
   overflow: hidden;
 }
 
@@ -2560,8 +2569,10 @@ input[type="file"].input::file-selector-button:hover {
 .login-page .login-illustration {
   display: block;
   width: calc(100% + 80px);
-  height: clamp(240px, 34vh, 360px);
-  flex: none;
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  max-height: 340px;
   background-repeat: no-repeat;
   background-position: right bottom;
   background-size: contain;
@@ -2572,7 +2583,10 @@ input[type="file"].input::file-selector-button:hover {
 
 .login-page--platform .login-illustration {
   width: calc(100% + 125px);
-  height: clamp(250px, 35vh, 380px);
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  max-height: 360px;
   margin: auto -78px -15px -47px;
 }
 
@@ -2594,6 +2608,7 @@ input[type="file"].input::file-selector-button:hover {
 .login-page .login-panel {
   padding: clamp(24px, 3.5vh, 52px) clamp(28px, 4vw, 60px);
   background: var(--login-panel);
+  min-height: 0;
   overflow-y: auto;
 }
 

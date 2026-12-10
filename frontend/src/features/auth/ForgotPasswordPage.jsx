@@ -119,7 +119,7 @@ export function ForgotPasswordPage() {
           <h2 className="login-step-title">Check your email</h2>
           <p className="login-step-text">
             If an account exists for <strong>{email}</strong>, we’ve sent a reset link.
-            Open it within 30 minutes to choose a new password.
+            Open it within 5 minutes to choose a new password.
           </p>
           <p className="login-success-hint">
             The link can only be used once. If it doesn’t arrive, check your spam
@@ -138,7 +138,7 @@ export function ForgotPasswordPage() {
             <h2 className="login-step-title">Reset your password</h2>
             <p className="login-step-text">
               Enter your work email. If it matches an account, we’ll send a reset
-              link that stays valid for 30 minutes.
+              link that stays valid for 5 minutes.
             </p>
           </div>
 

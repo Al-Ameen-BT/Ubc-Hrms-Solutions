@@ -34,7 +34,7 @@ const { markDpdpPendingAllowed } = require('../middleware/dpdp');
 
 const router = express.Router();
 
-const RESET_TTL_MS = 30 * 60 * 1000;
+const RESET_TTL_MS = 5 * 60 * 1000;
 const EMAIL_OTP_TTL_MS = 10 * 60 * 1000;
 const EMAIL_OTP_MAX_ATTEMPTS = 5;
 
@@ -450,7 +450,7 @@ router.post('/change-password', markDpdpPendingAllowed, authenticate, async (req
  * single-use, 30-minute link if the account exists and SMTP is set up.
  */
 router.post('/forgot-password', async (req, res) => {
-  const generic = { status: 'ok', message: 'If an account exists for that email, a reset link has been sent. It is valid for 30 minutes.' };
+  const generic = { status: 'ok', message: 'If an account exists for that email, a reset link has been sent. It is valid for 5 minutes.' };
   try {
     const email = String((req.body || {}).email || '').toLowerCase().trim();
     const orgCode = String((req.body || {}).orgCode || '').trim();
