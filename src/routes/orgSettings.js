@@ -33,7 +33,7 @@ async function ownOrg(req) {
   return Organization.findByPk(req.user.organizationId);
 }
 
-router.get('/dashboard-analytics', requireFeaturePermission('hr.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+router.get('/dashboard-analytics', requireFeaturePermission(['hr.view', 'structure.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
   try {
     const filters = {};
     for (const key of ['branchId', 'departmentId']) {
@@ -60,15 +60,16 @@ router.get('/dashboard-analytics', requireFeaturePermission('hr.view', ['ORG_ADM
   } catch (err) { sendError(res, err); }
 });
 
-router.get('/dashboard-analytics/branches/:branchId', requireFeaturePermission('hr.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
+router.get('/dashboard-analytics/branches/:branchId', requireFeaturePermission(['hr.view', 'structure.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']), async (req, res) => {
   try {
     if (!/^[1-9]\d*$/.test(req.params.branchId)) return res.status(404).json({ status: 'error', message: 'Branch not found' });
     const branchId = Number(req.params.branchId);
+    const branchPerm = req.access?.permissionCodes?.includes('hr.view') ? 'hr.view' : 'structure.view';
     const branch = await OrganizationBranch.findOne({
       where: {
         [Op.and]: [
           { id: branchId, organizationId: req.user.organizationId, status: 'ACTIVE' },
-          scopedWhere(req.access, 'hr.view', 'OrganizationBranch'),
+          scopedWhere(req.access, branchPerm, 'OrganizationBranch'),
         ],
       },
       attributes: ['id', 'code', 'name', 'unitType', 'isHeadOffice'],

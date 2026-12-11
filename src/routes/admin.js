@@ -892,7 +892,7 @@ router.get('/organizations/:id/pay-scales', async (req, res) => {
         ? BankRuleCatalogue.findOne({
             where: { bankClass: org.bankClass, status: 'PUBLISHED' },
             order: [['version', 'DESC'], ['id', 'DESC']],
-            attributes: ['id', 'name', 'version', 'effectiveDate', 'postsJson'],
+            attributes: ['id', 'name', 'version', 'effectiveDate', 'posts'],
           })
         : Promise.resolve(null),
     ]);
@@ -929,7 +929,7 @@ router.get('/organizations/:id/pay-scales', async (req, res) => {
               name: catalogue.name,
               version: catalogue.version,
               effectiveDate: catalogue.effectiveDate,
-              posts: Array.isArray(catalogue.postsJson) ? catalogue.postsJson : [],
+              posts: Array.isArray(catalogue.posts) ? catalogue.posts : [],
             }
           : null,
       },

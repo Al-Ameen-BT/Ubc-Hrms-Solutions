@@ -3,7 +3,7 @@ process.env.DB_DIALECT = 'sqlite';
 process.env.DB_STORAGE = ':memory:';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { sequelize, Organization, BankRuleCatalogue, PostCadre } = require('../src/models');
+const { sequelize, Organization, BankRuleCatalogue, PostCadre, PayRevision, PayScale, PayStage } = require('../src/models');
 const adoption = require('../src/services/catalogueAdoption');
 let org, revision;
 before(async () => {
@@ -26,7 +26,15 @@ test('separate approver activates adoption without changing existing salary', as
   await assert.rejects(adoption.decideAdoption({ organizationId: org.id, proposalId: proposal.id, decision: 'APPROVED', actorId: 10 }), /different/i);
   const approved = await adoption.decideAdoption({ organizationId: org.id, proposalId: proposal.id, decision: 'APPROVED', actorId: 11 });
   assert.equal(approved.status, 'APPROVED');
-  assert.equal((await PostCadre.findOne({ where: { organizationId: org.id, code: 'CLERK' } }))?.name, 'Clerk');
+  const clerk = await PostCadre.findOne({ where: { organizationId: org.id, code: 'CLERK' } });
+  assert.equal(clerk?.name, 'Clerk');
+  assert.ok(clerk?.defaultPayScaleId, 'PostCadre should be linked to materialized PayScale');
+  const payRev = await PayRevision.findOne({ where: { organizationId: org.id, effectiveDate: '2026-04-15' } });
+  assert.equal(payRev?.status, 'ACTIVE');
+  const scale = await PayScale.findByPk(clerk.defaultPayScaleId);
+  assert.equal(scale?.payRevisionId, payRev?.id);
+  const stages = await PayStage.findAll({ where: { payScaleId: scale.id }, order: [['stageNo', 'ASC']] });
+  assert.deepEqual(stages.map(s => Number(s.amount)), [10000, 10500]);
   assert.equal((await adoption.adoptionForDate(org.id, '2026-04-14')), null);
   assert.equal((await adoption.adoptionForDate(org.id, '2026-04-15')).catalogueId, revision.id);
   await assert.rejects(adoption.decideAdoption({ organizationId: org.id, proposalId: proposal.id, decision: 'APPROVED', actorId: 12 }), /already|changed/i);

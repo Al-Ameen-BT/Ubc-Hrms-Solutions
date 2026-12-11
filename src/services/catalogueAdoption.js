@@ -1,7 +1,8 @@
 'use strict';
 const { Op } = require('sequelize');
-const { sequelize, Organization, BankRuleCatalogue, OrganizationCatalogueAdoption, PostCadre, AllowanceType, AllowanceTypePost, DeductionType, DeductionTypePost, LeaveType } = require('../models');
+const { sequelize, Organization, BankRuleCatalogue, OrganizationCatalogueAdoption, PostCadre, PayRevision, PayScale, PayStage, AllowanceType, AllowanceTypePost, DeductionType, DeductionTypePost, LeaveType } = require('../models');
 const { isDateOnly } = require('./dateUtils');
+const { expandScaleExpression } = require('./payScaleExpr');
 
 class AdoptionError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 
@@ -72,6 +73,75 @@ async function materializeRules(organizationId, revision, transaction) {
   }
 }
 
+async function materializePayScales(organizationId, revision, effectiveDate, postByCode, transaction) {
+  const posts = Array.isArray(revision.posts) ? revision.posts : [];
+  const scalePayloads = [];
+  for (const post of posts) {
+    if (!post?.code) continue;
+    let amounts = Array.isArray(post.stages) && post.stages.length
+      ? post.stages.map(Number).filter(Number.isFinite)
+      : [];
+    if (!amounts.length && post.scaleExpression) {
+      try { amounts = expandScaleExpression(post.scaleExpression).amounts; } catch { amounts = []; }
+    }
+    if (amounts.length) scalePayloads.push({ post, amounts });
+  }
+  if (!scalePayloads.length) return null;
+
+  const payRevision = await PayRevision.create({
+    organizationId,
+    name: revision.name || `Catalogue v${revision.version || 1}`,
+    effectiveDate,
+    description: `Adopted from platform bank rule catalogue (${revision.name}, v${revision.version || 1})`,
+    status: 'ACTIVE',
+  }, { transaction });
+
+  for (const { post, amounts } of scalePayloads) {
+    const postRecord = postByCode.get(post.code);
+    if (!postRecord) continue;
+    const codeSuffix = `CAT${payRevision.id}`;
+    let code = `${post.code}-${codeSuffix}`;
+    let n = 1;
+    // eslint-disable-next-line no-await-in-loop
+    while (await PayScale.findOne({ where: { organizationId, code }, transaction })) {
+      code = `${post.code}-${codeSuffix}-${++n}`;
+    }
+
+    if (postRecord.defaultPayScaleId) {
+      // eslint-disable-next-line no-await-in-loop
+      const oldScale = await PayScale.findByPk(postRecord.defaultPayScaleId, { transaction });
+      if (oldScale && oldScale.status === 'ACTIVE') {
+        const dayBefore = new Date(`${effectiveDate}T00:00:00Z`);
+        dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+        // eslint-disable-next-line no-await-in-loop
+        await oldScale.update({ status: 'SUPERSEDED', effectiveTo: dayBefore.toISOString().slice(0, 10) }, { transaction });
+      }
+    }
+
+    // eslint-disable-next-line no-await-in-loop
+    const newScale = await PayScale.create({
+      organizationId,
+      payRevisionId: payRevision.id,
+      code,
+      name: `${post.name || postRecord.name} (${payRevision.name})`,
+      scaleExpression: post.scaleExpression || null,
+      payableDays: post.payableDays != null ? post.payableDays : 30,
+      monthDays: post.monthDays != null ? post.monthDays : null,
+      effectiveFrom: effectiveDate,
+      status: 'ACTIVE',
+    }, { transaction });
+
+    // eslint-disable-next-line no-await-in-loop
+    await PayStage.bulkCreate(
+      amounts.map((amount, idx) => ({ payScaleId: newScale.id, stageNo: idx, amount })),
+      { transaction }
+    );
+    // eslint-disable-next-line no-await-in-loop
+    await postRecord.update({ defaultPayScaleId: newScale.id }, { transaction });
+  }
+  return payRevision;
+}
+
 async function decideAdoption({ organizationId, proposalId, decision, actorId, reason }) {
   if (!['APPROVED', 'REJECTED'].includes(decision)) throw new AdoptionError('Decision must be APPROVED or REJECTED.');
   return sequelize.transaction(async transaction => {
@@ -83,9 +153,13 @@ async function decideAdoption({ organizationId, proposalId, decision, actorId, r
     if (decision === 'APPROVED') {
       const revision = await verifiedRevision(organizationId, row.catalogueId, row.effectiveDate, transaction);
       if (await OrganizationCatalogueAdoption.count({ where: { organizationId, effectiveDate: row.effectiveDate, status: 'APPROVED' }, transaction })) throw new AdoptionError('An adoption already exists for this date.', 409);
+      const postByCode = new Map();
       for (const post of revision.posts || []) {
-        await PostCadre.findOrCreate({ where: { organizationId, code: post.code }, defaults: { organizationId, code: post.code, name: post.name }, transaction });
+        // eslint-disable-next-line no-await-in-loop
+        const [postRecord] = await PostCadre.findOrCreate({ where: { organizationId, code: post.code }, defaults: { organizationId, code: post.code, name: post.name }, transaction });
+        postByCode.set(post.code, postRecord);
       }
+      await materializePayScales(organizationId, revision, row.effectiveDate, postByCode, transaction);
       await materializeRules(organizationId, revision, transaction);
     }
     const [changed] = await OrganizationCatalogueAdoption.update({ status: decision, decidedBy: actorId, decidedAt: new Date(), decisionReason: reason ? String(reason).slice(0, 500) : null }, { where: { id: row.id, organizationId, status: 'PENDING' }, transaction });
