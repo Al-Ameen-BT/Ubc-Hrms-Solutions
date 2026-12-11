@@ -32,6 +32,7 @@ const orgFields = require('../services/orgFields');
 const orgDomains = require('../services/orgDomains');
 const payScaleLibrary = require('../services/payScaleLibrary');
 const payScaleRevision = require('../services/payScaleRevision');
+const { applyPublishedCatalogue } = require('../services/catalogueAdoption');
 const { parseCsv, toCsv } = require('../services/csv');
 const orgFeatures = require('../services/orgFeatures');
 const { bootstrapOrganizationAccess } = require('../services/accessBootstrap');
@@ -1039,6 +1040,27 @@ router.post('/organizations/:id/pay-scales', async (req, res) => {
         stages: amounts,
       },
     });
+  } catch (err) { sendError(res, err); }
+});
+
+router.post('/organizations/:id/sync-catalogue', async (req, res) => {
+  try {
+    const orgId = Number(req.params.id);
+    if (!Number.isInteger(orgId) || orgId <= 0) return res.status(400).json({ status: 'error', message: 'Invalid organisation id.' });
+    const b = req.body || {};
+    const result = await applyPublishedCatalogue({
+      organizationId: orgId,
+      catalogueId: b.catalogueId ? Number(b.catalogueId) : undefined,
+      effectiveDate: b.effectiveDate || undefined,
+      actorId: req.user.id,
+    });
+    await audit(req, 'org.catalogue.sync', {
+      organizationId: orgId,
+      targetType: 'organization',
+      targetId: orgId,
+      details: result,
+    });
+    res.json({ data: result });
   } catch (err) { sendError(res, err); }
 });
 

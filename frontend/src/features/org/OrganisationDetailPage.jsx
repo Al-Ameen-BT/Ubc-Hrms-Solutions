@@ -188,6 +188,16 @@ export function OrganisationDetailPage() {
     onError: (err) => setPayScaleError(err.message || 'Failed to add pay scale.'),
   });
 
+  const syncCatalogueMutation = useMutation({
+    mutationFn: () => platformApi.syncOrganizationCatalogue(id),
+    onSuccess: (res) => {
+      refetchPayScales();
+      const postCount = res?.data?.postCount ?? 0;
+      toast.add(`Synced published class standard (${postCount} posts & scales applied).`, 'success');
+    },
+    onError: (err) => toast.add(err.message || 'Failed to sync published class standard.', 'error'),
+  });
+
   if (isLoading || !form) return <div className="page"><p>Loading…</p></div>;
 
   const license = org?.license || {};
@@ -359,6 +369,16 @@ export function OrganisationDetailPage() {
         headerActions={
           <div className="row-actions">
             {payScalesData?.bankClassLabel && <Badge variant="info">{payScalesData.bankClassLabel}</Badge>}
+            {payScalesData?.catalogueRevision && (
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={syncCatalogueMutation.isPending}
+                onClick={() => syncCatalogueMutation.mutate()}
+              >
+                Sync Class Standard
+              </Button>
+            )}
             <Button size="sm" onClick={() => { setPayScaleError(''); setShowAddPayScale((v) => !v); }}>
               {showAddPayScale ? 'Close Form' : 'Add Pay Scale'}
             </Button>

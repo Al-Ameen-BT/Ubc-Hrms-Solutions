@@ -245,6 +245,7 @@ export const platformApi = {
   updateOrganizationFeature: (orgId, featureCode, data) => api.put(`/admin/organizations/${orgId}/features/${featureCode}`, data),
   organizationPayScales: (orgId) => api.get(`/admin/organizations/${orgId}/pay-scales`),
   createOrganizationPayScale: (orgId, data) => api.post(`/admin/organizations/${orgId}/pay-scales`, data),
+  syncOrganizationCatalogue: (orgId, data = {}) => api.post(`/admin/organizations/${orgId}/sync-catalogue`, data),
   organizationRoles: (orgId) => api.get(`/admin/organizations/${orgId}/roles`),
   permissionCatalogue: () => api.get('/admin/permission-catalogue'),
   updateOrgRolePermissions: (orgId, roleId, permissionCodes) => api.put(`/admin/organizations/${orgId}/roles/${roleId}/permissions`, { permissionCodes }),

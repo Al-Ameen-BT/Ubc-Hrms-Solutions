@@ -173,4 +173,68 @@ async function adoptionForDate(organizationId, date, transaction) {
   return OrganizationCatalogueAdoption.findOne({ where: { organizationId, status: 'APPROVED', effectiveDate: { [Op.lte]: date } }, order: [['effectiveDate', 'DESC'], ['id', 'DESC']], transaction });
 }
 
-module.exports = { AdoptionError, proposeAdoption, decideAdoption, adoptionForDate, materializeRules };
+async function applyPublishedCatalogue({ organizationId, catalogueId, effectiveDate, actorId }) {
+  return sequelize.transaction(async transaction => {
+    const org = await Organization.findByPk(organizationId, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!org) throw new AdoptionError('Organisation not found.', 404);
+    const revision = catalogueId
+      ? await BankRuleCatalogue.findByPk(catalogueId, { transaction })
+      : await BankRuleCatalogue.findOne({
+          where: { bankClass: org.bankClass, status: 'PUBLISHED' },
+          order: [['version', 'DESC'], ['id', 'DESC']],
+          transaction,
+        });
+    if (!revision || revision.status !== 'PUBLISHED') {
+      throw new AdoptionError('No published catalogue revision found for this bank class.', 404);
+    }
+    if (org.bankClass !== revision.bankClass) {
+      throw new AdoptionError('Catalogue bank class does not match this organisation.', 400);
+    }
+    const effDate = effectiveDate || revision.effectiveDate;
+    if (!isDateOnly(effDate) || effDate < revision.effectiveDate) {
+      throw new AdoptionError('Effective date must be valid and on or after the revision effective date.', 400);
+    }
+
+    const postByCode = new Map();
+    for (const post of revision.posts || []) {
+      if (!post?.code) continue;
+      // eslint-disable-next-line no-await-in-loop
+      const [postRecord] = await PostCadre.findOrCreate({
+        where: { organizationId: org.id, code: post.code },
+        defaults: { organizationId: org.id, code: post.code, name: post.name || post.code },
+        transaction,
+      });
+      postByCode.set(post.code, postRecord);
+    }
+
+    await materializePayScales(org.id, revision, effDate, postByCode, transaction);
+    await materializeRules(org.id, revision, transaction);
+
+    const existingApproved = await OrganizationCatalogueAdoption.findOne({
+      where: { organizationId: org.id, effectiveDate: effDate, status: 'APPROVED' },
+      transaction,
+    });
+    if (!existingApproved) {
+      await OrganizationCatalogueAdoption.create({
+        organizationId: org.id,
+        catalogueId: revision.id,
+        effectiveDate: effDate,
+        status: 'APPROVED',
+        preparedBy: actorId,
+        decidedBy: actorId,
+        decidedAt: new Date(),
+        decisionReason: 'Synced from Platform Admin',
+      }, { transaction });
+    }
+
+    return {
+      catalogueId: revision.id,
+      catalogueName: revision.name,
+      version: revision.version,
+      effectiveDate: effDate,
+      postCount: postByCode.size,
+    };
+  });
+}
+
+module.exports = { AdoptionError, proposeAdoption, decideAdoption, adoptionForDate, materializeRules, applyPublishedCatalogue };

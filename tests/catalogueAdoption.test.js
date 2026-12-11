@@ -40,3 +40,17 @@ test('separate approver activates adoption without changing existing salary', as
   await assert.rejects(adoption.decideAdoption({ organizationId: org.id, proposalId: proposal.id, decision: 'APPROVED', actorId: 12 }), /already|changed/i);
   await assert.rejects(adoption.proposeAdoption({ organizationId: org.id, catalogueId: revision.id, effectiveDate: '2026-04-15', actorId: 12 }), /date|exists/i);
 });
+
+test('applyPublishedCatalogue syncs posts, pay scales, stages, and approved adoption for Super Admin', async () => {
+  const org2 = await Organization.create({ code: 'SYNC1', name: 'Synced Bank', bankClass: 'CLASS_I' });
+  const result = await adoption.applyPublishedCatalogue({ organizationId: org2.id, actorId: 1 });
+  assert.equal(result.postCount, 1);
+  const clerk = await PostCadre.findOne({ where: { organizationId: org2.id, code: 'CLERK' } });
+  assert.equal(clerk?.name, 'Clerk');
+  assert.ok(clerk?.defaultPayScaleId);
+  const scale = await PayScale.findByPk(clerk.defaultPayScaleId);
+  assert.equal(scale?.status, 'ACTIVE');
+  const stages = await PayStage.findAll({ where: { payScaleId: scale.id }, order: [['stageNo', 'ASC']] });
+  assert.deepEqual(stages.map(s => Number(s.amount)), [10000, 10500]);
+  assert.equal((await adoption.adoptionForDate(org2.id, '2026-04-01'))?.catalogueId, revision.id);
+});
