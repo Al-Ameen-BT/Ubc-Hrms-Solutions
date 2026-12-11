@@ -30,7 +30,22 @@ const PARTS = {
   'docProps/core.xml': 'application/vnd.openxmlformats-package.core-properties+xml',
   'docProps/app.xml': 'application/vnd.openxmlformats-officedocument.extended-properties+xml',
 };
-const ALLOWED = new Set([...Object.keys(PARTS), '[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels']);
+const OPTIONAL_PARTS = {
+  'xl/calcChain.xml': 'application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml',
+  'xl/metadata.xml': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml',
+  'docProps/custom.xml': 'application/vnd.openxmlformats-officedocument.custom-properties+xml',
+};
+const ALL_OVERRIDES = { ...PARTS, ...OPTIONAL_PARTS };
+const ALLOWED = new Set([
+  ...Object.keys(ALL_OVERRIDES),
+  '[Content_Types].xml',
+  '_rels/.rels',
+  'xl/_rels/workbook.xml.rels',
+  'xl/worksheets/_rels/sheet1.xml.rels',
+]);
+const ALLOWED_DIRS = ['_rels/', 'xl/', 'xl/_rels/', 'xl/worksheets/', 'xl/worksheets/_rels/', 'xl/theme/', 'xl/printerSettings/', 'docProps/'];
+const isPrinterSettings = name => /^xl\/printerSettings\/printerSettings[1-9]\d*\.bin$/.test(name);
+const isAllowedEntry = (name, directory) => directory ? ALLOWED_DIRS.includes(name) : (ALLOWED.has(name) || isPrinterSettings(name));
 function elementNamespace(part, local) {
   if (part === 'docProps/core.xml') {
     if (['creator', 'title', 'subject', 'description', 'identifier', 'language'].includes(local)) return 'http://purl.org/dc/elements/1.1/';
@@ -128,7 +143,7 @@ function zipParts(buffer) {
     if (next > end || extra !== 0 || flags & ~0x808 || ![0, 8].includes(method) || buffer.readUInt16LE(cursor + 34) !== 0 || size > 4 * 1024 * 1024 || (total += size) > 16 * 1024 * 1024) fail('Unsupported or oversized ZIP entry');
     const name = buffer.subarray(cursor + 46, cursor + 46 + length).toString('utf8');
     const directory = name.endsWith('/');
-    if (names.has(name) || !(ALLOWED.has(name) || directory && ['_rels/', 'xl/', 'xl/_rels/', 'xl/worksheets/', 'xl/theme/', 'docProps/'].includes(name))) fail('Unsupported workbook content or worksheet');
+    if (names.has(name) || !isAllowedEntry(name, directory)) fail('Unsupported workbook content or worksheet');
     names.add(name);
     if (local + 30 > offset || buffer.readUInt32LE(local) !== 0x04034b50 || buffer.readUInt16LE(local + 6) !== flags || buffer.readUInt16LE(local + 8) !== method) fail('Malformed ZIP local entry');
     if (buffer.readUInt16LE(local + 28) !== 0) fail('Unsupported ZIP extra fields');
@@ -165,8 +180,10 @@ function inspectXml(parts) {
   const links = new Map(), contentTypes = new Map();
   let sheetCount = 0, sheetLink;
   for (const [name, bytes] of parts) {
+    if (isPrinterSettings(name)) continue;
     let xml;
     try { xml = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { fail('Workbook XML must be UTF-8'); }
+    const strictPart = Boolean(STRUCTURE[name]);
     const parser = new SaxesParser({ xmlns: true });
     let depth = 0, elements = 0, rows = 0, cells = 0, lastRow = 0, lastColumn = 0;
     const relationIds = new Set(), defaults = new Set(), stack = [], extensionIds = new Set();
@@ -174,10 +191,12 @@ function inspectXml(parts) {
     parser.on('processinginstruction', () => fail('Workbook XML processing instructions are unsupported'));
     parser.on('xmldecl', d => { if (d.encoding && d.encoding.toUpperCase() !== 'UTF-8') fail('Workbook XML must be UTF-8'); });
     parser.on('opentag', tag => {
-      if (++depth > 64 || ++elements > 60000 || tag.uri !== elementNamespace(name, tag.local)) fail('Unsupported workbook XML content');
+      if (++depth > 64 || ++elements > 60000) fail('Unsupported workbook XML content');
+      if (strictPart && tag.uri !== elementNamespace(name, tag.local)) fail('Unsupported workbook XML content');
       // ExcelJS matches spreadsheet tag names literally; aliases could hide ignored rows.
-      if (tag.uri === SPREADSHEET && tag.name !== tag.local) fail('Unsupported workbook XML element prefix');
-      const parent = stack.at(-1), frame = structureFrame(name, tag, parent);
+      if (strictPart && tag.uri === SPREADSHEET && tag.name !== tag.local) fail('Unsupported workbook XML element prefix');
+      const parent = stack.at(-1);
+      const frame = strictPart ? structureFrame(name, tag, parent) : { name: tag.local, rules: [] };
       stack.push(frame);
       for (const attr of Object.values(tag.attributes)) {
         if (attr.uri && !['http://www.w3.org/2000/xmlns/', 'http://www.w3.org/XML/1998/namespace', OFFICE_REL.slice(0, -1), 'http://www.w3.org/2001/XMLSchema-instance', 'http://schemas.openxmlformats.org/markup-compatibility/2006', 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac'].includes(attr.uri)) fail('Unsupported workbook XML attribute');
@@ -196,23 +215,28 @@ function inspectXml(parts) {
         const type = a('Type'), target = a('Target'), id = a('Id');
         if (!id || relationIds.has(id) || a('TargetMode') && a('TargetMode') !== 'Internal' || !target || /[:\\%?#]/.test(target)) fail('External or malformed workbook relationship');
         relationIds.add(id);
-        const resolved = target.startsWith('/') ? target.slice(1) : path.normalize(path.join(name === '_rels/.rels' ? '' : 'xl', target));
-        const expected = name === '_rels/.rels' ? {
-          [`${OFFICE_REL}officeDocument`]: 'xl/workbook.xml', [`${REL}/metadata/core-properties`]: 'docProps/core.xml', [`${OFFICE_REL}extended-properties`]: 'docProps/app.xml',
-        } : { [`${OFFICE_REL}worksheet`]: 'xl/worksheets/sheet1.xml', [`${OFFICE_REL}styles`]: 'xl/styles.xml', [`${OFFICE_REL}sharedStrings`]: 'xl/sharedStrings.xml', [`${OFFICE_REL}theme`]: 'xl/theme/theme1.xml' };
-        if (expected[type] !== resolved || !parts.has(resolved) || [...links.values()].some(v => v === resolved)) fail('Unsupported or duplicate workbook relationship');
-        links.set(`${name}:${id}`, resolved);
+        const baseDir = name === '_rels/.rels' ? '' : name === 'xl/worksheets/_rels/sheet1.xml.rels' ? 'xl/worksheets' : 'xl';
+        const resolved = target.startsWith('/') ? target.slice(1) : path.normalize(path.join(baseDir, target));
+        if (name === 'xl/worksheets/_rels/sheet1.xml.rels') {
+          if (type !== `${OFFICE_REL}printerSettings` || !isPrinterSettings(resolved) || !parts.has(resolved)) fail('Unsupported or duplicate workbook relationship');
+        } else {
+          const expected = name === '_rels/.rels' ? {
+            [`${OFFICE_REL}officeDocument`]: 'xl/workbook.xml', [`${REL}/metadata/core-properties`]: 'docProps/core.xml', [`${OFFICE_REL}extended-properties`]: 'docProps/app.xml', [`${OFFICE_REL}custom-properties`]: 'docProps/custom.xml',
+          } : { [`${OFFICE_REL}worksheet`]: 'xl/worksheets/sheet1.xml', [`${OFFICE_REL}styles`]: 'xl/styles.xml', [`${OFFICE_REL}sharedStrings`]: 'xl/sharedStrings.xml', [`${OFFICE_REL}theme`]: 'xl/theme/theme1.xml', [`${OFFICE_REL}calcChain`]: 'xl/calcChain.xml', [`${OFFICE_REL}sheetMetadata`]: 'xl/metadata.xml' };
+          if (expected[type] !== resolved || !parts.has(resolved) || [...links.values()].some(v => v === resolved)) fail('Unsupported or duplicate workbook relationship');
+          links.set(`${name}:${id}`, resolved);
+        }
       }
       if (tag.local === 'Default') {
         const ext = a('Extension'), type = a('ContentType');
         // ExcelJS declares unused VML by default; actual VML parts remain forbidden.
-        const allowed = { rels: 'application/vnd.openxmlformats-package.relationships+xml', xml: 'application/xml', vml: 'application/vnd.openxmlformats-officedocument.vmlDrawing' };
+        const allowed = { rels: 'application/vnd.openxmlformats-package.relationships+xml', xml: 'application/xml', vml: 'application/vnd.openxmlformats-officedocument.vmlDrawing', bin: 'application/vnd.openxmlformats-officedocument.spreadsheetml.printerSettings' };
         if (defaults.has(ext) || allowed[ext] !== type) fail('Unsupported workbook content type');
         defaults.add(ext);
       }
       if (tag.local === 'Override') {
         const part = a('PartName')?.slice(1);
-        if (!a('PartName')?.startsWith('/') || !PARTS[part] || PARTS[part] !== a('ContentType') || contentTypes.has(part) || !parts.has(part)) fail('Unsupported workbook content type');
+        if (!a('PartName')?.startsWith('/') || !ALL_OVERRIDES[part] || ALL_OVERRIDES[part] !== a('ContentType') || contentTypes.has(part) || !parts.has(part)) fail('Unsupported workbook content type');
         contentTypes.set(part, a('ContentType'));
       }
       if (name === 'xl/workbook.xml' && tag.local === 'sheet') {
@@ -235,16 +259,24 @@ function inspectXml(parts) {
           if (a('t') && !['s', 'inlineStr', 'str', 'n', 'b', 'e', 'd'].includes(a('t'))) fail('Unsupported workbook cell type');
         }
         if (tag.local === 'dimension') for (const ref of (a('ref') || '').split(':')) cellReference(ref);
-        if (tag.local === 'col' && (!/^[1-5]$/.test(a('min') || '') || !/^[1-5]$/.test(a('max') || ''))) fail('Workbook exceeds five columns');
+        if (tag.local === 'col') {
+          const min = Number(a('min') || 0), max = Number(a('max') || 0);
+          if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 16384) fail('Workbook exceeds five columns');
+        }
       }
     });
     parser.on('text', value => {
       const frame = stack.at(-1);
+      if (!strictPart) return;
       const textLeaf = name === 'xl/worksheets/sheet1.xml' && ['v', 't'].includes(frame?.name) || name === 'xl/sharedStrings.xml' && frame?.name === 't' || name.startsWith('docProps/') && frame && !frame.rules.length;
       if (value.trim() && !textLeaf) fail('Malformed workbook XML text');
     });
     parser.on('cdata', () => fail('Unsupported workbook XML CDATA'));
-    parser.on('closetag', () => { structureClose(stack.pop()); depth--; });
+    parser.on('closetag', () => {
+      const popped = stack.pop();
+      if (strictPart) structureClose(popped);
+      depth--;
+    });
     parser.on('error', () => fail('Malformed workbook XML'));
     try { parser.write(xml).close(); } catch (e) { if (e instanceof OrgFieldError) throw e; fail('Malformed workbook XML'); }
   }
