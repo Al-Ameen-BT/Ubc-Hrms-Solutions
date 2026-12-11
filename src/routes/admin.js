@@ -16,7 +16,8 @@
 
 const express = require('express');
 const { Op, fn, col, where: sqlWhere } = require('sequelize');
-const { Organization, User, AuditLog, PostCadre, OrganizationRole, OrganizationRolePermission, sequelize } = require('../models');
+const { Organization, User, AuditLog, PostCadre, OrganizationRole, OrganizationRolePermission, PayScale, PayStage, PayRevision, BankRuleCatalogue, sequelize } = require('../models');
+const { expandScaleExpression } = require('../services/payScaleExpr');
 const { PERMISSIONS, ROLE_TEMPLATES } = require('../services/permissionCatalog');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { licenseSummary, todayIST, daysBetween } = require('../services/orgAccess');
@@ -865,6 +866,179 @@ router.put('/organizations/:id/roles/:roleId/permissions', async (req, res) => {
       details: { roleCode: role.code, roleName: role.name, count: cleanCodes.length, permissionCodes: cleanCodes },
     });
     res.json({ data: { roleId: role.id, code: role.code, name: role.name, permissionCodes: cleanCodes } });
+  } catch (err) { sendError(res, err); }
+});
+
+// ---------------------------------------------------------------- Organisation Pay Scales (Super Admin)
+router.get('/organizations/:id/pay-scales', async (req, res) => {
+  try {
+    const org = await Organization.findByPk(req.params.id, { attributes: ['id', 'code', 'name', 'bankClass'] });
+    if (!org) return res.status(404).json({ status: 'error', message: 'Organisation not found' });
+
+    const [scales, posts, catalogue] = await Promise.all([
+      PayScale.findAll({
+        where: { organizationId: org.id },
+        include: [
+          { model: PayStage, attributes: ['stageNo', 'amount'] },
+          { model: PayRevision, attributes: ['id', 'name', 'effectiveDate', 'status'] },
+        ],
+        order: [['id', 'ASC']],
+      }),
+      PostCadre.findAll({
+        where: { organizationId: org.id, status: 'ACTIVE' },
+        attributes: ['id', 'code', 'name', 'defaultPayScaleId'],
+      }),
+      org.bankClass
+        ? BankRuleCatalogue.findOne({
+            where: { bankClass: org.bankClass, status: 'PUBLISHED' },
+            order: [['version', 'DESC'], ['id', 'DESC']],
+            attributes: ['id', 'name', 'version', 'effectiveDate', 'postsJson'],
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const payScales = scales.map((s) => {
+      const stages = (s.PayStages || []).slice().sort((a, b) => a.stageNo - b.stageNo).map((st) => st.amount);
+      const linkedPosts = posts.filter((p) => p.defaultPayScaleId === s.id).map((p) => ({ id: p.id, code: p.code, name: p.name }));
+      return {
+        id: s.id,
+        code: s.code,
+        name: s.name,
+        scaleExpression: s.scaleExpression,
+        payableDays: s.payableDays,
+        monthDays: s.monthDays,
+        effectiveFrom: s.effectiveFrom,
+        status: s.status,
+        revisionName: s.PayRevision?.name || null,
+        minPay: stages.length ? stages[0] : null,
+        maxPay: stages.length ? stages[stages.length - 1] : null,
+        stageCount: stages.length,
+        stages,
+        linkedPosts,
+      };
+    });
+
+    res.json({
+      data: {
+        bankClass: org.bankClass,
+        bankClassLabel: payScaleLibrary.BANK_CLASS_LABELS[org.bankClass] || org.bankClass || null,
+        payScales,
+        catalogueRevision: catalogue
+          ? {
+              id: catalogue.id,
+              name: catalogue.name,
+              version: catalogue.version,
+              effectiveDate: catalogue.effectiveDate,
+              posts: Array.isArray(catalogue.postsJson) ? catalogue.postsJson : [],
+            }
+          : null,
+      },
+    });
+  } catch (err) { sendError(res, err); }
+});
+
+router.post('/organizations/:id/pay-scales', async (req, res) => {
+  try {
+    const org = await Organization.findByPk(req.params.id);
+    if (!org) return res.status(404).json({ status: 'error', message: 'Organisation not found' });
+
+    const b = req.body || {};
+    const code = String(b.code || '').trim().toUpperCase().slice(0, 64);
+    const name = String(b.name || '').trim().slice(0, 128);
+    if (!code || !name) return res.status(400).json({ status: 'error', message: 'Pay scale code and name are required.' });
+
+    let amounts = [];
+    const expr = String(b.scaleExpression || '').trim();
+    if (expr) {
+      try {
+        amounts = expandScaleExpression(expr).amounts;
+      } catch (e) {
+        return res.status(400).json({ status: 'error', message: e.message || 'Invalid scale expression.' });
+      }
+    } else if (Array.isArray(b.stages) && b.stages.length) {
+      amounts = b.stages.map((v) => Number(v)).filter((v) => Number.isInteger(v) && v > 0);
+      if (amounts.length !== b.stages.length) {
+        return res.status(400).json({ status: 'error', message: 'Each pay stage must be a positive whole rupee amount.' });
+      }
+    } else {
+      return res.status(400).json({ status: 'error', message: 'Provide either a scaleExpression or stages array.' });
+    }
+
+    const effectiveFrom = b.effectiveFrom && /^\d{4}-\d{2}-\d{2}$/.test(String(b.effectiveFrom)) ? String(b.effectiveFrom) : todayIST();
+    const payableDays = b.payableDays != null ? Number(b.payableDays) : 31;
+    const monthDays = b.monthDays != null && b.monthDays !== '' ? Number(b.monthDays) : null;
+    if (!Number.isInteger(payableDays) || payableDays < 1 || payableDays > 31) {
+      return res.status(400).json({ status: 'error', message: 'payableDays must be between 1 and 31.' });
+    }
+
+    const existing = await PayScale.findOne({ where: { organizationId: org.id, code } });
+    if (existing) return res.status(409).json({ status: 'error', message: `Pay scale code ${code} already exists for this organisation.` });
+
+    const created = await sequelize.transaction(async (transaction) => {
+      let revision = await PayRevision.findOne({
+        where: { organizationId: org.id, status: 'ACTIVE' },
+        order: [['id', 'DESC']],
+        transaction,
+      });
+      if (!revision) {
+        revision = await PayRevision.create({
+          organizationId: org.id,
+          name: `${org.bankClass || 'Bank'} Active Pay Revision`,
+          effectiveDate: effectiveFrom,
+          status: 'ACTIVE',
+          description: 'Created via Platform Administration payroll setup',
+        }, { transaction });
+      }
+
+      const scale = await PayScale.create({
+        organizationId: org.id,
+        payRevisionId: revision.id,
+        code,
+        name,
+        scaleExpression: expr || null,
+        payableDays,
+        monthDays,
+        effectiveFrom,
+        status: 'ACTIVE',
+      }, { transaction });
+
+      await PayStage.bulkCreate(
+        amounts.map((amount, idx) => ({ payScaleId: scale.id, stageNo: idx, amount })),
+        { transaction }
+      );
+
+      const postCode = String(b.postCode || '').trim().toUpperCase().slice(0, 64);
+      const postName = String(b.postName || '').trim().slice(0, 128);
+      if (postCode && postName) {
+        const [post] = await PostCadre.findOrCreate({
+          where: { organizationId: org.id, code: postCode },
+          defaults: { name: postName, defaultPayScaleId: scale.id, status: 'ACTIVE' },
+          transaction,
+        });
+        if (!post.defaultPayScaleId) {
+          await post.update({ defaultPayScaleId: scale.id }, { transaction });
+        }
+      }
+
+      return scale;
+    });
+
+    await audit(req, 'org.payScale.super_admin_create', {
+      organizationId: org.id,
+      targetType: 'pay_scale',
+      targetId: created.id,
+      details: { code, name, stageCount: amounts.length, minPay: amounts[0], maxPay: amounts[amounts.length - 1] },
+    });
+
+    res.status(201).json({
+      data: {
+        id: created.id,
+        code: created.code,
+        name: created.name,
+        scaleExpression: created.scaleExpression,
+        stages: amounts,
+      },
+    });
   } catch (err) { sendError(res, err); }
 });
 

@@ -33,6 +33,9 @@ export function OrganisationDetailPage() {
   const [mfaTargetUser, setMfaTargetUser] = useState(null);
   const [disableFeatureTarget, setDisableFeatureTarget] = useState(null);
   const [statusTargetUser, setStatusTargetUser] = useState(null);
+  const [showAddPayScale, setShowAddPayScale] = useState(false);
+  const [payScaleError, setPayScaleError] = useState('');
+  const [payScaleForm, setPayScaleForm] = useState({ code: '', name: '', scaleExpression: '', stagesText: '', payableDays: '31', postCode: '', postName: '' });
 
   const { data: org, isLoading } = useQuery({
     queryKey: ['organization', id],
@@ -48,6 +51,12 @@ export function OrganisationDetailPage() {
   const { data: featuresData, refetch: refetchFeatures } = useQuery({
     queryKey: ['organization-features', id],
     queryFn: () => platformApi.organizationFeatures(id),
+    enabled: !!id,
+  });
+
+  const { data: payScalesData, refetch: refetchPayScales } = useQuery({
+    queryKey: ['organization-pay-scales', id],
+    queryFn: () => platformApi.organizationPayScales(id),
     enabled: !!id,
   });
 
@@ -165,6 +174,18 @@ export function OrganisationDetailPage() {
       toast.add('User status updated.', 'success');
     },
     onError: (err) => toast.add(err.message || 'Status update failed.', 'error'),
+  });
+
+  const createPayScaleMutation = useMutation({
+    mutationFn: (payload) => platformApi.createOrganizationPayScale(id, payload),
+    onSuccess: () => {
+      setPayScaleError('');
+      setShowAddPayScale(false);
+      setPayScaleForm({ code: '', name: '', scaleExpression: '', stagesText: '', payableDays: '31', postCode: '', postName: '' });
+      refetchPayScales();
+      toast.add('Pay scale added to organisation payroll.', 'success');
+    },
+    onError: (err) => setPayScaleError(err.message || 'Failed to add pay scale.'),
   });
 
   if (isLoading || !form) return <div className="page"><p>Loading…</p></div>;
@@ -331,6 +352,85 @@ export function OrganisationDetailPage() {
 
       {/* ── Platform Provider Role Feature & Permission Control Card ── */}
       <RoleFeatureControlCard organizationId={id} />
+
+      {/* ── Bank Class Pay Scales & Payroll Entries ── */}
+      <Card
+        title="Bank Class Pay Scales & Payroll Entries"
+        headerActions={
+          <div className="row-actions">
+            {payScalesData?.bankClassLabel && <Badge variant="info">{payScalesData.bankClassLabel}</Badge>}
+            <Button size="sm" onClick={() => { setPayScaleError(''); setShowAddPayScale((v) => !v); }}>
+              {showAddPayScale ? 'Close Form' : 'Add Pay Scale'}
+            </Button>
+          </div>
+        }
+      >
+        <p className="form-note" style={{ marginBottom: 'var(--space-3)' }}>
+          Active pay scales and stage ranges for this bank
+          {payScalesData?.catalogueRevision ? ` · Published class standard: ${payScalesData.catalogueRevision.name} (v${payScalesData.catalogueRevision.version})` : ''}.
+        </p>
+
+        {showAddPayScale && (
+          <form
+            className="ess-form"
+            style={{ marginBottom: 'var(--space-4)', padding: 'var(--space-3)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPayScaleError('');
+              const payload = {
+                code: payScaleForm.code,
+                name: payScaleForm.name,
+                payableDays: Number(payScaleForm.payableDays || 31),
+                postCode: payScaleForm.postCode || undefined,
+                postName: payScaleForm.postName || undefined,
+              };
+              if (payScaleForm.scaleExpression.trim()) {
+                payload.scaleExpression = payScaleForm.scaleExpression.trim();
+              } else if (payScaleForm.stagesText.trim()) {
+                payload.stages = payScaleForm.stagesText.split(/[\s,]+/).filter(Boolean).map(Number);
+              }
+              createPayScaleMutation.mutate(payload);
+            }}
+          >
+            {payScaleError && <p className="auth-error" role="alert">{payScaleError}</p>}
+            <div className="form-grid">
+              <Input id="ps-code" label="Scale Code" required placeholder="e.g. CLERK-2026" value={payScaleForm.code} onChange={(e) => setPayScaleForm({ ...payScaleForm, code: e.target.value })} />
+              <Input id="ps-name" label="Scale Name" required placeholder="e.g. Junior Clerk" value={payScaleForm.name} onChange={(e) => setPayScaleForm({ ...payScaleForm, name: e.target.value })} />
+              <Input id="ps-expr" label="Scale Expression" placeholder="e.g. 17850-650/4-20450-750/3-22700" value={payScaleForm.scaleExpression} onChange={(e) => setPayScaleForm({ ...payScaleForm, scaleExpression: e.target.value })} />
+              <Input id="ps-stages" label="Or Explicit Stages (comma-separated ₹)" placeholder="e.g. 17850, 18500, 19150" value={payScaleForm.stagesText} onChange={(e) => setPayScaleForm({ ...payScaleForm, stagesText: e.target.value })} />
+              <Input id="ps-days" label="Payable Days" type="number" min={1} max={31} value={payScaleForm.payableDays} onChange={(e) => setPayScaleForm({ ...payScaleForm, payableDays: e.target.value })} />
+              <Input id="ps-post-code" label="Link Post Code (optional)" placeholder="e.g. JR_CLERK" value={payScaleForm.postCode} onChange={(e) => setPayScaleForm({ ...payScaleForm, postCode: e.target.value })} />
+              <Input id="ps-post-name" label="Link Post Name (optional)" placeholder="e.g. Junior Clerk" value={payScaleForm.postName} onChange={(e) => setPayScaleForm({ ...payScaleForm, postName: e.target.value })} />
+            </div>
+            <div className="row-actions" style={{ marginTop: 'var(--space-3)' }}>
+              <Button type="submit" loading={createPayScaleMutation.isPending}>Save Pay Scale</Button>
+              <Button type="button" variant="secondary" onClick={() => setShowAddPayScale(false)}>Cancel</Button>
+            </div>
+          </form>
+        )}
+
+        <Table
+          columns={[
+            { field: 'code', label: 'Code', mono: true },
+            { field: 'name', label: 'Pay Scale' },
+            { field: 'scaleExpression', label: 'Expression', mono: true, render: (r) => r.scaleExpression || 'Explicit stages' },
+            {
+              field: 'minPay',
+              label: 'Pay Range',
+              mono: true,
+              render: (r) => (r.minPay != null ? `${fmt.money(r.minPay)} – ${fmt.money(r.maxPay)} (${r.stageCount} stages)` : '—'),
+            },
+            {
+              field: 'linkedPosts',
+              label: 'Linked Posts',
+              render: (r) => (r.linkedPosts?.length ? r.linkedPosts.map((p) => p.name).join(', ') : '—'),
+            },
+            { field: 'status', label: 'Status', render: (r) => <Badge variant={r.status === 'ACTIVE' ? 'success' : 'default'}>{r.status}</Badge> },
+          ]}
+          rows={payScalesData?.payScales || []}
+          emptyTitle="No pay scales configured for this bank yet"
+        />
+      </Card>
 
       {/* ── Organisation Admins Card with Actions ── */}
       <Card

@@ -853,15 +853,13 @@
   margin-top: var(--space-1);
 }
 
-/* ---------- Card (Glass) ---------- */
+/* ---------- Card ---------- */
 .card {
-  background: var(--bg-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   margin-bottom: var(--space-4);
-  box-shadow: var(--shadow-glass);
+  box-shadow: var(--shadow-sm, var(--shadow-glass));
   overflow: hidden;
   transition: box-shadow var(--duration) var(--ease);
 }

@@ -64,9 +64,7 @@
 }
 
 .employee-profile-card {
-  background: var(--bg-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-3) var(--space-4);
@@ -414,9 +412,7 @@
 
 /* ---------- Counterfoil (Payroll Voucher) ---------- */
 .counterfoil {
-  background: var(--bg-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
@@ -565,9 +561,7 @@
   list-style: none;
   gap: 0;
   margin-bottom: var(--space-4);
-  background: var(--bg-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
+  background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-3) var(--space-2);
