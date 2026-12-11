@@ -251,14 +251,21 @@ function inspectXml(parts) {
           lastRow = Number(a('r')); lastColumn = 0;
         }
         if (tag.local === 'c') {
-          if (++cells > (MAX_ROWS + 1) * 5) fail('Too many workbook cells');
-          cellReference(a('r'));
-          const column = a('r').charCodeAt(0);
-          if (Number(a('r').slice(1)) !== lastRow || column <= lastColumn) fail('Duplicate or inconsistent workbook cell address');
+          if (++cells > (MAX_ROWS + 1) * 16) fail('Too many workbook cells');
+          const refMatch = /^([A-Z]{1,2})([1-9]\d{0,3})$/.exec(a('r') || '');
+          if (!refMatch || Number(refMatch[2]) > MAX_ROWS + 1) fail('Workbook exceeds five columns or 1000 data rows');
+          const colLetters = refMatch[1];
+          const column = colLetters.length === 1 ? colLetters.charCodeAt(0) - 64 : (colLetters.charCodeAt(0) - 64) * 26 + (colLetters.charCodeAt(1) - 64);
+          if (Number(refMatch[2]) !== lastRow || column <= lastColumn) fail('Duplicate or inconsistent workbook cell address');
           lastColumn = column;
           if (a('t') && !['s', 'inlineStr', 'str', 'n', 'b', 'e', 'd'].includes(a('t'))) fail('Unsupported workbook cell type');
         }
-        if (tag.local === 'dimension') for (const ref of (a('ref') || '').split(':')) cellReference(ref);
+        if (tag.local === 'dimension') {
+          for (const ref of (a('ref') || '').split(':')) {
+            const dimMatch = /^[A-Z]{1,3}([1-9]\d{0,6})$/.exec(ref || '');
+            if (!dimMatch) fail('Workbook exceeds five columns or 1000 data rows');
+          }
+        }
         if (tag.local === 'col') {
           const min = Number(a('min') || 0), max = Number(a('max') || 0);
           if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min || max > 16384) fail('Workbook exceeds five columns');
@@ -335,14 +342,13 @@ async function previewBranchWorkbook(buffer, tenant) {
   const sheet = book.worksheets[0];
   if (sheet.rowCount > MAX_ROWS + 1) fail('Workbook exceeds 1000 data rows or five columns');
   if (sheet.columnCount > 5) {
-    for (let r = 1; r <= sheet.rowCount; r++) {
-      const row = sheet.getRow(r);
-      for (let c = 6; c <= sheet.columnCount; c++) {
-        if (row.getCell(c).value != null && String(row.getCell(c).value).trim() !== '') {
+    sheet.eachRow({ includeEmpty: false }, (row) => {
+      row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+        if (colNumber > 5 && cell.value != null && String(cell.value).trim() !== '') {
           fail('Workbook exceeds 1000 data rows or five columns');
         }
-      }
-    }
+      });
+    });
   }
   if (HEADERS.some((header, index) => String(sheet.getRow(1).getCell(index + 1).value ?? '').trim().toLowerCase() !== header)) fail('Use the template headers: ' + HEADERS.join(', '));
   const errors = [];
