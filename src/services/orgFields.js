@@ -304,6 +304,9 @@ function branchFields(body) {
   }
   set('address', textOrNull(b.address, 2000));
   set('phone', textOrNull(b.phone, 64));
+  const email = textOrNull(b.email, 255);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OrgFieldError('Branch email is not valid');
+  set('email', email ? email.toLowerCase() : email);
   return out;
 }
 

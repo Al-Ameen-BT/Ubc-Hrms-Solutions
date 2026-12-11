@@ -16,6 +16,7 @@ const OrganizationBranch = sequelize.define('OrganizationBranch', {
   displayOrder: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, defaultValue: 0, field: 'display_order' },
   address: { type: DataTypes.TEXT, allowNull: true },
   phone: { type: DataTypes.STRING(64), allowNull: true },
+  email: { type: DataTypes.STRING(255), allowNull: true },
   isHeadOffice: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'is_head_office' },
 }, {
   tableName: 'organization_branch',
