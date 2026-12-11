@@ -301,10 +301,25 @@ async function previewBranchWorkbook(buffer, tenant) {
   try { await book.xlsx.load(buffer); } catch { fail('Malformed .xlsx workbook'); }
   if (book.worksheets.length !== 1) fail('Exactly one worksheet is required');
   const sheet = book.worksheets[0];
-  if (sheet.rowCount > MAX_ROWS + 1 || sheet.columnCount > 5) fail('Workbook exceeds 1000 data rows or five columns');
-  if (HEADERS.some((header, index) => sheet.getRow(1).getCell(index + 1).value !== header)) fail('Use the template headers: ' + HEADERS.join(', '));
+  if (sheet.rowCount > MAX_ROWS + 1) fail('Workbook exceeds 1000 data rows or five columns');
+  if (sheet.columnCount > 5) {
+    for (let r = 1; r <= sheet.rowCount; r++) {
+      const row = sheet.getRow(r);
+      for (let c = 6; c <= sheet.columnCount; c++) {
+        if (row.getCell(c).value != null && String(row.getCell(c).value).trim() !== '') {
+          fail('Workbook exceeds 1000 data rows or five columns');
+        }
+      }
+    }
+  }
+  if (HEADERS.some((header, index) => String(sheet.getRow(1).getCell(index + 1).value ?? '').trim().toLowerCase() !== header)) fail('Use the template headers: ' + HEADERS.join(', '));
   const errors = [];
-  const input = Array.from({ length: Math.max(0, sheet.rowCount - 1) }, (_, index) => FIELDS.map((_, column) => sheet.getRow(index + 2).getCell(column + 1).value));
+  const input = [];
+  for (let index = 0; index < Math.max(0, sheet.rowCount - 1); index++) {
+    const rowValues = FIELDS.map((_, column) => sheet.getRow(index + 2).getCell(column + 1).value);
+    if (rowValues.every(v => v == null || (typeof v === 'string' && !v.trim()))) continue;
+    input.push(rowValues);
+  }
   const rows = normalizedRows(input, errors);
   if (!await Organization.findByPk(orgId)) fail('Organisation not found');
   errors.push(...await databaseErrors(rows, orgId));
