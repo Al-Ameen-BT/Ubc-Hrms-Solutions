@@ -51,9 +51,11 @@ async function loginUrlFor(req, organizationId) {
 
 async function sendWelcome(req, user, tempPassword) {
   let orgName = null;
+  let brandColor = null;
   if (user.organizationId) {
-    const org = await Organization.findByPk(user.organizationId, { attributes: ['name'] });
+    const org = await Organization.findByPk(user.organizationId, { attributes: ['name', 'brandPalette'] });
     orgName = org && org.name;
+    brandColor = org?.brandPalette?.primary || null;
   }
   const msg = mailer.welcomeEmail({
     name: user.name,
@@ -61,6 +63,7 @@ async function sendWelcome(req, user, tempPassword) {
     tempPassword,
     loginUrl: await loginUrlFor(req, user.organizationId),
     orgName,
+    brandColor,
   });
   return mailer.sendMail({ organizationId: user.organizationId, to: user.email, ...msg });
 }

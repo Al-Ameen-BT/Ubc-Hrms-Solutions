@@ -51,14 +51,19 @@ async function sendPayslipForLine({ organization, employee, run, line }) {
     return { sent: false, error: line.payslipEmailError, skipped: false };
   }
 
+  const msg = mailer.payslipEmail({
+    employeeName: line.employeeName,
+    empCode: line.empCode,
+    postName: line.postName,
+    periodLabel,
+    netPayFormatted: `₹${Number(payslip.netPay).toLocaleString('en-IN')}`,
+    orgName: organization.name,
+    brandColor: organization.brandPalette?.primary,
+  });
   const result = await mailer.sendMail({
     organizationId: organization.id,
     to,
-    subject: 'Payslip for ' + periodLabel,
-    text: `Dear ${line.employeeName},\n\nPlease find attached your payslip for ${periodLabel}.\n\nNet pay: ₹${Number(payslip.netPay).toLocaleString('en-IN')}\n\nThis is a system-generated message; please do not reply.`,
-    html: `<p>Dear ${line.employeeName},</p><p>Please find attached your payslip for <strong>${periodLabel}</strong>.</p>` +
-      `<p>Net pay: <strong>₹${Number(payslip.netPay).toLocaleString('en-IN')}</strong></p>` +
-      `<p style="color:#777;font-size:12px">This is a system-generated message; please do not reply.</p>`,
+    ...msg,
     attachments: [{ filename: `payslip-${line.empCode}-${run.year}-${String(run.month).padStart(2, '0')}.pdf`, content: pdf, contentType: 'application/pdf' }],
   });
 

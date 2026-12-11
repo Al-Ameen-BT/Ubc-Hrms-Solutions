@@ -55,12 +55,16 @@ async function sendMfaEmailCode(user) {
   user.mfaEmailCodeExpiresAt = new Date(Date.now() + EMAIL_OTP_TTL_MS);
   user.mfaEmailCodeAttempts = 0;
   await user.save();
+  const msg = mailer.mfaOtpEmail({
+    name: user.name,
+    code,
+    orgName: user.Organization?.name || null,
+    brandColor: user.Organization?.brandPalette?.primary || null,
+  });
   return mailer.sendMail({
     organizationId: user.organizationId,
     to: user.email,
-    subject: 'Seva — Two-Factor Verification Code',
-    text: `Your Seva 2-factor verification code is: ${code}\n\nThis code expires in 10 minutes. If you did not try to sign in, change your password immediately.`,
-    html: `<p>Your Seva 2-factor verification code is:</p><p style="font-size:24px;font-weight:700;letter-spacing:4px;">${code}</p><p>This code expires in 10 minutes.</p>`,
+    ...msg,
   });
 }
 
@@ -88,7 +92,7 @@ async function verifyUserEmailOtp(user, code) {
 const withOrg = {
   include: [{
     model: Organization,
-    attributes: ['id', 'name', 'shortName', 'code', 'status', 'licensePlan', 'licenseStartsAt', 'licenseExpiresAt', 'maxUsers', 'maxEmployees'],
+    attributes: ['id', 'name', 'shortName', 'code', 'status', 'brandPalette', 'licensePlan', 'licenseStartsAt', 'licenseExpiresAt', 'maxUsers', 'maxEmployees'],
   }],
 };
 
@@ -475,7 +479,16 @@ router.post('/forgot-password', async (req, res) => {
     const base = await appBaseUrl(req);
     const path = user.organizationId ? `/o/${encodeURIComponent(user.Organization.code)}` : '/';
     const resetUrl = `${base}${path}#/reset-password?token=${encodeURIComponent(token)}`;
-    const mail = await mailer.sendMail({ organizationId: user.organizationId, to: user.email, ...mailer.resetEmail({ name: user.name, resetUrl }) });
+    const mail = await mailer.sendMail({
+      organizationId: user.organizationId,
+      to: user.email,
+      ...mailer.resetEmail({
+        name: user.name,
+        resetUrl,
+        orgName: user.Organization?.name || null,
+        brandColor: user.Organization?.brandPalette?.primary || null,
+      }),
+    });
     await audit(req, 'auth.reset.requested', { actor: actorOf(user), organizationId: user.organizationId, details: { emailSent: mail.sent, error: mail.error || undefined } });
     res.json(generic);
   } catch (err) {

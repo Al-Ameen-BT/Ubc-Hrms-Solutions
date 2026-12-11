@@ -14,6 +14,7 @@ const nodemailer = require('nodemailer');
 const { SmtpConfig, Organization } = require('../models');
 const secretBox = require('./secretBox');
 const { getPlatformSettings } = require('./settings');
+const emailTemplates = require('./emailTemplates');
 
 async function getConfigRow(organizationId) {
   return SmtpConfig.findOne({ where: { organizationId: organizationId || null }, order: [['id', 'ASC']] });
@@ -157,13 +158,25 @@ async function testConfig(organizationId, to) {
   try {
     const t = transportFor(row);
     await t.verify();
+    const settings = await getPlatformSettings();
+    let org = null;
+    if (organizationId) {
+      org = await Organization.findByPk(organizationId, { attributes: ['name', 'shortName', 'brandPalette'] });
+    }
+    const msg = emailTemplates.smtpTestEmail({
+      host: row.host,
+      port: row.port,
+      security: row.security,
+      fromEmail: row.fromEmail,
+      orgName: org ? (org.shortName || org.name) : null,
+      brandColor: org?.brandPalette?.primary,
+      platformName: settings.platformName,
+    });
     await t.sendMail({
-      from: fromHeader(row, 'Seva'),
+      from: fromHeader(row, org ? (org.shortName || org.name) : settings.platformName),
       replyTo: row.replyTo || undefined,
       to,
-      subject: 'Seva — SMTP test message',
-      text: `This is a test message confirming that outgoing mail works with these settings:\n\n` +
-            `Server: ${row.host}:${row.port} (${row.security})\nFrom: ${row.fromEmail}\n\nNo action is needed.`,
+      ...msg,
     });
     ok = true;
     message = `Test message sent to ${to}.`;
@@ -177,55 +190,13 @@ async function testConfig(organizationId, to) {
   return { ok, message };
 }
 
-// ------------------------------------------------------------------ content
-
-function escapeHtml(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function wrapHtml(title, paragraphs) {
-  return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2937;max-width:560px">' +
-    `<h2 style="font-size:18px;color:#0f4c5c">${escapeHtml(title)}</h2>` +
-    paragraphs.join('') +
-    '<p style="color:#6b7280;font-size:12px;margin-top:24px">This is an automated message from Seva &amp; Payroll. Please do not share your password with anyone, including support staff.</p>' +
-    '</div>';
-}
-
-function welcomeEmail({ name, email, tempPassword, loginUrl, orgName }) {
-  const where = orgName ? ` for ${orgName}` : '';
-  return {
-    subject: `Your Seva account${where}`,
-    text:
-      `Hello ${name},\n\nAn account has been created for you${where}.\n\n` +
-      `Sign in at: ${loginUrl}\nEmail: ${email}\nTemporary password: ${tempPassword}\n\n` +
-      'You will be asked to choose your own password when you first sign in.\n',
-    html: wrapHtml('Your account is ready', [
-      `<p>Hello ${escapeHtml(name)},</p>`,
-      `<p>An account has been created for you${escapeHtml(where)}.</p>`,
-      `<p><strong>Sign in at:</strong> <a href="${escapeHtml(loginUrl)}">${escapeHtml(loginUrl)}</a><br>` +
-      `<strong>Email:</strong> ${escapeHtml(email)}<br>` +
-      `<strong>Temporary password:</strong> <code style="font-size:15px">${escapeHtml(tempPassword)}</code></p>`,
-      '<p>You will be asked to choose your own password when you first sign in.</p>',
-    ]),
-  };
-}
-
-function resetEmail({ name, resetUrl }) {
-  return {
-    subject: 'Reset your Seva password',
-    text:
-      `Hello ${name},\n\nA password reset was requested for your account. Open this link within 5 minutes to choose a new password:\n\n${resetUrl}\n\n` +
-      'If you did not request this, ignore this email — your password has not been changed.\n',
-    html: wrapHtml('Reset your password', [
-      `<p>Hello ${escapeHtml(name)},</p>`,
-      '<p>A password reset was requested for your account. Open this link within 5 minutes to choose a new password:</p>',
-      `<p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>`,
-      '<p>If you did not request this, ignore this email — your password has not been changed.</p>',
-    ]),
-  };
-}
-
 module.exports = {
-  getConfigRow, updateConfig, publicView, testConfig, sendMail, resolve,
-  welcomeEmail, resetEmail, SmtpInputError,
+  getConfigRow,
+  updateConfig,
+  publicView,
+  testConfig,
+  sendMail,
+  resolve,
+  ...emailTemplates,
+  SmtpInputError,
 };
