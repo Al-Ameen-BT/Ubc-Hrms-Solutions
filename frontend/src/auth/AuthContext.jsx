@@ -92,6 +92,7 @@ export function AuthProvider({ children }) {
       methods: data.methods || ['TOTP'],
       defaultMethod: data.defaultMethod || 'TOTP',
       emailSent: Boolean(data.emailSent),
+      canEnrollTotp: Boolean(data.canEnrollTotp),
       maskedEmail: data.maskedEmail || '',
     };
   }, [queryClient]);

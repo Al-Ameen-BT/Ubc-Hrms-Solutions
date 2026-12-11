@@ -160,6 +160,7 @@ export function LoginPage() {
           methods: result.methods,
           defaultMethod: result.defaultMethod,
           emailSent: result.emailSent,
+          canEnrollTotp: result.canEnrollTotp,
           maskedEmail: result.maskedEmail,
         }));
         navigate('/mfa-verify');

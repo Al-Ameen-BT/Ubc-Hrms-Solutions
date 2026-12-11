@@ -31,6 +31,7 @@ const {
 } = require('../services/authService');
 const dpdpAcknowledgements = require('../services/dpdpAcknowledgements');
 const { markDpdpPendingAllowed } = require('../middleware/dpdp');
+const orgFeatures = require('../services/orgFeatures');
 
 const router = express.Router();
 
@@ -209,7 +210,11 @@ router.post('/login', async (req, res) => {
       if (!access.ok) { await fail(access.code); return res.status(403).json({ status: 'error', code: access.code, message: access.message }); }
     }
 
-    if (is2MfaEnforced() || user.mfaEnabled) {
+    const orgMfaEnabled = user.organizationId
+      ? await orgFeatures.isFeatureEnabled(user.organizationId, 'mfa', req)
+      : true;
+
+    if (orgMfaEnabled && (is2MfaEnforced() || user.mfaEnabled)) {
       const hasTotp = Boolean(user.mfaEnabled && user.mfaSecret);
       const smtpAvailable = Boolean(await mailer.resolve(user.organizationId));
       const methods = [];

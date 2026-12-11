@@ -179,6 +179,11 @@ export function MfaVerifyPage() {
           </div>
         )}
         {info && !error && <p className="login-step-text" style={{ marginBottom: '0.5rem' }}>{info}</p>}
+        {!meta.mfaSetupRequired && method === 'EMAIL' && meta.canEnrollTotp && !error && (
+          <p className="login-step-text" style={{ marginBottom: '0.5rem', fontSize: '0.84rem' }}>
+            To use an authenticator app instead, sign in with this email code and open <strong>My Account → Two-Factor Auth</strong> to scan your QR code.
+          </p>
+        )}
 
         <div className="login-field">
           <label htmlFor="mfa-code" className="login-label">6-digit verification code</label>

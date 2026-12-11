@@ -212,3 +212,24 @@ test('user with TOTP can also request Email OTP, switch preferred method, and fa
   });
   assert.equal(blockedDisable.status, 400);
 });
+
+test('Super Admin disabling mfa feature for an organisation bypasses 2MFA for its users while keeping platform admin 2MFA enforced', async () => {
+  const orgFeatures = require('../src/services/orgFeatures');
+  await orgFeatures.setFeatures(org.id, [{ code: 'mfa', enabled: false }], superAdmin.id);
+
+  const orgLogin = await call('/auth/login', {
+    method: 'POST',
+    body: { orgCode: org.code, email: orgUser.email, password: 'SecretPass123!' },
+  });
+  assert.equal(orgLogin.status, 200);
+  assert.equal(orgLogin.body.mfaRequired, undefined);
+  assert.ok(orgLogin.body.token);
+
+  smtpEnabled = true;
+  const adminLogin = await call('/auth/login', {
+    method: 'POST',
+    body: { email: superAdmin.email, password: 'SecretPass123!' },
+  });
+  assert.equal(adminLogin.status, 200);
+  assert.equal(adminLogin.body.mfaRequired, true);
+});
