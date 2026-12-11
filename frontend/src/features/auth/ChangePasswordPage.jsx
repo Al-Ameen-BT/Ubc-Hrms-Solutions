@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { authApi } from '../../api/client';
-import { Input } from '../../components/ui/Input';
+import { AuthShell } from './AuthShell';
 import { Button } from '../../components/ui/Button';
 
 export function ChangePasswordPage() {
@@ -34,8 +34,6 @@ export function ChangePasswordPage() {
     setLoading(true);
     try {
       await authApi.changePassword(current, next);
-      /* Refresh the stored user so mustChangePassword clears server-side too.
-         Without this the guard would bounce straight back here (endless loop). */
       await refreshMe();
       navigate('/');
     } catch (err) {
@@ -52,64 +50,83 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h1 className="auth-title">{forced ? 'Choose a New Password' : 'Change Password'}</h1>
-          <p className="auth-subtitle">
-            {forced
-              ? `Hello ${user?.name || user?.email} — you signed in with a temporary password. Please choose your own.`
-              : `Signed in as ${user?.email}`}
-          </p>
-        </div>
+    <AuthShell subtitle={forced ? 'Password update required' : 'Change password'}>
+      <div className="login-step">
+        <h2 className="login-step-title">{forced ? 'Choose a new password' : 'Change password'}</h2>
+        <p className="login-step-text">
+          {forced
+            ? `Hello ${user?.name || user?.email} — you signed in with a temporary password. Please choose your own password to continue.`
+            : `Signed in as ${user?.email}`}
+        </p>
+      </div>
 
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          {error && <div className="auth-error" role="alert">{error}</div>}
+      <form onSubmit={handleSubmit} className="login-form" noValidate>
+        {error && (
+          <div className="login-alert" role="alert">
+            <div>
+              <p className="login-alert-body">{error}</p>
+            </div>
+          </div>
+        )}
 
-          <Input
+        <div className="login-field">
+          <label htmlFor="current" className="login-label">Current password</label>
+          <input
             id="current"
-            label="Current Password"
             type="password"
+            className="login-input"
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
             required
             autoComplete="current-password"
           />
+        </div>
 
-          <Input
+        <div className="login-field">
+          <label htmlFor="next" className="login-label">New password</label>
+          <input
             id="next"
-            label="New Password"
             type="password"
+            className="login-input"
             value={next}
             onChange={(e) => setNext(e.target.value)}
             required
             minLength={8}
             autoComplete="new-password"
-            hint="At least 8 characters."
+            placeholder="At least 8 characters"
           />
+        </div>
 
-          <Input
+        <div className="login-field">
+          <label htmlFor="confirm" className="login-label">Confirm new password</label>
+          <input
             id="confirm"
-            label="Confirm New Password"
             type="password"
+            className="login-input"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             required
             minLength={8}
             autoComplete="new-password"
           />
+        </div>
 
-          <Button type="submit" loading={loading} className="auth-submit">
-            Update Password
-          </Button>
-        </form>
+        <Button type="submit" loading={loading} className="login-submit">
+          Update password
+        </Button>
 
-        {forced && (
-          <div className="auth-links">
-            <a href="#/login" onClick={signOut}>Sign out</a>
-          </div>
-        )}
-      </div>
-    </div>
+        <div className="login-success-actions" style={{ marginTop: '0.75rem' }}>
+          {forced ? (
+            <button type="button" className="login-text-btn" onClick={signOut}>
+              Sign out
+            </button>
+          ) : (
+            <button type="button" className="login-text-btn" onClick={() => navigate('/account')}>
+              Back to My Account
+            </button>
+          )}
+        </div>
+      </form>
+    </AuthShell>
   );
 }

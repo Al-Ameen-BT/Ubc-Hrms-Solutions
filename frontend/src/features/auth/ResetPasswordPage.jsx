@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { authApi } from '../../api/client';
-import { Input } from '../../components/ui/Input';
+import { AuthShell } from './AuthShell';
 import { Button } from '../../components/ui/Button';
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const token = params.get('token') || '';
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -37,50 +36,70 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h1 className="auth-title">Set New Password</h1>
-        </div>
-
-        {done ? (
-          <div className="auth-success" role="status">
-            <p>Password updated successfully.</p>
-            <a href="#/login" className="auth-back-link">Sign in</a>
+    <AuthShell subtitle="Set a new password">
+      {done ? (
+        <div className="login-success" role="status">
+          <h2 className="login-step-title">Password updated</h2>
+          <p className="login-step-text">Your password has been changed. You can now sign in with your new password.</p>
+          <div className="login-success-actions">
+            <a href="#/login" className="login-submit login-submit-link">Back to sign in</a>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="auth-form" noValidate>
-            {error && <div className="auth-error" role="alert">{error}</div>}
+        </div>
+      ) : (
+        <>
+          <div className="login-step">
+            <h2 className="login-step-title">Set a new password</h2>
+            <p className="login-step-text">Choose a strong password of at least 8 characters.</p>
+          </div>
 
-            <Input
-              id="password"
-              label="New Password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              autoComplete="new-password"
-              placeholder="At least 8 characters"
-            />
+          <form onSubmit={handleSubmit} className="login-form" noValidate>
+            {error && (
+              <div className="login-alert" role="alert">
+                <div>
+                  <p className="login-alert-body">{error}</p>
+                </div>
+              </div>
+            )}
 
-            <Input
-              id="confirm"
-              label="Confirm Password"
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              required
-              autoComplete="new-password"
-              placeholder="Re-enter password"
-            />
+            <div className="login-field">
+              <label htmlFor="password" className="login-label">New password</label>
+              <input
+                id="password"
+                type="password"
+                className="login-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="At least 8 characters"
+              />
+            </div>
 
-            <Button type="submit" loading={loading} className="auth-submit">
-              Update Password
+            <div className="login-field">
+              <label htmlFor="confirm" className="login-label">Confirm new password</label>
+              <input
+                id="confirm"
+                type="password"
+                className="login-input"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                required
+                minLength={8}
+                autoComplete="new-password"
+              />
+            </div>
+
+            <Button type="submit" loading={loading} className="login-submit">
+              Update password
             </Button>
+
+            <div className="login-success-actions" style={{ marginTop: '0.75rem' }}>
+              <a href="#/login" className="login-text-btn">Back to sign in</a>
+            </div>
           </form>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </AuthShell>
   );
 }
