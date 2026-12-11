@@ -99,7 +99,7 @@ async function parseSheetRows(buffer, cfg) {
   try { await book.xlsx.load(buffer); } catch { fail('Malformed .xlsx workbook'); }
   if (!book.worksheets.length) fail('Workbook contains no worksheets');
   const sheet = book.worksheets[0];
-  if (sheet.rowCount > MAX_ROWS + 1) fail(`Workbook exceeds ${MAX_ROWS} data rows`);
+  if (sheet.actualRowCount > MAX_ROWS + 1) fail(`Workbook exceeds ${MAX_ROWS} data rows`);
   const headerRow = sheet.getRow(1);
   const actualHeaders = cfg.headers.map((_, i) => cellText(headerRow.getCell(i + 1)).toLowerCase());
   if (cfg.headers.some((h, i) => actualHeaders[i] !== h)) {
@@ -107,13 +107,15 @@ async function parseSheetRows(buffer, cfg) {
   }
 
   const rows = [];
-  for (let r = 2; r <= sheet.rowCount; r++) {
+  const maxScan = Math.min(sheet.rowCount, MAX_ROWS * 5 + 1);
+  for (let r = 2; r <= maxScan; r++) {
     const row = sheet.getRow(r);
     const values = cfg.fields.map((_, c) => cellText(row.getCell(c + 1)));
     if (values.every(v => !v)) continue;
     const obj = { rowNumber: r };
     cfg.fields.forEach((field, c) => { obj[field] = values[c]; });
     rows.push(obj);
+    if (rows.length > MAX_ROWS) fail(`Workbook exceeds ${MAX_ROWS} data rows`);
   }
   if (!rows.length) fail('Workbook contains no data rows');
   return rows;

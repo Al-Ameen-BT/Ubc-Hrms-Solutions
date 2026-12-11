@@ -59,8 +59,10 @@ async function loadWorkbook(buffer) {
   if (!book.worksheets.length || book.worksheets.length > MAX_SHEETS) fail(`Workbook must contain 1-${MAX_SHEETS} worksheets.`);
   let cells = 0;
   for (const sheet of book.worksheets) {
-    if (sheet.rowCount > MAX_ROWS_PER_SHEET || sheet.columnCount > MAX_COLUMNS_PER_SHEET) fail('Workbook exceeds the supported sheet dimensions.');
-    cells += sheet.rowCount * Math.max(1, sheet.columnCount);
+    if (sheet.actualRowCount > MAX_ROWS_PER_SHEET || sheet.actualColumnCount > MAX_COLUMNS_PER_SHEET) fail('Workbook exceeds the supported sheet dimensions.');
+    sheet.eachRow({ includeEmpty: false }, (r) => {
+      cells += Math.min(r.cellCount, MAX_COLUMNS_PER_SHEET);
+    });
   }
   if (cells > MAX_CELLS) fail('Workbook contains too many cells.');
   return book;
