@@ -84,7 +84,7 @@ test('legacy sync then migration preserves data and adds tenant/unit uniqueness 
       .map(([, attribute]) => [attribute.field, attribute]),
   );
   await qi.createTable('organization', legacyColumns(Organization, ['accessControlMode']));
-  await qi.createTable('users', legacyColumns(User, ['accessVersion']));
+  await qi.createTable('users', legacyColumns(User, ['accessVersion', 'mfaMethod', 'mfaEmailCodeHash', 'mfaEmailCodeExpiresAt', 'mfaEmailCodeAttempts']));
   await qi.createTable('employee', legacyColumns(Employee, ['branchId', 'departmentId', 'positionId']));
   const now = new Date();
   await qi.bulkInsert('organization', [

@@ -6,7 +6,7 @@ const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { permission } = require('../src/services/permissionCatalog');
-const { authenticate } = require('../src/middleware/auth');
+const { authenticate, isRoleGuard } = require('../src/middleware/auth');
 const { isPermissionMiddleware } = require('../src/middleware/permissions');
 const { isDeviceOwnGuard } = require('../src/routes/employeeDevices');
 const api = require('../src/routes');
@@ -35,6 +35,10 @@ function uncovered(router, inherited = [], prefix = '') {
           if (!authenticated) wrongOrder = true;
           if (guard.codes?.length && guard.codes.every(code => permission(code)) && guard.resource) valid = true;
         } else if (isDeviceOwnGuard(handler) && handler.authorization.description) valid = true;
+        else if (isRoleGuard(handler)) {
+          if (!authenticated) wrongOrder = true;
+          if (handler.authorization.roles.every(role => role === 'SUPER_ADMIN')) valid = true;
+        }
       }
       valid = valid && !wrongOrder;
       if (!valid) for (const method of Object.keys(layer.route.methods)) missing.push(`${method.toUpperCase()} ${prefix}${layer.route.path}`);

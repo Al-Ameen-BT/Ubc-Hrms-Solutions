@@ -14,7 +14,7 @@ function fail(res, err) {
 
 router.get(
   '/compliance',
-  requireFeaturePermission('hr.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']),
+  requireFeaturePermission(['hr.view', 'settings.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']),
   async (req, res) => {
     try {
       const data = await cyberSecurity.getOrgCompliance({
@@ -28,7 +28,7 @@ router.get(
 
 router.put(
   '/settings',
-  requireFeaturePermission('hr.manage', ['ORG_ADMIN', 'HR_ADMIN']),
+  requireFeaturePermission(['hr.manage', 'settings.configure'], ['ORG_ADMIN', 'HR_ADMIN']),
   async (req, res) => {
     try {
       const data = await cyberSecurity.updateSettings({

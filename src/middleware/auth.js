@@ -89,14 +89,20 @@ async function authenticate(req, res, next) {
 }
 
 /** Restricts a route to one or more roles. Use after `authenticate`. */
+const roleGuards = new WeakSet();
+const isRoleGuard = handler => roleGuards.has(handler);
+
 function requireRole(...roles) {
-  return (req, res, next) => {
+  const middleware = (req, res, next) => {
     if (!req.user) return res.status(401).json({ status: 'error', message: 'Not authenticated' });
     if (!roles.includes(req.user.role)) {
       return res.status(403).json({ status: 'error', message: `Requires role: ${roles.join(' or ')}` });
     }
     next();
   };
+  Object.defineProperty(middleware, 'authorization', { value: Object.freeze({ kind: 'role', roles: Object.freeze([...roles]) }) });
+  roleGuards.add(middleware);
+  return middleware;
 }
 
 /**
@@ -126,4 +132,4 @@ function requireOwnOrg(resolveRequestedOrgId) {
   };
 }
 
-module.exports = { authenticate, requireRole, requireOwnOrg };
+module.exports = { authenticate, requireRole, requireOwnOrg, isRoleGuard };

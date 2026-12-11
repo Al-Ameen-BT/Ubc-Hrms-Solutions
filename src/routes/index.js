@@ -88,6 +88,9 @@ router.use('/allowance-types', require('./allowanceTypes'));
 router.use('/deduction-types', require('./deductionTypes'));
 router.use('/overdraft-slabs', require('./overdraftSlabs'));
 
+// Intelligent bulk data import engine.
+router.use('/imports', require('../modules/intelligent-import/router'));
+
 // Leave Policy / Leave Management — see routes/leave.js
 const leaveRoutes = require('./leave');
 router.use('/leave-types', leaveRoutes.types);

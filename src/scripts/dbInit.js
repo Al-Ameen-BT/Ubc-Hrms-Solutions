@@ -29,6 +29,14 @@ const { migrate } = require('./migrate');
       for (const key of Object.keys(counts).filter(key => key !== 'organizations')) counts[key] += Array.isArray(result[key]) ? result[key].length : result[key];
     }
     console.log('Organisation access bootstrap:', JSON.stringify(counts));
+    const { grantImportPermissions } = require('../modules/intelligent-import/bootstrap');
+    const permissionOrganizations = await Organization.findAll({ where: { accessControlMode: 'PERMISSIONS' }, attributes: ['id'] });
+    const importPermissionsAdded = { organizations: permissionOrganizations.length, added: 0 };
+    for (const organization of permissionOrganizations) {
+      const result = await grantImportPermissions({ organizationId: organization.id });
+      importPermissionsAdded.added += result.added;
+    }
+    console.log('Import permission rollout:', JSON.stringify(importPermissionsAdded));
     console.log('Done. Existing records preserved; organisation access remains in its current mode.');
     await sequelize.close();
   } catch (err) {

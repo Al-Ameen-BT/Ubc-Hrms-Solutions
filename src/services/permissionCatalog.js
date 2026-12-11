@@ -33,6 +33,7 @@ const definitions = [
   ['geofence', ['view', 'manage'], ['SELECTED_BRANCHES', 'ORGANISATION']],
   ['dpdp', ['view', 'manage'], ['ORGANISATION']],
   ['dpdp.sensitive', ['view'], ['ORGANISATION']],
+  ['imports', ['view', 'create', 'execute', 'profiles', 'rollback'], ['ORGANISATION']],
   ['self', ['profile', 'payslips', 'leave', 'attendance', 'policies', 'claims', 'documents', 'devices'], ['OWN']],
 ];
 
@@ -95,8 +96,8 @@ const role = (code, name, allowedScopes, permissionCodes) => Object.freeze({
 });
 const HR = ['people.view', 'people.create', 'people.edit', 'people.export', 'hr.view', 'hr.manage', 'leave.view', 'leave.manage', 'leave.approve', 'attendance.view', 'attendance.manage', 'documents.view', 'documents.manage', 'chart.view'];
 const ROLE_TEMPLATES = Object.freeze([
-  role('ORGANISATION_ADMIN', 'Organisation Admin', ['ORGANISATION'], codes('structure', 'branches', 'departments', 'positions', 'assignments', 'transfers', 'promotions', 'exams', 'people', 'hr', 'leave', 'attendance', 'documents', 'settings', 'roles', 'users', 'audit', 'chart', 'geofence', 'yearend').concat(['payroll.view', 'arrears.view', 'compensation.view', 'financialChanges.view', 'expenses.view', 'payments.view', 'advances.view', 'dpdp.sensitive.view'])),
-  role('HR_ADMIN', 'HR Admin', ['ORGANISATION'], [...HR, 'departments.view', 'departments.manage', 'structure.view', 'positions.view', 'promotions.view', 'promotions.propose', 'exams.view', 'exams.take']),
+  role('ORGANISATION_ADMIN', 'Organisation Admin', ['ORGANISATION'], codes('structure', 'branches', 'departments', 'positions', 'assignments', 'transfers', 'promotions', 'exams', 'people', 'hr', 'leave', 'attendance', 'documents', 'settings', 'roles', 'users', 'audit', 'chart', 'geofence', 'yearend', 'imports').concat(['payroll.view', 'arrears.view', 'compensation.view', 'financialChanges.view', 'expenses.view', 'payments.view', 'advances.view', 'dpdp.sensitive.view'])),
+  role('HR_ADMIN', 'HR Admin', ['ORGANISATION'], [...HR, 'departments.view', 'departments.manage', 'structure.view', 'positions.view', 'promotions.view', 'promotions.propose', 'exams.view', 'exams.take', 'imports.view', 'imports.create', 'imports.execute', 'imports.profiles']),
   role('HR_OFFICER', 'HR Officer', ['SELECTED_BRANCHES'], [...HR, 'exams.take']),
   role('ACCOUNTS_OFFICER', 'Accounts Officer', ['ORGANISATION'], codes('payments').concat(['arrears.pay', 'chart.view', 'exams.take'])),
   role('PAYROLL_OFFICER', 'Payroll Officer', ['ORGANISATION'], ['payroll.view', 'payroll.prepare', 'payroll.export', 'arrears.view', 'arrears.prepare', 'compensation.view', 'compensation.prepare', 'financialChanges.view', 'financialChanges.prepare', 'advances.view', 'advances.prepare', 'attendance.view', 'chart.view', 'exams.take']),

@@ -110,6 +110,12 @@ const OrganizationFeature = require('./organizationFeature');
 const BootstrapAdminHandover = require('./bootstrapAdminHandover');
 const BiometricDevice = require('./biometricDevice');
 const BiometricPunchLog = require('./biometricPunchLog');
+const ImportJob = require('./importJob');
+const ImportMappingProfile = require('./importMappingProfile');
+const ImportStagingRecord = require('./importStagingRecord');
+const ImportValidationError = require('./importValidationError');
+const ImportExecutionLedger = require('./importExecutionLedger');
+const ImportAuditLog = require('./importAuditLog');
 
 Organization.hasMany(BiometricDevice, { foreignKey: 'organizationId' });
 BiometricDevice.belongsTo(Organization, { foreignKey: 'organizationId' });
@@ -679,4 +685,10 @@ module.exports = {
   CyberSecurityQuestion,
   BiometricDevice,
   BiometricPunchLog,
+  ImportJob,
+  ImportMappingProfile,
+  ImportStagingRecord,
+  ImportValidationError,
+  ImportExecutionLedger,
+  ImportAuditLog,
 };

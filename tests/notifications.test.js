@@ -1,5 +1,8 @@
 'use strict';
 
+process.env.DB_DIALECT = 'sqlite';
+process.env.DB_STORAGE = ':memory:';
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const webpush = require('web-push');

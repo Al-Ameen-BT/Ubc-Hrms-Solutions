@@ -170,10 +170,15 @@ const COLUMN_STEPS = [
   ['organization_branch', 'unit_type', OrganizationBranch.rawAttributes.unitType],
   ['organization_branch', 'status', OrganizationBranch.rawAttributes.status],
   ['organization_branch', 'display_order', OrganizationBranch.rawAttributes.displayOrder],
+  ['organization_branch', 'email', OrganizationBranch.rawAttributes.email],
   // Slice: MFA
   ['users', 'mfa_enabled', { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false }],
   ['users', 'mfa_secret', { type: DataTypes.STRING(255), allowNull: true }],
   ['users', 'mfa_enrolled_at', { type: DataTypes.DATE, allowNull: true }],
+  ['users', 'mfa_method', User.rawAttributes.mfaMethod],
+  ['users', 'mfa_email_code_hash', User.rawAttributes.mfaEmailCodeHash],
+  ['users', 'mfa_email_code_expires_at', User.rawAttributes.mfaEmailCodeExpiresAt],
+  ['users', 'mfa_email_code_attempts', User.rawAttributes.mfaEmailCodeAttempts],
   // Slice: licensing, contact details
   ['organization', 'license_expires_at', { type: DataTypes.DATEONLY, allowNull: true }],
   ['organization', 'license_plan', { type: DataTypes.STRING(32), allowNull: true }],

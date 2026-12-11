@@ -296,7 +296,7 @@ test('operational dashboard separates unmarked staff and never invents shift exc
 
 test('workforce insights return drill-down identifiers, approved leave trends and payroll stages', async () => {
   const leaveType = await LeaveType.findOne({ where: { organizationId: org.id, code: 'CL' } });
-  const pending = await LeaveApplication.create({ employeeId: emp3.id, leaveTypeId: leaveType.id, fromDate: '2026-11-18', toDate: '2026-11-18', days: 1, status: 'PENDING' });
+  const leave = await LeaveApplication.create({ employeeId: emp3.id, leaveTypeId: leaveType.id, fromDate: '2026-11-18', toDate: '2026-11-18', days: 1, status: 'APPROVED' });
   try {
     const data = await getDashboardAnalytics(org.id, { date: '2026-11-18' });
     assert.ok(data.analytics.headcountByBranch.every((row) => Number.isInteger(row.id)));
@@ -308,7 +308,7 @@ test('workforce insights return drill-down identifiers, approved leave trends an
     assert.deepEqual(Object.keys(data.analytics.payrollReadiness.stages), ['attendanceVerified', 'leaveApproved', 'bankDetailsVerified', 'statutoryDataVerified', 'payrollReviewPending']);
     assert.ok(data.analytics.monthlyMovements.previousMonth);
   } finally {
-    await pending.destroy();
+    await leave.destroy();
   }
 });
 

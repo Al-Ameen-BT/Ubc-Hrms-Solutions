@@ -454,5 +454,6 @@ async function reconcileEffectiveAssignments(options) {
 module.exports = {
   configureHeadOffice, createBranch, updateBranch, deactivateBranch,
   createDepartment, updateDepartment, deactivateDepartment, createPosition, updatePosition, deactivatePosition,
+  createOrganizationAssignment,
   onboardEmployee, branchOptions, onboardingPositionOptions, assignEmployeeOrganization, updateEmployeeAssignment, assignResponsibility, currentResponsibility, reconcileEffectiveAssignments,
 };
