@@ -477,7 +477,6 @@ function maskMasterInformation(office, service, contacts) {
 router.get('/:id/master-information', authenticate, requireFeaturePermission(['hr.view', 'self.profile'], MASTER_READERS, resource('Employee')), async (req, res) => {
   try {
     const employee = await loadOwnEmployee(req, res); if (!employee) return;
-    if (req.user.role === 'EMPLOYEE' && String(req.user.employeeId) !== String(employee.id)) return res.status(404).json({ status: 'error', message: 'Employee not found' });
     const [office, service, contacts] = await Promise.all([
       EmployeeOfficeInformation.findOne({ where: { employeeId: employee.id } }),
       EmployeeServiceInformation.findOne({ where: { employeeId: employee.id } }),
@@ -535,7 +534,7 @@ router.put('/:id/master-information', authenticate, requireFeaturePermission('pe
   } catch (error) { res.status(error.status || 400).json({ status: 'error', message: error.message, ...(error.validationErrors ? { errors: error.validationErrors } : {}) }); }
 });
 
-router.put('/:id/direct-pay-salary', authenticate, requireFeaturePermission('compensation.prepare', HR_RECORDERS, resource('Employee')), async (req, res) => {
+router.put('/:id/direct-pay-salary', authenticate, requireFeaturePermission('hr.manage', HR_RECORDERS, resource('Employee')), async (req, res) => {
   if (req.access?.accessControlMode === 'PERMISSIONS') return res.status(409).json({ status: 'error', message: 'Propose a compensation assignment for separate approval.' });
   try {
     const bank = await Organization.findByPk(req.user.organizationId);
@@ -1036,7 +1035,7 @@ router.get('/:id/overdrafts', authenticate, requireFeaturePermission('compensati
   } catch (err) { res.status(500).json({ status: 'error', message: err.message }); }
 });
 
-router.post('/:id/overdrafts', authenticate, requireFeaturePermission('compensation.prepare', HR_RECORDERS, resource('Employee')), async (req, res) => {
+router.post('/:id/overdrafts', authenticate, requireFeaturePermission('hr.manage', HR_RECORDERS, resource('Employee')), async (req, res) => {
   try {
     const employee = await loadOwnEmployee(req, res); if (!employee) return;
     const b = req.body || {};
@@ -1102,7 +1101,7 @@ router.get('/:id/recurring-deposits', authenticate, requireFeaturePermission('co
   } catch (err) { res.status(500).json({ status: 'error', message: err.message }); }
 });
 
-router.post('/:id/recurring-deposits', authenticate, requireFeaturePermission('compensation.prepare', HR_RECORDERS, resource('Employee')), async (req, res) => {
+router.post('/:id/recurring-deposits', authenticate, requireFeaturePermission('hr.manage', HR_RECORDERS, resource('Employee')), async (req, res) => {
   try {
     const employee = await loadOwnEmployee(req, res); if (!employee) return;
     const b = req.body || {};
@@ -1218,7 +1217,7 @@ router.get('/:id/housing-loans', authenticate, requireFeaturePermission('compens
   } catch (err) { res.status(500).json({ status: 'error', message: err.message }); }
 });
 
-router.post('/:id/housing-loans', authenticate, requireFeaturePermission('compensation.prepare', HR_RECORDERS, resource('Employee')), async (req, res) => {
+router.post('/:id/housing-loans', authenticate, requireFeaturePermission('hr.manage', HR_RECORDERS, resource('Employee')), async (req, res) => {
   try {
     const employee = await loadOwnEmployee(req, res); if (!employee) return;
     const b = req.body || {};
@@ -1273,7 +1272,7 @@ router.get('/:id/vehicle-loans', authenticate, requireFeaturePermission('compens
   } catch (err) { res.status(500).json({ status: 'error', message: err.message }); }
 });
 
-router.post('/:id/vehicle-loans', authenticate, requireFeaturePermission('compensation.prepare', HR_RECORDERS, resource('Employee')), async (req, res) => {
+router.post('/:id/vehicle-loans', authenticate, requireFeaturePermission('hr.manage', HR_RECORDERS, resource('Employee')), async (req, res) => {
   try {
     const employee = await loadOwnEmployee(req, res); if (!employee) return;
     const b = req.body || {};

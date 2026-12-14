@@ -49,10 +49,10 @@ test('permission mode rejects legacy financial/HR powers absent from custom assi
   assert.equal((await call(f.actor, '/pay-scales', 'POST', {})).status, 403);
   assert.equal((await call(f.actor, `/employees/${f.people[1].id}`, 'PUT', { name: 'Changed' })).status, 403);
 });
-test('legacy HR keeps tenant-wide employee visibility and compensation proposal parity', async () => {
+test('legacy HR keeps tenant-wide employee visibility without exceeding catalog permissions', async () => {
   const f = await fixture('LEGACY', 'HR_OFFICER');
   assert.deepEqual((await call(f.actor, '/employees')).body.data.map(row => row.id), f.people.map(row => row.id));
-  assert.notEqual((await call(f.actor, '/org/compensation', 'POST', {})).status, 403);
+  assert.equal((await call(f.actor, '/org/compensation', 'POST', {})).status, 403);
 });
 test('operational users retain own self-service baseline and cannot read colleagues service book documents', async () => {
   const f = await fixture('PERMISSIONS', 'PAYROLL_OFFICER', 'PAYROLL_OFFICER', ['payroll.view']);
@@ -73,8 +73,8 @@ test('legacy linked operational roles retain employee-scoped self service while 
   }
   const f = await fixture('LEGACY', 'EMPLOYEE', 'EMPLOYEE', []);
   const unlinked = await m.User.create({ organizationId: f.org.id, name: 'Unlinked operator', email: `unlinked${++n}@routes.invalid`, role: 'HR_OFFICER', passwordHash: 'unused' });
-  assert.equal((await call(unlinked, '/me/payslips')).status, 409);
-  assert.equal((await call(unlinked, '/me/chart')).status, 409);
+  assert.equal((await call(unlinked, '/me/payslips')).status, 403);
+  assert.equal((await call(unlinked, '/me/chart')).status, 403);
   const platform = await m.User.create({ name: 'Platform', email: `platform${++n}@routes.invalid`, role: 'SUPER_ADMIN', passwordHash: 'unused' });
   assert.equal((await call(platform, '/me/context')).status, 403);
 });
@@ -169,19 +169,19 @@ test('branch-scoped HR cannot publish organisation-wide policies, holidays or le
   assert.equal((await call(f.actor, '/org/holidays', 'POST', { date: '2026-12-25', name: 'Holiday' })).status, 403);
   assert.equal((await call(f.actor, '/leave-types', 'POST', { code: 'CL', name: 'Leave', accrualMethod: 'NONE' })).status, 403);
 });
-test('legacy read parity remains exact across every existing staff role before activation', async () => {
+test('legacy read parity follows catalog template permissions across every existing staff role before activation', async () => {
   const f = await fixture('LEGACY', 'EMPLOYEE', 'EMPLOYEE', []);
   const staff = ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'ACCOUNTS_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY', 'DEPARTMENT_HEAD', 'EMPLOYEE'];
-  const viewers = staff.filter(role => !['DEPARTMENT_HEAD', 'EMPLOYEE'].includes(role));
   const matrix = [
-    ['/employees', staff.filter(role => role !== 'EMPLOYEE')],
-    ['/org/time', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],
-    ['/org/employee-policy', ['ORG_ADMIN']],
-    ['/org/holidays', ['ORG_ADMIN', 'HR_ADMIN']],
-    ['/org/compensation', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']],
-    ['/org/financial-changes', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']],
-    ['/allowance-types', viewers], ['/leave-types', viewers],
-    [`/organizations/${f.org.id}/payroll-runs`, viewers],
+    ['/employees', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'DEPARTMENT_HEAD']],
+    ['/org/time', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'PAYROLL_OFFICER', 'DEPARTMENT_HEAD']],
+    ['/org/employee-policy', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],
+    ['/org/holidays', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],
+    ['/org/compensation', ['ORG_ADMIN', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']],
+    ['/org/financial-changes', ['ORG_ADMIN', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']],
+    ['/allowance-types', ['ORG_ADMIN', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']],
+    ['/leave-types', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'DEPARTMENT_HEAD']],
+    [`/organizations/${f.org.id}/payroll-runs`, ['ORG_ADMIN', 'ACCOUNTS_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']],
     ['/org/settings', ['ORG_ADMIN']], ['/me/context', staff],
   ];
   for (const role of staff) {
@@ -256,7 +256,7 @@ test('approved direct-pay compensation works after finance bank setup and fails 
 test('government order metadata, upload, download and delete authenticate before authorization in both modes', async () => {
   const bytes = Buffer.from('%PDF-1.4\nGovernment order test');
   for (const mode of ['LEGACY', 'PERMISSIONS']) {
-    const f = await fixture(mode, mode === 'LEGACY' ? 'ORG_ADMIN' : 'EMPLOYEE', 'PAYROLL_OFFICER', ['compensation.view', 'compensation.prepare']);
+    const f = await fixture(mode, mode === 'LEGACY' ? 'PAYROLL_OFFICER' : 'EMPLOYEE', 'PAYROLL_OFFICER', ['compensation.view', 'compensation.prepare']);
     const go = await m.GovernmentOrder.create({ organizationId: f.org.id, goNumber: 'GO-1', goDate: '2026-11-16', subject: 'Order' });
     const path = `/government-orders/${go.id}/document`;
     const before = await call(f.actor, path);

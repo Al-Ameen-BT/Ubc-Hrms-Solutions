@@ -9,7 +9,7 @@ const definitions = [
   ['departments', ['view', 'manage'], MANAGEMENT_SCOPES],
   ['positions', ['view', 'manage'], ['ORGANISATION']],
   ['assignments', ['view', 'manage'], ['ORGANISATION']],
-  ['transfers', ['view', 'manage'], ['ORGANISATION']],
+  ['transfers', ['view', 'propose', 'approve', 'manage'], ['ORGANISATION']],
   ['promotions', ['view', 'propose', 'approve'], ['ORGANISATION']],
   ['exams', ['view', 'take'], ALL_SCOPES],
   ['people', ['view', 'create', 'edit', 'export'], MANAGEMENT_SCOPES],
@@ -45,7 +45,7 @@ const PERMISSIONS = Object.freeze(definitions.flatMap(([module, actions, scopes]
   risk: ['prepare', 'approve', 'pay', 'close'].includes(action) ? 'FINANCIAL' : ['view', 'profile', 'payslips', 'policies'].includes(action) ? 'READ' : 'WRITE',
   guardrails: Object.freeze([
     'TENANT_ISOLATION',
-    ...(['payroll', 'arrears', 'compensation', 'financialChanges', 'expenses', 'advances'].includes(module) && ['approve', 'verify'].includes(action) ? ['PREPARER_CANNOT_APPROVE'] : []),
+    ...(['payroll', 'arrears', 'compensation', 'financialChanges', 'expenses', 'advances', 'transfers', 'promotions'].includes(module) && ['approve', 'verify'].includes(action) ? ['PREPARER_CANNOT_APPROVE'] : []),
     ...(['payments', 'arrears'].includes(module) && action === 'pay' ? ['PREPARER_CANNOT_PAY', 'APPROVER_CANNOT_PAY', 'APPROVED_PAYMENT_ONLY', 'MASKED_PAYMENT_DATA'] : []),
     ...(['leave', 'expenses'].includes(module) && ['approve', 'verify'].includes(action) ? ['SELF_APPROVAL_BLOCKED'] : []),
     ...(['roles', 'users', 'yearend'].includes(module) ? ['ORG_ADMIN_ONLY', 'NO_SELF_ESCALATION', 'LAST_ORG_ADMIN'] : []),
@@ -97,11 +97,11 @@ const role = (code, name, allowedScopes, permissionCodes) => Object.freeze({
 const HR = ['people.view', 'people.create', 'people.edit', 'people.export', 'hr.view', 'hr.manage', 'leave.view', 'leave.manage', 'leave.approve', 'attendance.view', 'attendance.manage', 'documents.view', 'documents.manage', 'chart.view'];
 const ROLE_TEMPLATES = Object.freeze([
   role('ORGANISATION_ADMIN', 'Organisation Admin', ['ORGANISATION'], codes('structure', 'branches', 'departments', 'positions', 'assignments', 'transfers', 'promotions', 'exams', 'people', 'hr', 'leave', 'attendance', 'documents', 'settings', 'roles', 'users', 'audit', 'chart', 'geofence', 'yearend', 'imports').concat(['payroll.view', 'arrears.view', 'compensation.view', 'financialChanges.view', 'expenses.view', 'payments.view', 'advances.view', 'dpdp.sensitive.view'])),
-  role('HR_ADMIN', 'HR Admin', ['ORGANISATION'], [...HR, 'departments.view', 'departments.manage', 'structure.view', 'positions.view', 'promotions.view', 'promotions.propose', 'exams.view', 'exams.take', 'imports.view', 'imports.create', 'imports.execute', 'imports.profiles']),
+  role('HR_ADMIN', 'HR Admin', ['ORGANISATION'], [...HR, 'departments.view', 'departments.manage', 'structure.view', 'positions.view', 'transfers.view', 'transfers.propose', 'promotions.view', 'promotions.propose', 'exams.view', 'exams.take', 'imports.view', 'imports.create', 'imports.execute', 'imports.profiles']),
   role('HR_OFFICER', 'HR Officer', ['SELECTED_BRANCHES'], [...HR, 'exams.take']),
   role('ACCOUNTS_OFFICER', 'Accounts Officer', ['ORGANISATION'], codes('payments').concat(['arrears.pay', 'chart.view', 'exams.take'])),
   role('PAYROLL_OFFICER', 'Payroll Officer', ['ORGANISATION'], ['payroll.view', 'payroll.prepare', 'payroll.export', 'arrears.view', 'arrears.prepare', 'compensation.view', 'compensation.prepare', 'financialChanges.view', 'financialChanges.prepare', 'advances.view', 'advances.prepare', 'attendance.view', 'chart.view', 'exams.take']),
-  role('APPROVING_AUTHORITY', 'Approving Authority', ['ORGANISATION'], ['payroll.view', 'payroll.approve', 'arrears.view', 'arrears.approve', 'compensation.view', 'compensation.approve', 'financialChanges.view', 'financialChanges.approve', 'expenses.view', 'expenses.approve', 'advances.view', 'advances.approve', 'promotions.view', 'promotions.approve', 'yearend.view', 'yearend.close', 'chart.view', 'exams.take']),
+  role('APPROVING_AUTHORITY', 'Approving Authority', ['ORGANISATION'], ['payroll.view', 'payroll.approve', 'arrears.view', 'arrears.approve', 'compensation.view', 'compensation.approve', 'financialChanges.view', 'financialChanges.approve', 'expenses.view', 'expenses.approve', 'advances.view', 'advances.approve', 'transfers.view', 'transfers.approve', 'promotions.view', 'promotions.approve', 'yearend.view', 'yearend.close', 'chart.view', 'exams.take']),
   role('DEPARTMENT_HEAD', 'Department Head', ['DEPARTMENT'], ['people.view', 'attendance.view', 'leave.view', 'expenses.view', 'expenses.verify', 'chart.view', 'exams.take']),
   role('BRANCH_MANAGER', 'Branch Manager', ['SELECTED_BRANCHES'], ['people.view', 'attendance.view', 'leave.view', 'leave.approve', 'expenses.view', 'expenses.verify', 'geofence.view', 'geofence.manage', 'chart.view', 'exams.view', 'exams.take']),
   role('DATA_PROTECTION_OFFICER', 'Data Protection Officer', ['ORGANISATION'], ['dpdp.view', 'dpdp.manage', 'dpdp.sensitive.view', 'chart.view', 'exams.take']),

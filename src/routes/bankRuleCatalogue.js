@@ -63,9 +63,11 @@ router.param('id', (req, res, next, id) => {
   next();
 });
 router.get('/:id', action(async (req, res) => {
+  const { Organization } = require('../models');
   const row = await BankRuleCatalogue.findByPk(req.params.id);
   if (!row) throw new catalogue.CatalogueError('Catalogue revision not found.', 404);
-  res.json({ data: row });
+  const eligibleBankCount = await Organization.count({ where: { bankClass: row.bankClass, status: 'ACTIVE' } });
+  res.json({ data: { ...row.toJSON(), eligibleBankCount } });
 }));
 router.put('/:id', action(async (req, res) => {
   const row = await catalogue.updateDraft(req.params.id, req.body || {});
@@ -76,6 +78,43 @@ router.post('/:id/publish', action(async (req, res) => {
   const row = await catalogue.publish(req.params.id, req.user.id, req.body || {});
   await record(req, 'publish', row.id);
   res.json({ data: row });
+}));
+router.post('/:id/sync-organizations', action(async (req, res) => {
+  const { Organization } = require('../models');
+  const { applyPublishedCatalogue } = require('../services/catalogueAdoption');
+  const row = await BankRuleCatalogue.findByPk(req.params.id);
+  if (!row) throw new catalogue.CatalogueError('Catalogue revision not found.', 404);
+  if (row.status !== 'PUBLISHED') throw new catalogue.CatalogueError('Only published catalogue revisions can be synced to organisations.', 400);
+
+  const requestedIds = Array.isArray(req.body?.organizationIds)
+    ? req.body.organizationIds.map(Number).filter(n => Number.isInteger(n) && n > 0)
+    : null;
+  const where = { bankClass: row.bankClass, status: 'ACTIVE' };
+  if (requestedIds?.length) where.id = requestedIds;
+
+  const orgs = await Organization.findAll({ where, order: [['id', 'ASC']] });
+  const results = [];
+  for (const org of orgs) {
+    try {
+      const applied = await applyPublishedCatalogue({
+        organizationId: org.id,
+        catalogueId: row.id,
+        effectiveDate: req.body?.effectiveDate || undefined,
+        actorId: req.user.id,
+      });
+      results.push({ organizationId: org.id, code: org.code, name: org.name, status: 'SYNCED', postCount: applied.postCount });
+    } catch (err) {
+      results.push({ organizationId: org.id, code: org.code, name: org.name, status: 'ERROR', message: err.message });
+    }
+  }
+  const syncedCount = results.filter(r => r.status === 'SYNCED').length;
+  await audit(req, 'bank-catalogue.sync-organizations', {
+    organizationId: null,
+    targetType: 'bank-rule-catalogue',
+    targetId: row.id,
+    details: { bankClass: row.bankClass, syncedCount, total: orgs.length },
+  });
+  res.json({ data: { catalogueId: row.id, bankClass: row.bankClass, total: orgs.length, syncedCount, results } });
 }));
 router.delete('/:id', action(async (req, res) => {
   await catalogue.deleteDraft(req.params.id, (req.body || {}).version);

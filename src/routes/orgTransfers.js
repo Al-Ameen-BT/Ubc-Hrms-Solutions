@@ -25,7 +25,7 @@ const safe = row => Object.fromEntries(attributes.map(key => [key, key === 'role
 const handle = (work, status = 200) => async (req, res) => { try { res.status(status).json({ data: await work(req) }); } catch (error) { sendError(res, error); } };
 async function load(req, res, next) { try { req.transfer = await tenantResource(models.EmployeeTransfer, req.params.id, req.user.organizationId); next(); } catch (error) { sendError(res, error); } }
 router.get('/', requirePermission('transfers.view'), handle(async req => (await models.EmployeeTransfer.findAll({ where: scopedWhere(req.access, 'transfers.view', 'EmployeeTransfer'), attributes, order: [['id', 'DESC']] })).map(safe)));
-router.post('/', requirePermission('transfers.manage'), handle(async req => {
+router.post('/', requireAnyPermission('transfers.propose', 'transfers.manage'), handle(async req => {
   const body = inputShape(req.body || {}, ['employeeId', 'branchId', 'departmentId', 'positionId', 'effectiveDate', 'reason', 'compensation', 'compensationProposalId', 'roleChanges']);
   for (const [key, type] of [['employeeId', 'Employee'], ['branchId', 'OrganizationBranch'], ['departmentId', 'OrganizationDepartment'], ['positionId', 'OrganizationPosition'], ['compensationProposalId', 'EmployeeCompensationAssignment']]) if (body[key] != null) await tenantResource(models[type], body[key], req.user.organizationId);
   if (body.roleChanges && typeof body.roleChanges === 'object') {
@@ -41,7 +41,7 @@ router.get('/:id', load, requirePermission('transfers.view'), handle(req => {
   if (!can(req.access, 'transfers.view', req.transfer)) throw new UserAdminError(403, 'Permission denied');
   return safe(req.transfer);
 }));
-for (const decision of ['approve', 'reject']) router.post(`/:id/${decision}`, load, requireAnyPermission('transfers.manage', 'compensation.approve'), handle(async req => {
+for (const decision of ['approve', 'reject']) router.post(`/:id/${decision}`, load, requireAnyPermission('transfers.approve', 'transfers.manage', 'compensation.approve'), handle(async req => {
   inputShape(req.body || {}, ['reason']);
   if (req.body?.reason !== undefined && (typeof req.body.reason !== 'string' || req.body.reason.length > 500)) throw new UserAdminError(400, 'Reason must be at most 500 characters');
   return safe(await transfers[`${decision}Transfer`](req.transfer.id, { ...req.user, decisionReason: req.body?.reason }));

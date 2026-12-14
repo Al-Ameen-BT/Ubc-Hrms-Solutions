@@ -117,8 +117,17 @@ function CatalogueEditor({ initial, metadata }) {
   const publish = useMutation({ mutationFn: () => bankRulesApi.publish(initial.id, { version: initial.version, verified, verificationNote }), onSuccess: row => { setDialog(null); saved(row, 'Revision published. Existing bank salaries are unchanged.'); } });
   const remove = useMutation({ mutationFn: () => bankRulesApi.delete(initial.id, initial.version), onSuccess: () => { leavingAfterSave.current = true; setDirty(false); cache.invalidateQueries({ queryKey: ['bank-rules'] }); navigate('/bank-rules'); toast.add('Draft deleted.', 'success'); } });
   const successor = useMutation({ mutationFn: () => bankRulesApi.create({ ...initial, name: `${initial.name.slice(0, 110)} — successor`, supersedesId: initial.id, orderNumber: '', orderDate: null, effectiveDate: null, sourceUrl: '', notes: '' }), onSuccess: row => saved(row, 'Successor draft created. Add its government order and effective date.') });
-  const busy = save.isPending || preview.isPending || reference.isPending || publish.isPending || remove.isPending || successor.isPending;
-  const error = save.error || preview.error || reference.error || publish.error || remove.error || successor.error;
+  const syncBanks = useMutation({
+    mutationFn: () => bankRulesApi.syncBanks(initial.id),
+    onSuccess: (res) => {
+      const synced = res?.data?.syncedCount ?? 0;
+      const total = res?.data?.total ?? 0;
+      toast.add(`Synced published pay scales to ${synced} of ${total} active bank(s) in this class.`, 'success');
+      cache.invalidateQueries({ queryKey: ['bank-rules'] });
+    },
+  });
+  const busy = save.isPending || preview.isPending || reference.isPending || publish.isPending || remove.isPending || successor.isPending || syncBanks.isPending;
+  const error = save.error || preview.error || reference.error || publish.error || remove.error || successor.error || syncBanks.error;
   const updatePost = (index, patch) => set({ posts: form.posts.map((p, i) => i === index ? { ...p, ...patch, ...(patch.scaleExpression !== undefined ? { stages: undefined } : {}) } : p) });
   const setPayroll = (key, value) => set({ payrollDefaults: { ...form.payrollDefaults, [key]: value } });
   const post = form.posts[selectedPost];
@@ -126,7 +135,7 @@ function CatalogueEditor({ initial, metadata }) {
 
   return <div className="page bank-rules-page">
     <header className="page-header bank-rules-header"><div><h1>{initial.id ? initial.name : 'New bank-class revision'}</h1><p>{metadata.classes.find(c => c.code === form.bankClass)?.label} · <Badge variant={statusVariant(initial.status || 'DRAFT')}>{initial.status || 'DRAFT'}</Badge>{dirty && <span className="bank-rules-unsaved">Unsaved changes</span>}</p></div>
-      <div className="row-actions"><Button variant="secondary" onClick={goBack}>Back to bank rules</Button>{editable ? <><Button variant="secondary" disabled={busy} loading={preview.isPending} onClick={() => preview.mutate()}>Validate & preview</Button><Button disabled={busy} loading={save.isPending} onClick={() => save.mutate()}>Save draft</Button>{initial.id && <Button variant="secondary" disabled={busy || dirty} onClick={() => { setVerified(false); setVerificationNote(''); setDialog('publish'); }}>Review & publish</Button>}</> : initial.status === 'PUBLISHED' && <Button disabled={busy} loading={successor.isPending} onClick={() => successor.mutate()}>Create successor revision</Button>}</div>
+      <div className="row-actions"><Button variant="secondary" onClick={goBack}>Back to bank rules</Button>{editable ? <><Button variant="secondary" disabled={busy} loading={preview.isPending} onClick={() => preview.mutate()}>Validate & preview</Button><Button disabled={busy} loading={save.isPending} onClick={() => save.mutate()}>Save draft</Button>{initial.id && <Button variant="secondary" disabled={busy || dirty} onClick={() => { setVerified(false); setVerificationNote(''); setDialog('publish'); }}>Review & publish</Button>}</> : initial.status === 'PUBLISHED' && <><Button variant="secondary" disabled={busy} loading={syncBanks.isPending} onClick={() => syncBanks.mutate()}>Sync to Banks{initial.eligibleBankCount != null ? ` (${initial.eligibleBankCount})` : ''}</Button><Button disabled={busy} loading={successor.isPending} onClick={() => successor.mutate()}>Create successor revision</Button></>}</div>
     </header>
     <ErrorNotice error={error} />
     {!editable && <p className="bank-rules-notice">Published content is locked. Create a successor to change the government order, rules, scales or payroll setup.</p>}

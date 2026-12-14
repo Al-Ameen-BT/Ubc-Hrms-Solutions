@@ -40,6 +40,7 @@ const OrganizationDepartment = require('./organizationDepartment');
 const OrganizationPosition = require('./organizationPosition');
 const EmployeeOrganizationAssignment = require('./employeeOrganizationAssignment');
 const OrganizationResponsibilityAssignment = require('./organizationResponsibilityAssignment');
+const OrgApprovalWorkflow = require('./orgApprovalWorkflow');
 const OrganizationRole = require('./organizationRole');
 const OrganizationRolePermission = require('./organizationRolePermission');
 const UserRoleAssignment = require('./userRoleAssignment');
@@ -691,4 +692,5 @@ module.exports = {
   ImportValidationError,
   ImportExecutionLedger,
   ImportAuditLog,
+  OrgApprovalWorkflow,
 };

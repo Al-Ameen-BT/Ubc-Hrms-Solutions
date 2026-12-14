@@ -146,6 +146,7 @@ export const bankRulesApi = {
   delete: (id, version) => request('DELETE', `/admin/bank-rule-catalogue/${id}`, { version }),
   importPreview: (file) => uploadWorkbook('/admin/bank-rule-catalogue/import/preview', file),
   importDraft: (preview, catalogue) => api.post('/admin/bank-rule-catalogue/import', { preview, catalogue }),
+  syncBanks: (id, body = {}) => api.post(`/admin/bank-rule-catalogue/${id}/sync-organizations`, body),
 };
 
 /* Authenticated binary downloads (CSV exports, payslip/register PDFs). The

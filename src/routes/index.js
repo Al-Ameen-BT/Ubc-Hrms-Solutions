@@ -41,6 +41,7 @@ router.use('/org/expenses', require('./orgExpenses'));
 router.use('/org/structure', require('./orgStructure'));
 router.use('/org/transfers', require('./orgTransfers'));
 router.use('/org/promotions', require('./orgPromotions'));
+router.use('/org/approval-workflows', require('./orgApprovalWorkflows'));
 router.use('/org', require('./orgRoles'));
 router.use('/org', require('./orgStructure').legacy);
 router.use('/org', require('./orgSettings'));

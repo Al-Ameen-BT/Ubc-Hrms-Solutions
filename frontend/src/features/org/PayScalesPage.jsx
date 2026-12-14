@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { masterDataApi, fmt } from '../../api/client';
+import { compensationApi } from '../../api/compensation';
 import { useToast } from '../../components/ui/Toast';
 import { Card } from '../../components/ui/Card';
 import { Table } from '../../components/ui/Table';
@@ -32,6 +34,17 @@ export function PayScalesPage() {
     queryKey: ['pay-revisions'],
     queryFn: () => masterDataApi.payRevisions(),
   });
+
+  const { data: adoptionData } = useQuery({
+    queryKey: ['catalogue-adoptions'],
+    queryFn: () => compensationApi.adoptions(),
+  });
+
+  const latestPublished = adoptionData?.available?.[0];
+  const alreadyAdopted = latestPublished && (adoptionData?.history || []).some(
+    (h) => String(h.catalogueId) === String(latestPublished.id) && h.status === 'APPROVED',
+  );
+  const unadoptedCatalogue = latestPublished && !alreadyAdopted ? latestPublished : null;
 
   const revisionName = (id) => (revisions?.rows || []).find((r) => String(r.id) === String(id))?.name || '—';
 
@@ -140,6 +153,17 @@ export function PayScalesPage() {
         <h1>Pay Scales</h1>
         <p>Stage ladders — stages can be added but never removed</p>
       </header>
+
+      {unadoptedCatalogue && (
+        <div className="auth-notice" role="status" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+          <span>
+            Published bank-class revision <strong>{unadoptedCatalogue.name}</strong> ({unadoptedCatalogue.posts?.length || 0} posts/scales) is available for adoption.
+          </span>
+          <Link to="/catalogue-adoption" className="btn btn-sm btn-secondary">
+            Review in Bank Class Adoption
+          </Link>
+        </div>
+      )}
 
       <Card noPadding>
         <div className="table-toolbar">

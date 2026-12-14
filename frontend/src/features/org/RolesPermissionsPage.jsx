@@ -146,7 +146,9 @@ const FEATURE_GROUPS = [
       { code: 'assignments.view', name: 'View Staff Postings', desc: 'Inspect employee branch and department postings', risk: 'READ' },
       { code: 'assignments.manage', name: 'Manage Staff Postings', desc: 'Assign employees to designated branch or department posts', risk: 'WRITE' },
       { code: 'transfers.view', name: 'View Transfers', desc: 'Track employee transfer requests and transition orders', risk: 'READ' },
-      { code: 'transfers.manage', name: 'Manage Transfers', desc: 'Initiate, approve or execute employee branch transfers', risk: 'WRITE' },
+      { code: 'transfers.propose', name: 'Propose Transfers', desc: 'Initiate employee branch transfer proposals', risk: 'WRITE' },
+      { code: 'transfers.approve', name: 'Approve Transfers', desc: 'Approve or reject transfer requests independently', risk: 'WRITE' },
+      { code: 'transfers.manage', name: 'Manage Transfers (Legacy)', desc: 'Combined initiate and approve permission unless strict separation is enabled', risk: 'WRITE' },
     ]
   },
   {

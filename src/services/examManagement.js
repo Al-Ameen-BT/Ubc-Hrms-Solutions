@@ -30,7 +30,7 @@ const fail = (message, status = 400) => { throw new ExamError(message, status); 
 
 function hasPlatformCapability(user, capability) {
   if (!user) return false;
-  if (user.role === 'SUPER_ADMIN') return true;
+  if (user.role === 'SUPER_ADMIN' && user.platformCapabilities == null) return true;
   return Array.isArray(user.platformCapabilities) && user.platformCapabilities.includes(capability);
 }
 

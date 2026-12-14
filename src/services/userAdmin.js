@@ -443,6 +443,7 @@ async function writeRole(options) {
           bad('Administrative role management permission cannot be delegated');
         }
       }
+      subset(definition, data.permissionCodes);
       permissionCodes = data.permissionCodes;
     }
 
@@ -451,6 +452,7 @@ async function writeRole(options) {
       bad('You cannot grant yourself additional access');
     }
     if (data.status !== undefined && !['ACTIVE', 'INACTIVE'].includes(data.status)) bad('Invalid status');
+    if (data.status === 'INACTIVE' && existing?.isProtected && existing.templateCode === 'EMPLOYEE') bad('Protected employee baseline role cannot be deactivated');
     if (data.status === 'INACTIVE' && impact.userIds.length) bad('End or replace active role assignments before deactivation', 409);
     const name = data.name === undefined ? existing?.name : data.name;
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 255) bad('Name must contain 1–255 characters');
@@ -459,7 +461,7 @@ async function writeRole(options) {
     }
 
     const role = existing
-      ? await existing.update({ name: name.trim(), status: data.status || existing.status, isProtected: false }, { transaction: o.transaction })
+      ? await existing.update({ name: name.trim(), status: data.status || existing.status }, { transaction: o.transaction })
       : await OrganizationRole.create({ organizationId: o.organizationId, code: data.code, name: name.trim(), templateCode: definition.code, isProtected: false }, { transaction: o.transaction });
 
     await OrganizationRolePermission.destroy({ where: { organizationId: o.organizationId, roleId: role.id }, transaction: o.transaction });
@@ -476,9 +478,7 @@ async function validateAssignment(data, user, o) {
   const allowedScopes = definition?.allowedScopes || ['ORGANISATION', 'SELECTED_BRANCHES', 'DEPARTMENT', 'OWN'];
   if (!allowedScopes.includes(data.scopeType)) bad('Scope exceeds the role template');
   const grants = (await roleData(role, o.transaction)).permissionCodes;
-  if (role.code === 'ORGANISATION_ADMIN') {
-    subset(definition, grants);
-  }
+  if (definition) subset(definition, grants);
   const ids = key => { if (data[key] !== undefined && !Array.isArray(data[key])) bad('Scope identifiers must be arrays'); const values = (data[key] || []).map(validId); if (new Set(values).size !== values.length) bad('Duplicate scope identifiers'); return values; };
   const branchIds = ids('branchIds'), departmentIds = ids('departmentIds');
   if (data.scopeType === 'SELECTED_BRANCHES' ? !branchIds.length || departmentIds.length : data.scopeType === 'DEPARTMENT' ? departmentIds.length !== 1 || branchIds.length : branchIds.length || departmentIds.length) bad('Scope requires exactly its selected branch or department identifiers');

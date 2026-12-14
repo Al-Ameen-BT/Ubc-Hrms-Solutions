@@ -163,6 +163,7 @@ const NAV = {
         icon: 'settings',
         items: [
           { to: '/settings', label: 'Organisation Settings', icon: 'settings' },
+          { to: '/approval-workflows', label: 'Approval Workflows', icon: 'governance' },
           { to: '/payroll-settings', label: 'Payroll Settings', icon: 'scales' },
           { to: '/mandatory-fields', label: 'Mandatory Fields', icon: 'orders' },
         ],

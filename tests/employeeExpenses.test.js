@@ -51,7 +51,7 @@ test('claim requires a separate preparer, approver and payer', async () => {
   assert.equal((await call(`/org/expenses/${id}/decide`, approverToken, 'POST', { decision: 'APPROVED' })).status, 200);
   assert.equal((await call(`/org/expenses/${id}/pay`, accountsToken, 'POST', { paymentReference: 'BAD-DATE', paidAt: '2026-99-99' })).status, 400);
   assert.equal((await call(`/org/expenses/${id}/pay`, accountsToken, 'POST', { paymentReference: 'BANK-001', paidAt: '2026-11-10' })).status, 200);
-  assert.equal((await call(`/org/expenses/${id}/pay`, accountsToken, 'POST', { paymentReference: 'BANK-002', paidAt: '2026-11-10' })).status, 409);
+  assert.equal((await call(`/org/expenses/${id}/pay`, accountsToken, 'POST', { paymentReference: 'BANK-002', paidAt: '2026-11-10' })).status, 403);
   assert.equal((await call(`/me/expenses/${id}/withdraw`, employeeToken, 'POST', {})).status, 409);
   assert.equal((await call(`/org/expenses/${id}/receipt`, orgAdminToken)).contentType, 'application/pdf');
 });

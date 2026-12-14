@@ -463,10 +463,10 @@ async function submitExam({ req, organizationId, employeeId, userId, answers }) 
   };
 }
 
-async function getOrgCompliance({ organizationId, access }) {
+async function getOrgCompliance({ organizationId, access, permissionCode = 'hr.view' }) {
   const today = todayIST();
   const where = access
-    ? { status: 'ACTIVE', ...scopedWhere(access, 'hr.view', 'Employee') }
+    ? { status: 'ACTIVE', ...scopedWhere(access, permissionCode, 'Employee') }
     : { organizationId, status: 'ACTIVE' };
 
   const [settings, employees, records] = await Promise.all([

@@ -403,12 +403,18 @@ router.get('/me', markDpdpPendingAllowed, authenticate, async (req, res) => {
   const enabledFeatures = user.organizationId
     ? await orgFeatures.getEnabledFeatureCodes(user.organizationId)
     : orgFeatures.FEATURE_CATALOGUE.map(f => f.code);
+  const permissionScopes = {};
+  for (const grant of access.grants) {
+    if (!permissionScopes[grant.action]) permissionScopes[grant.action] = [];
+    if (!permissionScopes[grant.action].includes(grant.scope)) permissionScopes[grant.action].push(grant.scope);
+  }
   res.json({
     data: {
       ...await publicUser(user),
       accessControlMode: access.accessControlMode,
       bootstrapRestricted: !!access.bootstrapRestricted,
       permissionCodes: access.permissionCodes,
+      permissionScopes,
       scopeSummary: access.scopeSummary,
       homeAssignment: access.homeAssignment,
       enabledFeatures,

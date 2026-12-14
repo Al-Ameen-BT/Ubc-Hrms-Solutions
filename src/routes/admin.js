@@ -825,6 +825,7 @@ router.get('/organizations/:id/roles', async (req, res) => {
       templateCode: r.templateCode,
       isProtected: Boolean(r.isProtected),
       status: r.status,
+      accessControlMode: org.accessControlMode,
       permissionCodes: permMap.get(r.id) || [],
     }));
     res.json({ data });
@@ -833,17 +834,35 @@ router.get('/organizations/:id/roles', async (req, res) => {
 
 router.put('/organizations/:id/roles/:roleId/permissions', async (req, res) => {
   try {
+    const { UserRoleAssignment } = require('../models');
     const org = await Organization.findByPk(req.params.id);
     if (!org) return res.status(404).json({ status: 'error', message: 'Organisation not found' });
     const role = await OrganizationRole.findOne({
       where: { id: req.params.roleId, organizationId: org.id },
     });
     if (!role) return res.status(404).json({ status: 'error', message: 'Role not found for this organisation' });
+    if (role.isProtected && (role.code === 'ORGANISATION_ADMIN' || role.templateCode === 'ORGANISATION_ADMIN')) {
+      return res.status(400).json({ status: 'error', message: 'Organisation Admin role is protected and immutable.' });
+    }
     const { permissionCodes } = req.body || {};
     if (!Array.isArray(permissionCodes)) {
       return res.status(400).json({ status: 'error', message: 'permissionCodes array is required' });
     }
     const cleanCodes = [...new Set(permissionCodes.map(String).filter(Boolean))];
+    const validMap = new Map(PERMISSIONS.map((p) => [p.code, p]));
+    const definition = ROLE_TEMPLATES.find((t) => t.code === role.templateCode) || ROLE_TEMPLATES.find((t) => t.code === 'EMPLOYEE');
+    for (const code of cleanCodes) {
+      if (!validMap.has(code)) {
+        return res.status(400).json({ status: 'error', message: `Unknown permission: ${code}` });
+      }
+      if (role.templateCode !== 'ORGANISATION_ADMIN' && code === 'roles.manage') {
+        return res.status(400).json({ status: 'error', message: 'Administrative role management permission cannot be delegated.' });
+      }
+      if (!definition || !definition.permissionCodes.includes(code)) {
+        return res.status(400).json({ status: 'error', message: `Permission ${code} exceeds the ${role.templateCode || 'EMPLOYEE'} template ceiling.` });
+      }
+    }
+
     await sequelize.transaction(async (t) => {
       await OrganizationRolePermission.destroy({
         where: { organizationId: org.id, roleId: role.id },
@@ -858,6 +877,19 @@ router.put('/organizations/:id/roles/:roleId/permissions', async (req, res) => {
           })),
           { transaction: t }
         );
+      }
+      const assignments = await UserRoleAssignment.findAll({
+        where: { organizationId: org.id, roleId: role.id, status: 'ACTIVE' },
+        attributes: ['userId'],
+        transaction: t,
+      });
+      const affectedUserIds = [...new Set(assignments.map((a) => a.userId))];
+      if (affectedUserIds.length) {
+        await users.invalidateUserAccess(affectedUserIds, {
+          transaction: t,
+          actor: req.user,
+          reason: 'role.changed.super_admin',
+        });
       }
     });
     await audit(req, 'org.role.permissions.super_admin_update', {

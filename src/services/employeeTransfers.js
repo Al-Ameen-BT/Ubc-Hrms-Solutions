@@ -34,9 +34,11 @@ async function owned(Model, value, organizationId, transaction, active = false) 
 async function organizationLock(organizationId, transaction) {
   if (!await Organization.findByPk(id(organizationId), { transaction, lock: transaction.LOCK.UPDATE })) fail('Organisation not found', 404);
 }
-async function authorize(actor, organizationId, code, transaction) {
+async function authorize(actor, organizationId, codeOrCodes, transaction) {
+  const codes = Array.isArray(codeOrCodes) ? codeOrCodes : [codeOrCodes];
   const user = actor && await User.findOne({ where: { id: id(actor.id), organizationId, status: 'ACTIVE' }, transaction });
-  if (!user || !can(await effectiveAccess(user.id, todayIST(), transaction), code)) fail(`Not authorized: ${code} permission required`, 403);
+  const access = user && await effectiveAccess(user.id, todayIST(), transaction);
+  if (!user || !codes.some(code => can(access, code))) fail(`Not authorized: ${codes.join(' or ')} permission required`, 403);
   return user;
 }
 async function destination(input, transaction) {
@@ -152,7 +154,9 @@ async function proposeTransfer(input, actor) {
   if (input.compensation) keys(input.compensation, ['catalogueId', 'postCode', 'stageNo']);
   return inTransaction(null, async transaction => {
     await organizationLock(input.organizationId, transaction);
-    const preparer = await authorize(actor, input.organizationId, 'transfers.manage', transaction);
+    const { isTransferStrictSeparation } = require('./approvalWorkflows');
+    const strict = await isTransferStrictSeparation(input.organizationId, transaction);
+    const preparer = await authorize(actor, input.organizationId, strict ? 'transfers.propose' : ['transfers.propose', 'transfers.manage'], transaction);
     const data = { ...input, employeeId: id(input.employeeId), roleChanges: rolePlan(input.roleChanges), preparedBy: preparer.id };
     const state = await lockedState(data, transaction);
     const roles = await roleState(data, preparer, transaction);
@@ -203,7 +207,10 @@ async function decide(idValue, actor, decision) {
     const transfer = await owned(Transfer, snapshot.id, snapshot.organizationId, transaction);
     if (transfer.status !== 'PENDING') fail('This transfer has already changed', 409);
     if (sameId(transfer.preparedBy, actor.id) || state.proposal && sameId(state.proposal.preparedBy, actor.id)) fail('A different approving authority must decide this transfer', 403);
-    const decider = await authorize(actor, transfer.organizationId, state.proposal?.status === 'PENDING' ? 'compensation.approve' : 'transfers.manage', transaction);
+    const { isTransferStrictSeparation } = require('./approvalWorkflows');
+    const strict = await isTransferStrictSeparation(transfer.organizationId, transaction);
+    const approvePerms = state.proposal?.status === 'PENDING' ? 'compensation.approve' : (strict ? 'transfers.approve' : ['transfers.approve', 'transfers.manage']);
+    const decider = await authorize(actor, transfer.organizationId, approvePerms, transaction);
     if (decision === 'APPROVED') state.roles = await roleState(transfer, decider, transaction);
     await transfer.update({ status: decision, decidedBy: decider.id, decidedAt: new Date(), decisionReason: actor.decisionReason ? String(actor.decisionReason).slice(0, 500) : null }, { transaction });
     if (decision === 'REJECTED') {
@@ -226,7 +233,10 @@ async function activateApprovedTransfers(at = todayIST(), transaction) {
       const state = await lockedState(snapshot, transaction);
       const transfer = await owned(Transfer, snapshot.id, snapshot.organizationId, transaction);
       if (transfer.status !== 'APPROVED') continue;
-      const actor = await authorize({ id: transfer.decidedBy }, transfer.organizationId, state.proposal?.status === 'PENDING' ? 'compensation.approve' : 'transfers.manage', transaction);
+      const { isTransferStrictSeparation } = require('./approvalWorkflows');
+      const strict = await isTransferStrictSeparation(transfer.organizationId, transaction);
+      const approvePerms = state.proposal?.status === 'PENDING' ? 'compensation.approve' : (strict ? 'transfers.approve' : ['transfers.approve', 'transfers.manage']);
+      const actor = await authorize({ id: transfer.decidedBy }, transfer.organizationId, approvePerms, transaction);
       if (sameId(transfer.preparedBy, actor.id) || state.proposal && sameId(state.proposal.preparedBy, actor.id)) fail('A different approving authority is required', 403);
       activated.push(await activate(transfer, state, actor, at, transaction));
     }

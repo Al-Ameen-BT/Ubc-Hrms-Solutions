@@ -142,14 +142,22 @@ export function AuthProvider({ children }) {
   const clearFlash = useCallback(() => setFlash(null), []);
 
   const permissionCodes = user?.permissionCodes || [];
+  const permissionScopes = user?.permissionScopes || {};
   const scopeSummary = user?.scopeSummary || null;
-  const canPermission = useCallback((code, legacyRoles = []) => {
-    if (user?.accessControlMode === 'LEGACY' && !user.bootstrapRestricted && legacyRoles.length) return legacyRoles.includes(user.role);
-    return user?.permissionCodes?.includes(code) === true;
+  const canPermission = useCallback((code, _legacyRoles = [], options = {}) => {
+    if (user?.permissionCodes?.includes(code) !== true) return false;
+    const requiredScopes = options?.allowedScopes || (options?.scope ? [options.scope] : null);
+    if (Array.isArray(requiredScopes) && requiredScopes.length) {
+      const grantedScopes = user?.permissionScopes?.[code];
+      if (Array.isArray(grantedScopes) && !grantedScopes.some(s => requiredScopes.includes(s))) {
+        return false;
+      }
+    }
+    return true;
   }, [user]);
 
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
-  const isOrgAdmin = canPermission('users.manage', ['ORG_ADMIN']);
+  const isOrgAdmin = canPermission('users.manage', ['ORG_ADMIN'], { scope: 'ORGANISATION' });
 
   const enabledFeatures = user?.enabledFeatures || [];
   const isFeatureEnabled = useCallback((featureCode) => {
@@ -172,6 +180,7 @@ export function AuthProvider({ children }) {
     clearFlash,
     canPermission,
     permissionCodes,
+    permissionScopes,
     scopeSummary,
     isSuperAdmin,
     isOrgAdmin,

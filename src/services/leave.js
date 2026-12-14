@@ -295,21 +295,48 @@ function inclusiveDays(fromDate, toDate) {
 const currentResponsibility = date => ({ status: 'ACTIVE', effectiveFrom: { [Op.lte]: date }, [Op.or]: [{ effectiveTo: null }, { effectiveTo: { [Op.gte]: date } }] });
 async function selectedLeaveApprover(employee, submittedBy, transaction) {
   const date = todayIST(), organizationId = employee.organizationId;
+  const { getLeaveRoutingMode } = require('./approvalWorkflows');
+  const routingMode = await getLeaveRoutingMode(organizationId, transaction);
   const placements = await EmployeeOrganizationAssignment.findAll({ where: { organizationId, employeeId: employee.id, ...currentResponsibility(date) }, transaction, lock: transaction.LOCK.UPDATE });
   if (placements.length !== 1 || !await OrganizationBranch.count({ where: { id: placements[0].branchId, organizationId, status: 'ACTIVE' }, transaction })) throw new LeaveError('A current branch assignment is required to select an approver.', 409);
   const branchId = placements[0].branchId;
   const responsibilities = await OrganizationResponsibilityAssignment.findAll({ where: { organizationId, ...currentResponsibility(date) }, transaction, lock: transaction.LOCK.UPDATE });
   const inScope = row => row.scopeType === 'ORGANISATION' || row.scopeType === 'BRANCH' && String(row.branchId) === String(branchId);
   const own = responsibilities.filter(row => String(row.employeeId) === String(employee.id) && inScope(row));
-  const target = own.some(row => row.responsibility === 'SENIOR_MANAGER') ? 'GENERAL_MANAGER' : own.some(row => row.responsibility === 'BRANCH_MANAGER') ? 'SENIOR_MANAGER' : 'BRANCH_MANAGER';
-  const holders = responsibilities.filter(row => row.responsibility === target && inScope(row));
-  if (holders.length !== 1) throw new LeaveError('Exactly one current in-scope approver is required.', 409);
-  const holder = holders[0];
-  const users = await User.findAll({ where: { organizationId, employeeId: holder.employeeId, status: 'ACTIVE', ...(holder.userId ? { id: holder.userId } : {}) }, transaction, lock: transaction.LOCK.UPDATE });
-  if (users.length !== 1 || String(holder.employeeId) === String(employee.id) || String(users[0].id) === String(submittedBy)) throw new LeaveError('A separate active linked approver is required.', 409);
-  const access = await effectiveAccess(users[0].id, date, transaction);
-  if (!can(access, 'leave.approve') || !await Employee.count({ where: { [Op.and]: [{ id: employee.id }, scopedWhere(access, 'leave.approve', 'Employee')] }, transaction })) throw new LeaveError('The selected approver is outside the permitted scope.', 409);
-  return users[0].id;
+  const ladder = ['BRANCH_MANAGER', 'SENIOR_MANAGER', 'GENERAL_MANAGER'];
+  const startIdx = own.some(row => row.responsibility === 'SENIOR_MANAGER') ? 2 : own.some(row => row.responsibility === 'BRANCH_MANAGER') ? 1 : 0;
+
+  let holders = responsibilities.filter(row => row.responsibility === ladder[startIdx] && inScope(row));
+  if (!holders.length && routingMode === 'ESCALATE_ON_VACANCY') {
+    for (let i = startIdx + 1; i < ladder.length; i++) {
+      const nextHolders = responsibilities.filter(row => row.responsibility === ladder[i] && inScope(row));
+      if (nextHolders.length) {
+        holders = nextHolders;
+        break;
+      }
+    }
+  }
+
+  if (routingMode !== 'FIRST_ELIGIBLE_HOLDER' && holders.length !== 1) {
+    throw new LeaveError('Exactly one current in-scope approver is required.', 409);
+  }
+  if (!holders.length) throw new LeaveError('Exactly one current in-scope approver is required.', 409);
+
+  const orderedHolders = [...holders].sort((a, b) => a.id - b.id);
+  for (const holder of orderedHolders) {
+    const users = await User.findAll({ where: { organizationId, employeeId: holder.employeeId, status: 'ACTIVE', ...(holder.userId ? { id: holder.userId } : {}) }, transaction, lock: transaction.LOCK.UPDATE });
+    if (users.length !== 1 || String(holder.employeeId) === String(employee.id) || String(users[0].id) === String(submittedBy)) {
+      if (routingMode !== 'FIRST_ELIGIBLE_HOLDER') throw new LeaveError('A separate active linked approver is required.', 409);
+      continue;
+    }
+    const access = await effectiveAccess(users[0].id, date, transaction);
+    if (!can(access, 'leave.approve') || !await Employee.count({ where: { [Op.and]: [{ id: employee.id }, scopedWhere(access, 'leave.approve', 'Employee')] }, transaction })) {
+      if (routingMode !== 'FIRST_ELIGIBLE_HOLDER') throw new LeaveError('The selected approver is outside the permitted scope.', 409);
+      continue;
+    }
+    return users[0].id;
+  }
+  throw new LeaveError('A separate active linked approver is required.', 409);
 }
 
 async function applyLeave(employee, { leaveTypeId, fromDate, toDate, reason }, userId) {

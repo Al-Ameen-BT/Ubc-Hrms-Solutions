@@ -57,6 +57,7 @@ const CompensationPage = lazyNamed(() => import('./features/employees/Compensati
 const FinancialApprovalsPage = lazyNamed(() => import('./features/org/FinancialApprovalsPage'), 'FinancialApprovalsPage');
 const OrganisationStructurePage = lazyNamed(() => import('./features/org/OrganisationStructurePage'), 'OrganisationStructurePage');
 const PromotionsPage = lazyNamed(() => import('./features/org/PromotionsPage'), 'PromotionsPage');
+const ApprovalWorkflowsPage = lazyNamed(() => import('./features/org/ApprovalWorkflowsPage'), 'ApprovalWorkflowsPage');
 const BranchDashboardPage = lazyNamed(() => import('./features/org/BranchDashboardPage'), 'BranchDashboardPage');
 const OrganisationExplorerPage = lazyNamed(() => import('./features/org/OrganisationExplorerPage'), 'OrganisationExplorerPage');
 const DpdpAcknowledgementPage = lazyNamed(() => import('./features/privacy/DpdpAcknowledgementPage'), 'DpdpAcknowledgementPage');
@@ -168,6 +169,7 @@ function AppRoutes() {
         <Route path="payroll-settings" element={<PayrollSettingsPage />} />
         <Route path="catalogue-adoption" element={<CatalogueAdoptionPage />} />
         <Route path="financial-changes" element={<FinancialApprovalsPage />} />
+        <Route path="approval-workflows" element={<ApprovalWorkflowsPage />} />
         <Route path="mandatory-fields" element={<MandatoryFieldsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="dpdp-documents" element={isSuperAdmin ? <DpdpDocumentsPage /> : <Navigate to="/" replace />} />

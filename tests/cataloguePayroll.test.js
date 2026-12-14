@@ -23,7 +23,10 @@ before(async () => {
     { organizationId: org.id, employeeId: employee.id, catalogueId: revision.id, postCode: 'CLERK', stageNo: 1, amount: 10500, effectiveDate: '2026-04-16', reason: 'Increment', status: 'APPROVED', preparedBy: 1, decidedBy: 2 },
   ]);
   const hr = await User.create({ organizationId: org.id, name: 'HR', email: 'hr@segment.invalid', role: 'HR_ADMIN', passwordHash: 'unused' });
+  const payroll = await User.create({ organizationId: org.id, name: 'Payroll', email: 'payroll@segment.invalid', role: 'PAYROLL_OFFICER', passwordHash: 'unused' });
   hrToken = require('../src/services/authService').signToken(hr);
+  const payrollToken = require('../src/services/authService').signToken(payroll);
+  global.__catPayrollToken = payrollToken;
   const app = express(); app.use(express.json()); app.use('/api/v1', require('../src/routes'));
   server = await new Promise((resolve, reject) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); s.on('error', reject); });
   base = `http://127.0.0.1:${server.address().port}/api/v1`;
@@ -82,7 +85,7 @@ test('payroll engine supplies effective catalogue salary to percentage rules', a
 after(async () => { if (server) await new Promise(resolve => server.close(resolve)); await sequelize.close(); });
 
 test('live payslip preview matches the dated catalogue salary', async () => {
-  const response = await fetch(`${base}/employees/${employee.id}/payslip?year=2026&month=4`, { headers: { Authorization: `Bearer ${hrToken}` } });
+  const response = await fetch(`${base}/employees/${employee.id}/payslip?year=2026&month=4`, { headers: { Authorization: `Bearer ${global.__catPayrollToken}` } });
   assert.equal(response.status, 200);
   const { data } = await response.json();
   assert.equal(data.earnings.basic, 10250);
@@ -90,7 +93,7 @@ test('live payslip preview matches the dated catalogue salary', async () => {
 });
 
 test('salary-based overdraft eligibility uses the effective approved stage', async () => {
-  const response = await fetch(`${base}/employees/${employee.id}/overdrafts`, { headers: { Authorization: `Bearer ${hrToken}` } });
+  const response = await fetch(`${base}/employees/${employee.id}/overdrafts`, { headers: { Authorization: `Bearer ${global.__catPayrollToken}` } });
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.eligibility.basic, 10500);
@@ -166,10 +169,10 @@ test('adopted bank payroll settings require a separate approval', async () => {
   const adminToken = require('../src/services/authService').signToken(admin);
   const direct = await fetch(`${base}/org/settings/payroll`, { method: 'PUT', headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ medicalAllowanceAmount: 6000, medicalAllowanceMonth: 5 }) });
   assert.equal(direct.status, 409);
-  const proposed = await fetch(`${base}/org/financial-changes`, { method: 'POST', headers: { Authorization: `Bearer ${hrToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ targetType: 'ORG_SETTINGS', patch: { medicalAllowanceAmount: 6000, medicalAllowanceMonth: 5 }, effectiveDate: '2026-05-01', reason: 'Board decision' }) });
+  const proposed = await fetch(`${base}/org/financial-changes`, { method: 'POST', headers: { Authorization: `Bearer ${global.__catPayrollToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ targetType: 'ORG_SETTINGS', patch: { medicalAllowanceAmount: 6000, medicalAllowanceMonth: 5 }, effectiveDate: '2026-05-01', reason: 'Board decision' }) });
   assert.equal(proposed.status, 201);
   const { data } = await proposed.json();
-  const sameActor = await fetch(`${base}/org/financial-changes/${data.id}/decide`, { method: 'POST', headers: { Authorization: `Bearer ${hrToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'APPROVED' }) });
+  const sameActor = await fetch(`${base}/org/financial-changes/${data.id}/decide`, { method: 'POST', headers: { Authorization: `Bearer ${global.__catPayrollToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ decision: 'APPROVED' }) });
   assert.equal(sameActor.status, 403);
   const authority = await User.create({ organizationId: employee.organizationId, name: 'Approver', email: 'approver@segment.invalid', role: 'APPROVING_AUTHORITY', passwordHash: 'unused' });
   const token = require('../src/services/authService').signToken(authority);

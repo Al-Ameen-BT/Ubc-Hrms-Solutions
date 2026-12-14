@@ -147,20 +147,22 @@ test('platform admin can view and publish platform documents', async () => {
   assert.equal(pubRes.body.data.version, '2.0');
 });
 
-test('org admin can view and publish employee notice but not platform terms', async () => {
-  const status = await dpdpAcknowledgements.acknowledgementStatus({ user: orgAdmin, channel: 'WEB' });
+test('DPO can view and publish employee notice but not platform terms', async () => {
+  const dpo = await User.create({ organizationId: org.id, name: 'DPO', email: 'dpo@dpdpapi.invalid', role: 'DATA_PROTECTION_OFFICER', passwordHash: 'unused' });
+  const dpoToken = signToken(dpo);
+  const status = await dpdpAcknowledgements.acknowledgementStatus({ user: dpo, channel: 'WEB' });
   if (status.missingDocumentIds.length) {
     await dpdpAcknowledgements.recordAcknowledgements({
-      user: orgAdmin,
+      user: dpo,
       documentIds: status.missingDocumentIds,
       channel: 'WEB',
     });
   }
-  const listRes = await request('/org/dpdp/documents', orgAdminToken);
+  const listRes = await request('/org/dpdp/documents', dpoToken);
   assert.equal(listRes.status, 200);
 
   // Reject publishing TERMS as organisation
-  const badRes = await request('/org/dpdp/documents/publish', orgAdminToken, 'POST', {
+  const badRes = await request('/org/dpdp/documents/publish', dpoToken, 'POST', {
     type: 'TERMS',
     title: 'Bank Attempting Terms',
     body: 'Content',
@@ -169,7 +171,7 @@ test('org admin can view and publish employee notice but not platform terms', as
   assert.equal(badRes.status, 400);
 
   // Success publishing EMPLOYEE_NOTICE
-  const pubRes = await request('/org/dpdp/documents/publish', orgAdminToken, 'POST', {
+  const pubRes = await request('/org/dpdp/documents/publish', dpoToken, 'POST', {
     type: 'EMPLOYEE_NOTICE',
     title: 'Updated Employee Privacy Notice',
     body: 'Updated bank notice content',

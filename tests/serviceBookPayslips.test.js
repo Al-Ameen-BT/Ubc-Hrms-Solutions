@@ -55,7 +55,7 @@ test('service book exposes approved and paid snapshots only to the linked employ
   assert.equal(own.status, 200);
   assert.deepEqual(own.body.data.payslips.map((p) => p.month), [3, 2]);
   assert.equal(own.body.data.payslips[0].payslip.netPay, 10000);
-  assert.equal((await getBook(employee.id, otherToken)).status, 404);
+  assert.equal((await getBook(employee.id, otherToken)).status, 403);
   assert.equal((await fetch(`${base}/employees`, { headers: { Authorization: `Bearer ${ownToken}` } })).status, 403);
 });
 test('direct-pay staff have bank-set salary without a scale and can receive self-service accounts', async () => {

@@ -87,7 +87,7 @@ router.get('/loans', requireFeaturePermission('compensation.view', VIEWERS), asy
 });
 
 // ------------------------------------------------------------- Loans Export (XLSX / CSV)
-router.get('/loans/export', requireFeaturePermission('payroll.export', VIEWERS), async (req, res) => {
+router.get('/loans/export', requireFeaturePermission(['payroll.export', 'people.export'], VIEWERS), async (req, res) => {
   try {
     const org = await loadOrgOr404(req, res);
     if (!org) return;

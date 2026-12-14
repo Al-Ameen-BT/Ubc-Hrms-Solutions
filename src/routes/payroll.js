@@ -43,6 +43,7 @@ const router = express.Router({ mergeParams: true });
 const VIEWERS = ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'ACCOUNTS_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY'];
 const PROCESSORS = ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'PAYROLL_OFFICER'];
 const APPROVERS = ['SUPER_ADMIN', 'ORG_ADMIN', 'APPROVING_AUTHORITY'];
+const PAYERS = ['SUPER_ADMIN', 'ACCOUNTS_OFFICER'];
 
 router.use(authenticate);
 
@@ -222,7 +223,7 @@ router.post('/:id/reject', requireFeaturePermission('payroll.approve', APPROVERS
   } catch (err) { sendEngineError(res, err); }
 });
 
-router.post('/:id/mark-paid', requireFeaturePermission('payments.pay', APPROVERS, resource('PayrollRun')), async (req, res) => {
+router.post('/:id/mark-paid', requireFeaturePermission('payments.pay', PAYERS, resource('PayrollRun')), async (req, res) => {
   try {
     const run = await loadRunOr404(req, res); if (!run) return;
     await engine.markPaid(run, req.user.id);

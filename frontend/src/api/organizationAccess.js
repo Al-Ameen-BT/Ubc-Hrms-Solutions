@@ -126,6 +126,11 @@ export const organizationAccessApi = {
   proposePromotion: body => api.post('/org/promotions', body),
   approvePromotion: (id, body) => api.post(`/org/promotions/${id}/approve`, body),
   rejectPromotion: (id, body) => api.post(`/org/promotions/${id}/reject`, body),
+  approvalWorkflows: () => api.get('/org/approval-workflows'),
+  saveApprovalWorkflow: (processType, body) => api.put(`/org/approval-workflows/${processType}`, body),
+  resetApprovalWorkflow: processType => api.delete(`/org/approval-workflows/${processType}`),
+  leaveRoutingAudit: () => api.get('/org/approval-workflows/leave-routing-audit'),
+  simulateApprovalWorkflow: body => api.post('/org/approval-workflows/simulate', body),
 };
 
 export const canManageCustomRoles = readiness => !!readiness?.ready && readiness.accessControlMode === 'PERMISSIONS';
@@ -154,8 +159,9 @@ const ROUTES = {
   people: [['people.view', 'users.manage'], STAFF], employees: [['people.view'], STAFF],
   branches: [['hr.view'], ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']],
   'organisation-explorer': [['chart.view'], []],
-  'organisation-structure': [['structure.view', 'structure.manage', 'branches.view', 'branches.manage', 'departments.view', 'departments.manage', 'positions.view', 'positions.manage', 'assignments.view', 'assignments.manage', 'transfers.view', 'transfers.manage', 'chart.view'], []],
+  'organisation-structure': [['structure.view', 'structure.manage', 'branches.view', 'branches.manage', 'departments.view', 'departments.manage', 'positions.view', 'positions.manage', 'assignments.view', 'assignments.manage', 'transfers.view', 'transfers.propose', 'transfers.approve', 'transfers.manage', 'chart.view'], []],
   promotions: [['promotions.view', 'promotions.propose', 'promotions.approve'], ['ORG_ADMIN', 'HR_ADMIN', 'APPROVING_AUTHORITY']],
+  'approval-workflows': [['roles.manage', 'settings.view'], ['ORG_ADMIN']],
   payroll: [['payroll.view', 'payments.view'], PAYROLL_READERS], posts: [['structure.view', 'positions.view', 'hr.view', 'compensation.view'], STAFF],
   'pay-scales': [['compensation.view'], STAFF], 'pay-revisions': [['compensation.view'], STAFF],
   leave: [['leave.view'], PAYROLL_READERS], allowances: [['compensation.view'], PAYROLL_READERS],

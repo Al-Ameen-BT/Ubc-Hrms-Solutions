@@ -80,7 +80,7 @@ async function effectiveAccess(userOrId, at = todayIST(), transaction, accessVer
   const { bootstrap, protectedAssignment } = linked ? { bootstrap: false, protectedAssignment: false } : await bootstrapState(user, date, tx);
   access.bootstrapRestricted = protectedAssignment;
   if (organization.accessControlMode === 'LEGACY') {
-    const definition = template(User.LEGACY_ROLE_TEMPLATES[user.role]);
+    const definition = template(User.LEGACY_ROLE_TEMPLATES[user.role] || (user.role !== 'SUPER_ADMIN' ? user.role : null));
     // Legacy routes use tenant-wide management; narrower template scopes bind after activation.
     if (definition) for (const code of definition.permissionCodes) {
       if (protectedAssignment && (!bootstrap || !bootstrapPermission(code))) continue;
@@ -88,13 +88,14 @@ async function effectiveAccess(userOrId, at = todayIST(), transaction, accessVer
         if (linked) grant(code, 'OWN');
       } else grant(code, 'ORGANISATION');
     }
-  } else if (organization.accessControlMode === 'PERMISSIONS') {
+  }
+  if (organization.accessControlMode === 'PERMISSIONS' || (organization.accessControlMode === 'LEGACY' && !protectedAssignment)) {
     const assignments = await UserRoleAssignment.findAll({ where: { organizationId: user.organizationId, userId: user.id, ...current(date) }, transaction: tx });
     const roles = await OrganizationRole.findAll({ where: { organizationId: user.organizationId, id: { [Op.in]: assignments.map(a => a.roleId) }, status: 'ACTIVE' }, transaction: tx });
     const rolePermissions = await OrganizationRolePermission.findAll({ where: { organizationId: user.organizationId, roleId: { [Op.in]: roles.map(r => r.id) } }, transaction: tx });
     const branchScopes = await UserRoleBranch.findAll({ where: { organizationId: user.organizationId, userRoleAssignmentId: { [Op.in]: assignments.map(a => a.id) }, branchId: { [Op.in]: access.activeBranchIds } }, transaction: tx });
     const departmentScopes = await UserRoleDepartment.findAll({ where: { organizationId: user.organizationId, userRoleAssignmentId: { [Op.in]: assignments.map(a => a.id) }, departmentId: { [Op.in]: access.activeDepartmentIds } }, transaction: tx });
-    if (linked || bootstrap) for (const assignment of assignments) {
+    if (linked || bootstrap || organization.accessControlMode === 'LEGACY') for (const assignment of assignments) {
       const role = roles.find(r => sameId(r.id, assignment.roleId));
       const definition = role && template(role.templateCode);
       if (!definition || !definition.allowedScopes.includes(assignment.scopeType)) continue;
@@ -149,7 +150,7 @@ function guardFields(permissionCode, resourceType) {
     if (resourceType === 'PayrollRun') fields.push('processedByUserId');
     else if (resourceType === 'DaRevision') fields.push('preparedBy');
     else if (resourceType === 'ArrearsCase') fields.push('calculatedBy');
-    else if (['ExpenseClaim', 'FinancialChangeProposal', 'EmployeeCompensationAssignment', 'OrganizationCatalogueAdoption'].includes(resourceType)) fields.push('preparedBy');
+    else if (['ExpenseClaim', 'FinancialChangeProposal', 'EmployeeCompensationAssignment', 'OrganizationCatalogueAdoption', 'EmployeeTransfer', 'EmployeePromotion'].includes(resourceType)) fields.push('preparedBy');
     else return null;
   }
   if (guardrails.includes('APPROVER_CANNOT_PAY')) {
@@ -177,18 +178,43 @@ function hasProtectedConflict(permissionCode, resource, actorId, actorEmployeeId
     return false;
   });
 }
+function requiresMaskedPaymentData(access, permissionCode) {
+  const guardrails = permission(permissionCode)?.guardrails || [];
+  if (!guardrails.includes('MASKED_PAYMENT_DATA')) return false;
+  return !can(access, 'payroll.view') && !can(access, 'payroll.export');
+}
+function resolvedAssignmentScope(resource, model) {
+  const active = resource.currentAssignment
+    || (Array.isArray(resource.EmployeeOrganizationAssignments) ? resource.EmployeeOrganizationAssignments[0] : null);
+  return {
+    branchId: model === OrganizationBranch ? resource.id : (active ? active.branchId : resource.branchId),
+    departmentId: model === OrganizationDepartment ? resource.id : (active ? active.departmentId : resource.departmentId),
+  };
+}
 function can(access, permissionCode, resource) {
+  const permDef = permission(permissionCode);
   const grants = access?.grants?.filter(g => g.action === permissionCode) || [];
-  if (!permission(permissionCode) || !access?.organizationId || !grants.length) return false;
+  if (!permDef || !access?.organizationId || !grants.length) return false;
+  const guardrails = permDef.guardrails || [];
+  if (guardrails.includes('ORG_ADMIN_ONLY') && ['roles', 'users'].includes(permDef.module)) {
+    if (!grants.some(g => g.scope === 'ORGANISATION')) return false;
+  }
   if (resource === undefined) return true;
   if (!resource || typeof resource !== 'object') return false;
   const resourceType = typeOf(resource);
   const model = resourceModel(resourceType);
   if (!validResource(access, resource, model)) return false;
+  if (guardrails.includes('NO_SELF_ESCALATION')) {
+    if ((resourceType === 'User' && sameId(resource.id, access.userId))
+        || (resourceType === 'UserRoleAssignment' && sameId(resource.userId, access.userId))) {
+      return false;
+    }
+  }
   if (hasProtectedConflict(permissionCode, resource, access.userId, access.employeeId)) return false;
-  if (permission(permissionCode).guardrails.includes('APPROVED_PAYMENT_ONLY') && (resourceType === 'ArrearsCase' ? resource.paymentMode === 'NONE' || !resource.planApprovedBy : resource.status !== 'APPROVED')) return false;
+  if (guardrails.includes('APPROVED_PAYMENT_ONLY') && (resourceType === 'ArrearsCase' ? resource.paymentMode === 'NONE' || !resource.planApprovedBy : resource.status !== 'APPROVED')) return false;
   const employeeId = model === Employee ? resource.id : model.rawAttributes.employeeId ? resource.employeeId : null;
-  const scoped = { id: employeeId, branchId: model === OrganizationBranch ? resource.id : resource.branchId, departmentId: model === OrganizationDepartment ? resource.id : resource.departmentId };
+  const { branchId, departmentId } = resolvedAssignmentScope(resource, model);
+  const scoped = { id: employeeId, branchId, departmentId };
   return grants.some(g => matchesScope(access, scoped, g));
 }
 
@@ -317,4 +343,4 @@ for (const model of mutatingModels) {
   }
 }
 
-module.exports = { effectiveAccess, can, scopedWhere, resourceModel, hasProtectedConflict, tenantWhere, authCache };
+module.exports = { effectiveAccess, can, scopedWhere, resourceModel, hasProtectedConflict, requiresMaskedPaymentData, tenantWhere, authCache };

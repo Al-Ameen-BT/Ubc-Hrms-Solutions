@@ -28,7 +28,7 @@ async function request(path, method = 'GET', body) {
 before(async () => {
   await sequelize.sync({ force: true });
   org = await Organization.create({ code: 'REG_API', name: 'Registry API Bank' });
-  const user = await User.create({ organizationId: org.id, email: 'admin@regapi.invalid', name: 'Registry Admin', role: 'ORG_ADMIN', passwordHash: 'x' });
+  const user = await User.create({ organizationId: org.id, email: 'admin@regapi.invalid', name: 'Registry DPO', role: 'DATA_PROTECTION_OFFICER', passwordHash: 'x' });
   token = signToken(user);
   const app = express();
   app.use(express.json());

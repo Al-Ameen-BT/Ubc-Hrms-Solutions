@@ -34,8 +34,8 @@ export const MODULE_GROUPS = [
   },
   {
     key: 'admin_security',
-    label: 'Administration & System Settings',
-    modules: ['settings', 'roles', 'users'],
+    label: 'Administration, Imports & Settings',
+    modules: ['settings', 'roles', 'users', 'imports'],
   },
   {
     key: 'self_service',
@@ -120,8 +120,20 @@ export function RoleFeatureControlCard({ organizationId }) {
     return false;
   }, [selectedRole, rolePermsDraft]);
 
+  const selectedTemplate = useMemo(() => {
+    if (!selectedRole) return null;
+    return templates.find((t) => t.code === (selectedRole.templateCode || selectedRole.code)) || null;
+  }, [selectedRole, templates]);
+
+  const isImmutableRole = Boolean(
+    selectedRole?.isProtected &&
+    (selectedRole.code === 'ORGANISATION_ADMIN' || selectedRole.templateCode === 'ORGANISATION_ADMIN')
+  );
+  const accessControlMode = roles[0]?.accessControlMode || null;
+
   const togglePermission = (code) => {
-    if (!rolePermsDraft) return;
+    if (!rolePermsDraft || isImmutableRole) return;
+    if (selectedTemplate && !selectedTemplate.permissionCodes.includes(code)) return;
     if (rolePermsDraft.includes(code)) {
       setRolePermsDraft(rolePermsDraft.filter((c) => c !== code));
     } else {
@@ -130,22 +142,23 @@ export function RoleFeatureControlCard({ organizationId }) {
   };
 
   const toggleModulePermissions = (modulePerms, enable) => {
-    if (!rolePermsDraft) return;
-    const moduleCodes = modulePerms.map((p) => p.code);
+    if (!rolePermsDraft || isImmutableRole) return;
+    const allowedCodes = modulePerms
+      .map((p) => p.code)
+      .filter((code) => !selectedTemplate || selectedTemplate.permissionCodes.includes(code));
     if (enable) {
-      setRolePermsDraft([...new Set([...rolePermsDraft, ...moduleCodes])]);
+      setRolePermsDraft([...new Set([...rolePermsDraft, ...allowedCodes])]);
     } else {
-      const set = new Set(moduleCodes);
+      const set = new Set(allowedCodes);
       setRolePermsDraft(rolePermsDraft.filter((c) => !set.has(c)));
     }
   };
 
   const handleResetTemplate = () => {
-    if (!selectedRole) return;
-    const tpl = templates.find((t) => t.code === (selectedRole.templateCode || selectedRole.code));
-    if (tpl) {
-      setRolePermsDraft([...tpl.permissionCodes]);
-      toast.add(`Reset to ${tpl.name} template defaults.`, 'info');
+    if (!selectedRole || isImmutableRole) return;
+    if (selectedTemplate) {
+      setRolePermsDraft([...selectedTemplate.permissionCodes]);
+      toast.add(`Reset to ${selectedTemplate.name} template defaults.`, 'info');
     } else {
       toast.add('No matching template found for this role.', 'warning');
     }
@@ -163,9 +176,15 @@ export function RoleFeatureControlCard({ organizationId }) {
       }
     >
       <p className="form-note" style={{ marginBottom: 'var(--space-4)' }}>
-        Configure enabled features, operational powers, and module access for each role in this organisation.
-        Changes take effect across web and mobile sessions for this tenant immediately upon saving.
+        Configure enabled features, operational powers, and module access for each role within its template ceiling.
+        Changes invalidate active sessions and take effect across web and mobile immediately upon saving.
       </p>
+
+      {accessControlMode === 'LEGACY' && (
+        <div className="auth-notice" role="status" style={{ marginBottom: 'var(--space-4)' }}>
+          This organisation is currently in <strong>LEGACY</strong> mode. Role permission edits are saved and will govern user access once the bank activates <strong>PERMISSIONS</strong> mode.
+        </div>
+      )}
 
       {(rolesLoading || catalogueLoading) ? (
         <p className="form-note">Loading role feature matrix…</p>
@@ -205,10 +224,11 @@ export function RoleFeatureControlCard({ organizationId }) {
                     <Badge variant={selectedRole.isProtected ? 'default' : 'info'} size="sm">
                       {selectedRole.code}
                     </Badge>
+                    {isImmutableRole && <Badge variant="default" size="sm">Protected &amp; Immutable</Badge>}
                     {hasPermChanges && <Badge variant="warning" size="sm">Unsaved Changes</Badge>}
                   </h3>
                   <p>
-                    {templates.find((t) => t.code === (selectedRole.templateCode || selectedRole.code))?.description ||
+                    {selectedTemplate?.description ||
                       'Tenant operational role with customisable permission catalogue ceilings.'}
                   </p>
                 </div>
@@ -217,7 +237,7 @@ export function RoleFeatureControlCard({ organizationId }) {
                     size="sm"
                     variant="secondary"
                     onClick={handleResetTemplate}
-                    disabled={updateRolePermissionsMutation.isPending}
+                    disabled={isImmutableRole || updateRolePermissionsMutation.isPending}
                   >
                     Reset Template Defaults
                   </Button>
@@ -225,7 +245,7 @@ export function RoleFeatureControlCard({ organizationId }) {
                     size="sm"
                     variant="primary"
                     loading={updateRolePermissionsMutation.isPending}
-                    disabled={!hasPermChanges || updateRolePermissionsMutation.isPending}
+                    disabled={isImmutableRole || !hasPermChanges || updateRolePermissionsMutation.isPending}
                     onClick={() => {
                       updateRolePermissionsMutation.mutate({
                         roleId: selectedRole.id,
@@ -240,7 +260,9 @@ export function RoleFeatureControlCard({ organizationId }) {
 
               <div className="role-perm-groups">
                 {MODULE_GROUPS.map((group) => {
-                  const groupPerms = allPermissions.filter((p) => group.modules.includes(p.module));
+                  const groupPerms = allPermissions.filter(
+                    (p) => group.modules.includes(p.module) && (!selectedTemplate || selectedTemplate.permissionCodes.includes(p.code))
+                  );
                   if (!groupPerms.length) return null;
                   const activeInGroup = groupPerms.filter((p) => rolePermsDraft?.includes(p.code)).length;
                   const allActive = activeInGroup === groupPerms.length;
@@ -253,14 +275,16 @@ export function RoleFeatureControlCard({ organizationId }) {
                           <Badge variant={activeInGroup > 0 ? 'success' : 'default'} size="sm">
                             {activeInGroup} / {groupPerms.length}
                           </Badge>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            style={{ padding: '2px 6px', height: '24px', fontSize: '11px' }}
-                            onClick={() => toggleModulePermissions(groupPerms, !allActive)}
-                          >
-                            {allActive ? 'Clear' : 'Select All'}
-                          </Button>
+                          {!isImmutableRole && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              style={{ padding: '2px 6px', height: '24px', fontSize: '11px' }}
+                              onClick={() => toggleModulePermissions(groupPerms, !allActive)}
+                            >
+                              {allActive ? 'Clear' : 'Select All'}
+                            </Button>
+                          )}
                         </div>
                       </div>
                       <div className="role-perm-items-list">
@@ -271,6 +295,7 @@ export function RoleFeatureControlCard({ organizationId }) {
                               <input
                                 type="checkbox"
                                 checked={isChecked}
+                                disabled={isImmutableRole}
                                 onChange={() => togglePermission(perm.code)}
                               />
                               <div className="role-perm-item-details">

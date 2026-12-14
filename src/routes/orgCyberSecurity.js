@@ -20,6 +20,7 @@ router.get(
       const data = await cyberSecurity.getOrgCompliance({
         organizationId: req.user.organizationId,
         access: req.access,
+        permissionCode: req.permissionCode,
       });
       res.json({ data });
     } catch (err) { fail(res, err); }
