@@ -2,7 +2,7 @@
 
 const { Op } = require('sequelize');
 const { sequelize, Employee, EmployeePayrollAdjustment, AuditLog } = require('../models');
-const { can } = require('./accessControl');
+const { scopedWhere } = require('./accessControl');
 
 class EmployeeFinancialImportError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -51,7 +51,7 @@ async function applyPreview(preview, actor, access) {
       const result = await sequelize.transaction(async transaction => {
         const employee = await Employee.findOne({ where: { id: item.values.employeeId, organizationId: actor.organizationId }, transaction, lock: transaction.LOCK.UPDATE });
         if (!employee || String(employee.empCode).toUpperCase() !== String(item.values.employeeCode).toUpperCase()) throw new EmployeeFinancialImportError('Employee mapping changed; preview the workbook again.', 409);
-        if (access && !can(access, 'compensation.prepare', employee)) throw new EmployeeFinancialImportError('Employee is outside your permitted organisation scope.', 403);
+        if (access && !await Employee.count({ where: { [Op.and]: [{ id: employee.id }, scopedWhere(access, 'compensation.prepare', 'Employee')] }, transaction })) throw new EmployeeFinancialImportError('Employee is outside your permitted organisation scope.', 403);
         const sourceReference = `${item.values.sourceReference}:${item.values.payYear}-${String(item.values.payMonth).padStart(2, '0')}`;
         const existing = await EmployeePayrollAdjustment.findOne({ where: { organizationId: actor.organizationId, sourceReference }, transaction, lock: transaction.LOCK.UPDATE });
         if (existing) {

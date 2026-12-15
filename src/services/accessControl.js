@@ -183,14 +183,6 @@ function requiresMaskedPaymentData(access, permissionCode) {
   if (!guardrails.includes('MASKED_PAYMENT_DATA')) return false;
   return !can(access, 'payroll.view') && !can(access, 'payroll.export');
 }
-function resolvedAssignmentScope(resource, model) {
-  const active = resource.currentAssignment
-    || (Array.isArray(resource.EmployeeOrganizationAssignments) ? resource.EmployeeOrganizationAssignments[0] : null);
-  return {
-    branchId: model === OrganizationBranch ? resource.id : (active ? active.branchId : resource.branchId),
-    departmentId: model === OrganizationDepartment ? resource.id : (active ? active.departmentId : resource.departmentId),
-  };
-}
 function can(access, permissionCode, resource) {
   const permDef = permission(permissionCode);
   const grants = access?.grants?.filter(g => g.action === permissionCode) || [];
@@ -213,8 +205,7 @@ function can(access, permissionCode, resource) {
   if (hasProtectedConflict(permissionCode, resource, access.userId, access.employeeId)) return false;
   if (guardrails.includes('APPROVED_PAYMENT_ONLY') && (resourceType === 'ArrearsCase' ? resource.paymentMode === 'NONE' || !resource.planApprovedBy : resource.status !== 'APPROVED')) return false;
   const employeeId = model === Employee ? resource.id : model.rawAttributes.employeeId ? resource.employeeId : null;
-  const { branchId, departmentId } = resolvedAssignmentScope(resource, model);
-  const scoped = { id: employeeId, branchId, departmentId };
+  const scoped = { id: employeeId, branchId: model === OrganizationBranch ? resource.id : resource.branchId, departmentId: model === OrganizationDepartment ? resource.id : resource.departmentId };
   return grants.some(g => matchesScope(access, scoped, g));
 }
 

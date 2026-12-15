@@ -1,7 +1,8 @@
 'use strict';
 
+const { Op } = require('sequelize');
 const { Employee, AuditLog } = require('../models');
-const { can } = require('./accessControl');
+const { scopedWhere } = require('./accessControl');
 
 const FIELD_GROUPS = Object.freeze({
   IDENTITY: Object.freeze(['dob', 'panNumber', 'aadhaarNumber', 'uanNumber', 'pfNumber']),
@@ -66,7 +67,8 @@ async function reveal({ actor, access, employeeId, fieldGroup, purpose, justific
     await audit(actor, employeeId, 'dpdp.sensitive.denied', { ...context, outcome: 'DENIED', reason: 'NOT_FOUND' });
     throw fail('Employee not found.', 404);
   }
-  if (!can(access, 'dpdp.sensitive.view', employee)) {
+  // Scope comes from the current assignment (SQL), never the possibly stale Employee.branchId column.
+  if (!await Employee.count({ where: { [Op.and]: [{ id: employee.id }, scopedWhere(access, 'dpdp.sensitive.view', 'Employee')] } })) {
     await audit(actor, employeeId, 'dpdp.sensitive.denied', { ...context, outcome: 'DENIED', reason: 'PERMISSION' });
     throw fail('Permission denied.', 403);
   }

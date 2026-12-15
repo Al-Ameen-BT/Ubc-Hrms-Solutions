@@ -150,26 +150,31 @@ test('RBAC-8: hasPlatformCapability restricts SUPER_ADMIN when platformCapabilit
   assert.equal(hasPlatformCapability({ role: 'SUPER_ADMIN', platformCapabilities: ['exam.review'] }, 'exam.review'), true);
 });
 
-test('RBAC-9: can() prefers currentAssignment scope over stale Employee columns', async () => {
+test('RBAC-9: real employee checks use the current assignment, not the stale Employee.branchId column', async () => {
+  const { reveal } = require('../src/services/dpdpSensitiveAccess');
   const n = ++seq;
   const org = await Organization.create({ code: `SC_${n}`, name: `Scope Bank ${n}`, accessControlMode: 'PERMISSIONS' });
-  const branchA = await OrganizationBranch.create({ organizationId: org.id, code: `BA${n}`, name: 'Branch A', status: 'ACTIVE' });
-  const branchB = await OrganizationBranch.create({ organizationId: org.id, code: `BB${n}`, name: 'Branch B', status: 'ACTIVE' });
+  const oldBranch = await OrganizationBranch.create({ organizationId: org.id, code: `BA${n}`, name: 'Closed Branch', status: 'ACTIVE' });
+  const newBranch = await OrganizationBranch.create({ organizationId: org.id, code: `BB${n}`, name: 'Current Branch', status: 'ACTIVE' });
   const post = await PostCadre.create({ organizationId: org.id, code: `PS${n}`, name: 'Staff' });
-  const mgrEmp = await Employee.create({ organizationId: org.id, empCode: `M${n}`, name: 'Mgr Emp', doj: '2020-01-01', postCadreId: post.id, branchId: branchB.id });
-  const emp = await Employee.create({ organizationId: org.id, empCode: `E${n}`, name: 'Emp', doj: '2020-01-01', postCadreId: post.id, branchId: branchA.id });
-  await EmployeeOrganizationAssignment.create({ organizationId: org.id, employeeId: emp.id, branchId: branchB.id, effectiveFrom: '2025-01-01', status: 'ACTIVE' });
+  const dpoEmp = await Employee.create({ organizationId: org.id, empCode: `D${n}`, name: 'DPO Emp', doj: '2020-01-01', postCadreId: post.id, branchId: newBranch.id });
+  await EmployeeOrganizationAssignment.create({ organizationId: org.id, employeeId: dpoEmp.id, branchId: newBranch.id, effectiveFrom: '2025-01-01', status: 'ACTIVE' });
+  // The employee moved to newBranch; the Employee.branchId column still points at oldBranch, which then closed.
+  const emp = await Employee.create({ organizationId: org.id, empCode: `E${n}`, name: 'Emp', doj: '2020-01-01', postCadreId: post.id, branchId: oldBranch.id, personalEmail: 'emp@example.invalid' });
+  await EmployeeOrganizationAssignment.create({ organizationId: org.id, employeeId: emp.id, branchId: newBranch.id, effectiveFrom: '2025-01-01', status: 'ACTIVE' });
+  await oldBranch.update({ status: 'INACTIVE' });
 
-  const mgr = await User.create({ organizationId: org.id, employeeId: mgrEmp.id, name: 'Mgr', email: `mgr${n}@test.invalid`, role: 'HR_OFFICER', passwordHash: 'x' });
-  const role = await OrganizationRole.create({ organizationId: org.id, code: `HRO_${n}`, name: 'HR B', templateCode: 'HR_OFFICER', isProtected: false, status: 'ACTIVE' });
-  await OrganizationRolePermission.create({ organizationId: org.id, roleId: role.id, permissionCode: 'people.view' });
-  const assignment = await UserRoleAssignment.create({ organizationId: org.id, userId: mgr.id, roleId: role.id, scopeType: 'SELECTED_BRANCHES', effectiveFrom: todayIST(), status: 'ACTIVE' });
-  await UserRoleBranch.create({ organizationId: org.id, userRoleAssignmentId: assignment.id, branchId: branchB.id });
+  const dpo = await User.create({ organizationId: org.id, employeeId: dpoEmp.id, name: 'DPO', email: `dpo${n}@test.invalid`, role: 'EMPLOYEE', passwordHash: 'x' });
+  const role = await OrganizationRole.create({ organizationId: org.id, code: `DPO_${n}`, name: 'DPO', templateCode: 'DATA_PROTECTION_OFFICER', isProtected: false, status: 'ACTIVE' });
+  await OrganizationRolePermission.create({ organizationId: org.id, roleId: role.id, permissionCode: 'dpdp.sensitive.view' });
+  await UserRoleAssignment.create({ organizationId: org.id, userId: dpo.id, roleId: role.id, scopeType: 'ORGANISATION', effectiveFrom: todayIST(), status: 'ACTIVE' });
 
-  const access = await effectiveAccess(mgr.id, todayIST());
-  const sqlMatches = await Employee.count({ where: { id: emp.id, ...scopedWhere(access, 'people.view', 'Employee') } });
-  assert.equal(sqlMatches, 1);
-  // With currentAssignment attached, can() agrees with scopedWhere even when emp.branchId is stale (branchA).
-  emp.currentAssignment = { branchId: branchB.id, departmentId: null };
-  assert.equal(can(access, 'people.view', emp), true);
+  const access = await effectiveAccess(dpo.id, todayIST());
+  const result = await reveal({ actor: dpo, access, employeeId: emp.id, fieldGroup: 'CONTACT', purpose: 'HR_RECORD_MAINTENANCE', justification: 'Updating the emergency contact record' });
+  assert.equal(result.values.personalEmail, 'emp@example.invalid');
+
+  // An employee outside every current assignment the DPO can see is still refused.
+  const other = await Organization.create({ code: `SO_${n}`, name: `Other Bank ${n}`, accessControlMode: 'PERMISSIONS' });
+  const stranger = await Employee.create({ organizationId: other.id, empCode: `X${n}`, name: 'Stranger', doj: '2020-01-01', postCadreId: post.id });
+  await assert.rejects(reveal({ actor: dpo, access, employeeId: stranger.id, fieldGroup: 'CONTACT', purpose: 'HR_RECORD_MAINTENANCE', justification: 'Updating the emergency contact record' }), { status: 404 });
 });
