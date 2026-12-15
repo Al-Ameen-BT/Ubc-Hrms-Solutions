@@ -43,7 +43,7 @@ const router = express.Router({ mergeParams: true });
 const VIEWERS = ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'ACCOUNTS_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY'];
 const PROCESSORS = ['SUPER_ADMIN', 'ORG_ADMIN', 'HR_ADMIN', 'PAYROLL_OFFICER'];
 const APPROVERS = ['SUPER_ADMIN', 'ORG_ADMIN', 'APPROVING_AUTHORITY'];
-const PAYERS = ['SUPER_ADMIN', 'ACCOUNTS_OFFICER'];
+const PAYERS = ['SUPER_ADMIN']; // tenant payers need payments.pay; legacy role names no longer grant access
 
 router.use(authenticate);
 

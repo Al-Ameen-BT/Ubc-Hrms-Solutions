@@ -41,7 +41,7 @@ function permissionMiddleware(codes, resolveResource, legacyRoles) {
 }
 function requirePermission(code, resolveResource) { return permissionMiddleware([code], resolveResource); }
 function requireAnyPermission(...codes) { return permissionMiddleware(codes); }
-// Route-specific legacy allowlists preserve exact parity only before one-way activation.
+// Only 'SUPER_ADMIN' in legacyRoles has an effect (platform bypass); tenant users always need a grant.
 function requireFeaturePermission(codes, legacyRoles, resolveResource) {
   return permissionMiddleware(Array.isArray(codes) ? codes : [codes], resolveResource, legacyRoles);
 }
