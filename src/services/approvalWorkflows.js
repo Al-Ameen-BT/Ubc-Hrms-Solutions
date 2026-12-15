@@ -22,14 +22,36 @@ class ApprovalWorkflowError extends Error {
 
 const fail = (message, status = 400) => { throw new ApprovalWorkflowError(message, status); };
 
-// Only settings that an engine actually reads are configurable. The table keeps
-// steps/min/max columns from the first release; nothing reads or writes them now.
+// Only settings that an engine actually reads are configurable. LEAVE chains are kept in
+// the row's `steps` JSON column; min/max amount columns are unused.
 const SETTINGS = Object.freeze({
-  LEAVE: { name: 'Leave Approval Routing', fields: ['name', 'isActive', 'leaveRoutingMode'] },
+  LEAVE: { name: 'Leave Approval Routing', fields: ['name', 'isActive', 'leaveRoutingMode', 'chains'] },
   TRANSFER: { name: 'Transfer Duty Separation', fields: ['name', 'isActive', 'transferStrictSeparation'] },
 });
 const PROCESS_TYPES = Object.keys(SETTINGS);
 const NOT_ENFORCED = ['steps', 'minAmount', 'maxAmount'];
+const LEAVE_LEVELS = ['BRANCH_MANAGER', 'SENIOR_MANAGER', 'GENERAL_MANAGER'];
+const UNIT_TYPES = ['HEAD_OFFICE', 'BRANCH'];
+
+// One chain per unit type (unitType null = default for every other branch), 1–2 ascending levels.
+function normalizeChains(chains) {
+  if (!Array.isArray(chains) || chains.length > UNIT_TYPES.length + 1) fail('chains must be a list with at most one entry per unit type plus a default.');
+  const seen = new Set();
+  return chains.map((chain, i) => {
+    if (!chain || typeof chain !== 'object' || Array.isArray(chain)) fail(`Chain ${i + 1} is invalid.`);
+    const unitType = chain.unitType ?? null;
+    if (unitType !== null && !UNIT_TYPES.includes(unitType)) fail(`Chain ${i + 1} has an unknown unit type.`);
+    if (seen.has(unitType)) fail(`Only one chain is allowed for ${unitType || 'the default'}.`);
+    seen.add(unitType);
+    const { levels } = chain;
+    if (!Array.isArray(levels) || levels.length < 1 || levels.length > 2) fail(`Chain ${i + 1} needs 1 or 2 approval steps.`);
+    if (levels.some(level => !LEAVE_LEVELS.includes(level))) fail(`Chain ${i + 1} has an unknown approver level.`);
+    if (levels.length === 2 && LEAVE_LEVELS.indexOf(levels[1]) <= LEAVE_LEVELS.indexOf(levels[0])) fail(`Chain ${i + 1}: step 2 must be a higher level than step 1.`);
+    return { unitType, levels: [...levels] };
+  });
+}
+// The first release stored unenforced step objects in this column; only chain entries count.
+const storedChains = row => (Array.isArray(row?.steps) ? row.steps.filter(c => c && Array.isArray(c.levels)) : []);
 
 function present(processType, row) {
   return {
@@ -38,6 +60,7 @@ function present(processType, row) {
     isActive: row ? Boolean(row.isActive) : true,
     leaveRoutingMode: row?.leaveRoutingMode || 'STRICT_SINGLE_HOLDER',
     transferStrictSeparation: Boolean(row?.transferStrictSeparation),
+    ...(processType === 'LEAVE' ? { chains: storedChains(row) } : {}),
     isCustom: Boolean(row),
     updatedAt: row?.updatedAt || null,
   };
@@ -72,7 +95,7 @@ async function listWorkflows(organizationId) {
   return {
     workflows,
     transferMatrix,
-    catalog: { processTypes: PROCESS_TYPES, leaveRoutingModes: OrgApprovalWorkflow.LEAVE_ROUTING_MODES },
+    catalog: { processTypes: PROCESS_TYPES, leaveRoutingModes: OrgApprovalWorkflow.LEAVE_ROUTING_MODES, leaveLevels: LEAVE_LEVELS, unitTypes: UNIT_TYPES },
   };
 }
 
@@ -85,18 +108,21 @@ async function upsertWorkflow({ organizationId, processType, data, actor }) {
     if (!setting.fields.includes(key)) fail(`Unsupported field for ${processType}: ${key}.`);
   }
 
-  const name = String(data.name ?? setting.name).trim();
+  // Partial update: fields not sent keep their saved value, so changing the routing mode never wipes chains.
+  const existing = await OrgApprovalWorkflow.findOne({ where: { organizationId, processType } });
+  const name = String(data.name ?? existing?.name ?? setting.name).trim();
   if (!name || name.length > 160) fail('Workflow name must be 1–160 characters.');
-  const leaveRoutingMode = data.leaveRoutingMode ?? 'STRICT_SINGLE_HOLDER';
+  const leaveRoutingMode = data.leaveRoutingMode ?? existing?.leaveRoutingMode ?? 'STRICT_SINGLE_HOLDER';
   if (!OrgApprovalWorkflow.LEAVE_ROUTING_MODES.includes(leaveRoutingMode)) fail('Invalid leaveRoutingMode.');
   if (data.transferStrictSeparation !== undefined && typeof data.transferStrictSeparation !== 'boolean') fail('transferStrictSeparation must be true or false.');
   if (data.isActive !== undefined && typeof data.isActive !== 'boolean') fail('isActive must be true or false.');
 
   const values = {
     name,
-    isActive: data.isActive ?? true,
+    isActive: data.isActive ?? existing?.isActive ?? true,
     leaveRoutingMode,
-    transferStrictSeparation: data.transferStrictSeparation ?? false,
+    transferStrictSeparation: data.transferStrictSeparation ?? existing?.transferStrictSeparation ?? false,
+    steps: data.chains !== undefined ? normalizeChains(data.chains) : storedChains(existing),
     updatedBy: actor?.id || null,
   };
   const [row, created] = await OrgApprovalWorkflow.findOrCreate({
@@ -111,7 +137,7 @@ async function upsertWorkflow({ organizationId, processType, data, actor }) {
     action: 'org.approval_workflow.upsert',
     targetType: 'org_approval_workflow',
     targetId: String(row.id),
-    details: { processType, leaveRoutingMode, transferStrictSeparation: values.transferStrictSeparation, isActive: values.isActive },
+    details: { processType, leaveRoutingMode, transferStrictSeparation: values.transferStrictSeparation, isActive: values.isActive, chains: values.steps },
   });
 
   return present(processType, row);
@@ -139,6 +165,14 @@ async function getLeaveRoutingMode(organizationId, transaction) {
     transaction,
   });
   return row?.leaveRoutingMode || 'STRICT_SINGLE_HOLDER';
+}
+
+async function getLeavePolicy(organizationId, transaction) {
+  const row = await OrgApprovalWorkflow.findOne({
+    where: { organizationId, processType: 'LEAVE', isActive: true },
+    transaction,
+  });
+  return { leaveRoutingMode: row?.leaveRoutingMode || 'STRICT_SINGLE_HOLDER', chains: storedChains(row) };
 }
 
 async function isTransferStrictSeparation(organizationId, transaction) {
@@ -242,6 +276,7 @@ module.exports = {
   upsertWorkflow,
   deleteWorkflow,
   getLeaveRoutingMode,
+  getLeavePolicy,
   isTransferStrictSeparation,
   auditLeaveRouting,
 };

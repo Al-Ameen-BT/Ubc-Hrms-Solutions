@@ -129,6 +129,7 @@ export const organizationAccessApi = {
   approvalWorkflows: () => api.get('/org/approval-workflows'),
   saveApprovalWorkflow: (processType, body) => api.put(`/org/approval-workflows/${processType}`, body),
   leaveRoutingAudit: () => api.get('/org/approval-workflows/leave-routing-audit'),
+  previewLeaveChain: body => api.post('/org/approval-workflows/leave-preview', body),
 };
 
 export const canManageCustomRoles = readiness => !!readiness?.ready && readiness.accessControlMode === 'PERMISSIONS';

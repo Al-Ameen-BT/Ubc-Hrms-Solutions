@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { organizationAccessApi } from '../../api/organizationAccess';
@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { Input } from '../../components/ui/Input';
 import { useToast } from '../../components/ui/Toast';
 
 const LEAVE_MODE_META = {
@@ -22,6 +23,108 @@ const LEAVE_MODE_META = {
     desc: 'Automatically escalates along Branch Manager -> Senior Manager -> General Manager when the primary level has no active holder.',
   },
 };
+
+const LEVEL_LABELS = { BRANCH_MANAGER: 'Branch Manager', SENIOR_MANAGER: 'Senior Manager', GENERAL_MANAGER: 'General Manager' };
+const LEVELS = Object.keys(LEVEL_LABELS);
+const CHAIN_ROWS = [
+  ['DEFAULT', null, 'All other branches (default)'],
+  ['HEAD_OFFICE', 'HEAD_OFFICE', 'Head Office units'],
+  ['BRANCH', 'BRANCH', 'Branch units'],
+];
+
+function chainDraft(chains) {
+  return Object.fromEntries(CHAIN_ROWS.map(([key, unitType]) => {
+    const chain = (chains || []).find(c => (c.unitType ?? null) === unitType);
+    return [key, { step1: chain?.levels[0] || '', step2: chain?.levels[1] || '' }];
+  }));
+}
+
+function LeaveChainsCard({ chains, canEdit, saving, onSave }) {
+  const [draft, setDraft] = useState(() => chainDraft(chains));
+  const saved = JSON.stringify(chains || []);
+  useEffect(() => setDraft(chainDraft(JSON.parse(saved))), [saved]);
+  const set = (key, patch) => setDraft(prev => {
+    const row = { ...prev[key], ...patch };
+    if (!row.step1 || LEVELS.indexOf(row.step2) <= LEVELS.indexOf(row.step1)) row.step2 = '';
+    return { ...prev, [key]: row };
+  });
+  const save = () => onSave(CHAIN_ROWS
+    .filter(([key]) => draft[key].step1)
+    .map(([key, unitType]) => ({ unitType, levels: [draft[key].step1, draft[key].step2].filter(Boolean) })));
+
+  return (
+    <Card title="Leave Approval Chains">
+      <p style={{ marginBottom: '0.75rem' }}>
+        Choose who approves leave, by the type of unit the employee works in. Step 2 is optional and must be a higher level.
+        A step is moved above the applicant's own level, so a Branch Manager's leave never goes to themselves.
+        Requests keep the chain they were submitted with, even if you change it later.
+      </p>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th className="table-th">Applies to</th>
+              <th className="table-th">Step 1 approver</th>
+              <th className="table-th">Step 2 approver (optional)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CHAIN_ROWS.map(([key, , label]) => (
+              <tr key={key} className="table-row">
+                <td className="table-td">{label}</td>
+                <td className="table-td">
+                  <select className="input" aria-label={`${label} step 1`} disabled={!canEdit} value={draft[key].step1} onChange={e => set(key, { step1: e.target.value })}>
+                    <option value="">{key === 'DEFAULT' ? 'Branch Manager (system default)' : 'Use the default chain'}</option>
+                    {LEVELS.map(level => <option key={level} value={level}>{LEVEL_LABELS[level]}</option>)}
+                  </select>
+                </td>
+                <td className="table-td">
+                  <select className="input" aria-label={`${label} step 2`} disabled={!canEdit || !draft[key].step1} value={draft[key].step2} onChange={e => set(key, { step2: e.target.value })}>
+                    <option value="">No second step</option>
+                    {LEVELS.filter(level => LEVELS.indexOf(level) > LEVELS.indexOf(draft[key].step1)).map(level => <option key={level} value={level}>{LEVEL_LABELS[level]}</option>)}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {canEdit && (
+        <div className="row-actions" style={{ marginTop: '0.75rem' }}>
+          <Button loading={saving} onClick={save}>Save Approval Chains</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function LeaveChainPreview() {
+  const [employeeCode, setEmployeeCode] = useState('');
+  const preview = useMutation({ mutationFn: body => organizationAccessApi.previewLeaveChain(body) });
+  const result = preview.data;
+  return (
+    <Card title="Check an Employee's Approval Chain">
+      <form
+        onSubmit={e => { e.preventDefault(); if (employeeCode.trim()) preview.mutate({ employeeCode: employeeCode.trim() }); }}
+        style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: '0.75rem' }}
+      >
+        <Input id="leave-preview-code" label="Employee code" value={employeeCode} onChange={e => setEmployeeCode(e.target.value)} />
+        <Button type="submit" variant="secondary" loading={preview.isPending}>Show approvers</Button>
+      </form>
+      {preview.error && <div className="auth-error" role="alert">{preview.error.message}</div>}
+      {result && !result.resolvable && (
+        <div className="auth-error" role="alert">This employee's leave cannot be routed today: {result.message}</div>
+      )}
+      {result?.resolvable && (
+        <ol style={{ margin: 0, paddingLeft: '1.25rem' }}>
+          {result.steps.map(step => (
+            <li key={step.stepOrder}>{LEVEL_LABELS[step.level] || step.level}: <strong>{step.approverName || `User #${step.approverUserId}`}</strong></li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
 
 const TABS = [
   ['leave-routing', 'Strict Single-Holder Leave Routing'],
@@ -146,6 +249,15 @@ export function ApprovalWorkflowsPage() {
               })}
             </div>
           </Card>
+
+          <LeaveChainsCard
+            chains={leaveWorkflow?.chains}
+            canEdit={canEdit}
+            saving={saveMutation.isPending}
+            onSave={chains => saveMutation.mutate({ processType: 'LEAVE', body: { chains } })}
+          />
+
+          <LeaveChainPreview />
 
           <Card
             title="Branch-by-Branch Leave Routing Audit"

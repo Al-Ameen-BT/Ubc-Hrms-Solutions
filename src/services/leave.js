@@ -24,7 +24,7 @@ const { Op } = require('sequelize');
 const { todayIST } = require('./orgAccess');
 const { effectiveAccess, can, scopedWhere } = require('./accessControl');
 const { getSettings } = require('./payrollSettings');
-const { getLeaveRoutingMode } = require('./approvalWorkflows');
+const { getLeavePolicy } = require('./approvalWorkflows');
 const { yearLabelFor, leaveYearLabelFor } = require('./dateUtils');
 
 class LeaveError extends Error {
@@ -294,49 +294,65 @@ function inclusiveDays(fromDate, toDate) {
 }
 
 const currentResponsibility = date => ({ status: 'ACTIVE', effectiveFrom: { [Op.lte]: date }, [Op.or]: [{ effectiveTo: null }, { effectiveTo: { [Op.gte]: date } }] });
-async function selectedLeaveApprover(employee, submittedBy, transaction) {
+const LADDER = ['BRANCH_MANAGER', 'SENIOR_MANAGER', 'GENERAL_MANAGER'];
+
+// Resolves the ordered approvers for one employee: the organisation's chain for the
+// employee's unit type (default: one Branch Manager step), each step raised above the
+// applicant's own responsibility, every step a separate, active, in-scope approver.
+async function leaveApprovalChain(employee, submittedBy, transaction) {
   const date = todayIST(), organizationId = employee.organizationId;
-  const routingMode = await getLeaveRoutingMode(organizationId, transaction);
+  const { leaveRoutingMode: routingMode, chains } = await getLeavePolicy(organizationId, transaction);
   const placements = await EmployeeOrganizationAssignment.findAll({ where: { organizationId, employeeId: employee.id, ...currentResponsibility(date) }, transaction, lock: transaction.LOCK.UPDATE });
-  if (placements.length !== 1 || !await OrganizationBranch.count({ where: { id: placements[0].branchId, organizationId, status: 'ACTIVE' }, transaction })) throw new LeaveError('A current branch assignment is required to select an approver.', 409);
-  const branchId = placements[0].branchId;
+  const branch = placements.length === 1 && await OrganizationBranch.findOne({ where: { id: placements[0].branchId, organizationId, status: 'ACTIVE' }, transaction });
+  if (!branch) throw new LeaveError('A current branch assignment is required to select an approver.', 409);
   const responsibilities = await OrganizationResponsibilityAssignment.findAll({ where: { organizationId, ...currentResponsibility(date) }, transaction, lock: transaction.LOCK.UPDATE });
-  const inScope = row => row.scopeType === 'ORGANISATION' || row.scopeType === 'BRANCH' && String(row.branchId) === String(branchId);
+  const inScope = row => row.scopeType === 'ORGANISATION' || row.scopeType === 'BRANCH' && String(row.branchId) === String(branch.id);
   const own = responsibilities.filter(row => String(row.employeeId) === String(employee.id) && inScope(row));
-  const ladder = ['BRANCH_MANAGER', 'SENIOR_MANAGER', 'GENERAL_MANAGER'];
   const startIdx = own.some(row => row.responsibility === 'SENIOR_MANAGER') ? 2 : own.some(row => row.responsibility === 'BRANCH_MANAGER') ? 1 : 0;
+  const strict = routingMode !== 'FIRST_ELIGIBLE_HOLDER';
 
-  let holders = responsibilities.filter(row => row.responsibility === ladder[startIdx] && inScope(row));
-  if (!holders.length && routingMode === 'ESCALATE_ON_VACANCY') {
-    for (let i = startIdx + 1; i < ladder.length; i++) {
-      const nextHolders = responsibilities.filter(row => row.responsibility === ladder[i] && inScope(row));
-      if (nextHolders.length) {
-        holders = nextHolders;
-        break;
+  const levels = (chains.find(c => c.unitType && c.unitType === branch.unitType) || chains.find(c => !c.unitType) || { levels: ['BRANCH_MANAGER'] }).levels;
+  const chain = [];
+  let floor = startIdx;
+  for (const level of levels) {
+    const idx = Math.max(LADDER.indexOf(level), floor);
+    if (idx >= LADDER.length) break; // nobody above General Manager: the chain ends at the top of the ladder
+    floor = idx + 1;
+
+    let holders = responsibilities.filter(row => row.responsibility === LADDER[idx] && inScope(row));
+    if (!holders.length && routingMode === 'ESCALATE_ON_VACANCY') {
+      for (let i = idx + 1; i < LADDER.length && !holders.length; i++) holders = responsibilities.filter(row => row.responsibility === LADDER[i] && inScope(row));
+    }
+    if (strict && holders.length !== 1) throw new LeaveError(`Exactly one current in-scope approver (${LADDER[idx]}) is required.`, 409);
+    if (!holders.length) throw new LeaveError(`No current in-scope approver (${LADDER[idx]}) is available.`, 409);
+
+    let approverUserId = null, duplicate = false;
+    for (const holder of [...holders].sort((a, b) => a.id - b.id)) {
+      const users = await User.findAll({ where: { organizationId, employeeId: holder.employeeId, status: 'ACTIVE', ...(holder.userId ? { id: holder.userId } : {}) }, transaction, lock: transaction.LOCK.UPDATE });
+      if (users.length !== 1 || String(holder.employeeId) === String(employee.id) || String(users[0].id) === String(submittedBy)) {
+        if (strict) throw new LeaveError('A separate active linked approver is required.', 409);
+        continue;
       }
+      if (chain.some(step => String(step.approverUserId) === String(users[0].id))) {
+        duplicate = true;
+        if (strict) break;
+        continue;
+      }
+      const access = await effectiveAccess(users[0].id, date, transaction);
+      if (!can(access, 'leave.approve') || !await Employee.count({ where: { [Op.and]: [{ id: employee.id }, scopedWhere(access, 'leave.approve', 'Employee')] }, transaction })) {
+        if (strict) throw new LeaveError('The selected approver is outside the permitted scope.', 409);
+        continue;
+      }
+      approverUserId = users[0].id;
+      break;
     }
+    if (approverUserId) chain.push({ level: LADDER[idx], approverUserId, decision: null, decidedAt: null });
+    else if (duplicate && routingMode === 'STRICT_SINGLE_HOLDER') throw new LeaveError('Each approval step needs a different approver.', 409);
+    else if (!duplicate) throw new LeaveError('A separate active linked approver is required.', 409);
+    // Non-strict modes: a step that resolves to someone already in the chain is merged into their earlier step.
   }
-
-  if (routingMode !== 'FIRST_ELIGIBLE_HOLDER' && holders.length !== 1) {
-    throw new LeaveError('Exactly one current in-scope approver is required.', 409);
-  }
-  if (!holders.length) throw new LeaveError('Exactly one current in-scope approver is required.', 409);
-
-  const orderedHolders = [...holders].sort((a, b) => a.id - b.id);
-  for (const holder of orderedHolders) {
-    const users = await User.findAll({ where: { organizationId, employeeId: holder.employeeId, status: 'ACTIVE', ...(holder.userId ? { id: holder.userId } : {}) }, transaction, lock: transaction.LOCK.UPDATE });
-    if (users.length !== 1 || String(holder.employeeId) === String(employee.id) || String(users[0].id) === String(submittedBy)) {
-      if (routingMode !== 'FIRST_ELIGIBLE_HOLDER') throw new LeaveError('A separate active linked approver is required.', 409);
-      continue;
-    }
-    const access = await effectiveAccess(users[0].id, date, transaction);
-    if (!can(access, 'leave.approve') || !await Employee.count({ where: { [Op.and]: [{ id: employee.id }, scopedWhere(access, 'leave.approve', 'Employee')] }, transaction })) {
-      if (routingMode !== 'FIRST_ELIGIBLE_HOLDER') throw new LeaveError('The selected approver is outside the permitted scope.', 409);
-      continue;
-    }
-    return users[0].id;
-  }
-  throw new LeaveError('A separate active linked approver is required.', 409);
+  if (!chain.length) throw new LeaveError('A separate active linked approver is required.', 409);
+  return chain;
 }
 
 async function applyLeave(employee, { leaveTypeId, fromDate, toDate, reason }, userId) {
@@ -365,11 +381,11 @@ async function applyLeave(employee, { leaveTypeId, fromDate, toDate, reason }, u
     const org = await Organization.findByPk(employee.organizationId, { transaction, lock: transaction.LOCK.UPDATE });
     const currentEmployee = await Employee.findOne({ where: { id: employee.id, organizationId: org.id, status: 'ACTIVE' }, transaction, lock: transaction.LOCK.UPDATE });
     if (!currentEmployee) throw new LeaveError('Employee not found.', 404);
-    const selectedApproverUserId = org.accessControlMode === 'PERMISSIONS' && leaveType.requiresApproval ? await selectedLeaveApprover(currentEmployee, userId, transaction) : null;
+    const approvalChain = org.accessControlMode === 'PERMISSIONS' && leaveType.requiresApproval ? await leaveApprovalChain(currentEmployee, userId, transaction) : null;
     const application = await LeaveApplication.create({
       employeeId: employee.id, leaveTypeId: leaveType.id, fromDate, toDate, days,
       reason: reason ? String(reason).slice(0, 500) : null, appliedBy: userId || null,
-      selectedApproverUserId, status: 'PENDING',
+      selectedApproverUserId: approvalChain ? approvalChain[0].approverUserId : null, approvalChain, status: 'PENDING',
     }, { transaction });
     if (!leaveType.requiresApproval) await settleApproval(application, leaveType, employee, 'APPROVED', userId, null, transaction);
     return application;
@@ -416,6 +432,22 @@ async function decideLeave(application, decision, userId, reason) {
     }
     const leaveType = await LeaveType.findOne({ where: { id: application.leaveTypeId, organizationId: org.id }, transaction });
     if (!leaveType) throw new LeaveError('Leave type not found.', 404);
+    const chain = Array.isArray(application.approvalChain) ? application.approvalChain : null;
+    const current = chain ? chain.findIndex(step => step.decision == null) : -1;
+    if (current >= 0) {
+      // The chain was fixed at submission; later policy edits never change it.
+      const next = chain.map((step, i) => (i === current ? { ...step, decision, decidedAt: new Date().toISOString(), decidedBy: userId } : step));
+      const nextStep = decision === 'APPROVED' ? next[current + 1] : null;
+      if (nextStep) {
+        const [changed] = await LeaveApplication.update(
+          { approvalChain: next, selectedApproverUserId: nextStep.approverUserId },
+          { where: { id: application.id, status: 'PENDING', selectedApproverUserId: userId }, transaction },
+        );
+        if (!changed) throw new LeaveError('This application has already been decided.', 409);
+        return application.reload({ transaction });
+      }
+      await LeaveApplication.update({ approvalChain: next }, { where: { id: application.id }, transaction });
+    }
     return settleApproval(application, leaveType, employee, decision, userId, reason, transaction);
   });
 }
@@ -631,7 +663,7 @@ module.exports = {
   LeaveError, DEFAULT_LEAVE_TYPES, seedDefaultLeaveTypes,
   createType, updateType, currentYearLabel,
   accrueForMonth, applyLeave, decideLeave, cancelLeave, balancesFor,
-  inclusiveDays,
+  inclusiveDays, leaveApprovalChain,
   getLeaveSettings, updateLeaveSettings, calculateLeaveBreakdown, isWeekendDay,
   previewLeaveYearEndRollover, executeLeaveYearEndRollover, listLeaveYearEndSnapshots,
 };
