@@ -21,6 +21,8 @@ const LeaveApplication = sequelize.define('LeaveApplication', {
   selectedApproverUserId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true, field: 'selected_approver_user_id' },
   // Ordered approval steps fixed at submission: [{ level, approverUserId, decision, decidedAt, decidedBy }].
   approvalChain: { type: DataTypes.JSON, allowNull: true, field: 'approval_chain' },
+  // When the current approver's 3-day window ends; null = no deadline (no approval needed, or filed before timeouts).
+  approvalDueAt: { type: DataTypes.DATE, allowNull: true, field: 'approval_due_at' },
   decidedBy: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true, field: 'decided_by' },
   decidedAt: { type: DataTypes.DATE, allowNull: true, field: 'decided_at' },
   decisionReason: { type: DataTypes.STRING(500), allowNull: true, field: 'decision_reason' },

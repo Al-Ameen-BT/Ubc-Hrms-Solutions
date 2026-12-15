@@ -177,6 +177,7 @@ const WEB_ROOT = fs.existsSync(path.join(distRoot, 'index.html'))
 // here, outside /api, so <img> and <link rel=icon> can use them directly.
 const brand = require('./services/brandAssets');
 const { scheduleDailyPurge } = require('./services/auditRetention');
+const { scheduleLeaveTimeouts } = require('./services/leave');
 const { findOrgByCode } = require('./routes/public');
 
 app.get(['/assets/platform/favicon', '/favicon.ico'], async (req, res, next) => {
@@ -497,6 +498,7 @@ if (require.main === module) {
     console.log(`ucb-hrms-payroll listening on port ${PORT} (dialect: ${sequelize.getDialect()})`);
     console.log(`web console root: ${WEB_ROOT}`);
     scheduleDailyPurge();
+    scheduleLeaveTimeouts();
   }));
 }
 

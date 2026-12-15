@@ -19,12 +19,13 @@
  * figure is editable per organisation once created.
  */
 
-const { sequelize, LeaveType, OrgLeaveSetting, OrganizationHoliday, EmployeeLeaveBalance, LeaveApplication, Employee, OrgPayrollSetting, Organization, User, OrganizationBranch, EmployeeOrganizationAssignment, OrganizationResponsibilityAssignment, LeaveYearEndSnapshot } = require('../models');
+const { sequelize, LeaveType, OrgLeaveSetting, OrganizationHoliday, EmployeeLeaveBalance, LeaveApplication, Employee, OrgPayrollSetting, Organization, User, OrganizationBranch, EmployeeOrganizationAssignment, OrganizationResponsibilityAssignment, LeaveYearEndSnapshot, AuditLog } = require('../models');
 const { Op } = require('sequelize');
 const { todayIST } = require('./orgAccess');
 const { effectiveAccess, can, scopedWhere } = require('./accessControl');
 const { getSettings } = require('./payrollSettings');
 const { getLeavePolicy } = require('./approvalWorkflows');
+const { notifyEmployees } = require('./notifications');
 const { yearLabelFor, leaveYearLabelFor } = require('./dateUtils');
 
 class LeaveError extends Error {
@@ -295,6 +296,10 @@ function inclusiveDays(fromDate, toDate) {
 
 const currentResponsibility = date => ({ status: 'ACTIVE', effectiveFrom: { [Op.lte]: date }, [Op.or]: [{ effectiveTo: null }, { effectiveTo: { [Op.gte]: date } }] });
 const LADDER = ['BRANCH_MANAGER', 'SENIOR_MANAGER', 'GENERAL_MANAGER'];
+// Each approver gets 3 days from the moment the request reaches them.
+const APPROVAL_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+const TIMEOUT_REASON = 'Timed out: no decision within 3 days.';
+const approvalDue = () => new Date(Date.now() + APPROVAL_WINDOW_MS);
 
 // Resolves the ordered approvers for one employee: the organisation's chain for the
 // employee's unit type (default: one Branch Manager step), each step raised above the
@@ -386,6 +391,7 @@ async function applyLeave(employee, { leaveTypeId, fromDate, toDate, reason }, u
       employeeId: employee.id, leaveTypeId: leaveType.id, fromDate, toDate, days,
       reason: reason ? String(reason).slice(0, 500) : null, appliedBy: userId || null,
       selectedApproverUserId: approvalChain ? approvalChain[0].approverUserId : null, approvalChain, status: 'PENDING',
+      approvalDueAt: leaveType.requiresApproval ? approvalDue() : null,
     }, { transaction });
     if (!leaveType.requiresApproval) await settleApproval(application, leaveType, employee, 'APPROVED', userId, null, transaction);
     return application;
@@ -421,6 +427,7 @@ async function decideLeave(application, decision, userId, reason) {
   return sequelize.transaction(async transaction => {
     await application.reload({ transaction, lock: transaction.LOCK.UPDATE });
     if (application.status !== 'PENDING') throw new LeaveError(`This application is already ${application.status}.`, 409);
+    if (application.approvalDueAt && new Date(application.approvalDueAt) <= new Date()) throw new LeaveError('This request timed out: no decision was made within 3 days.', 409);
     const employee = await Employee.findByPk(application.employeeId, { transaction, lock: transaction.LOCK.UPDATE });
     const org = employee && await Organization.findByPk(employee.organizationId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!org) throw new LeaveError('Employee not found.', 404);
@@ -440,7 +447,7 @@ async function decideLeave(application, decision, userId, reason) {
       const nextStep = decision === 'APPROVED' ? next[current + 1] : null;
       if (nextStep) {
         const [changed] = await LeaveApplication.update(
-          { approvalChain: next, selectedApproverUserId: nextStep.approverUserId },
+          { approvalChain: next, selectedApproverUserId: nextStep.approverUserId, approvalDueAt: approvalDue() },
           { where: { id: application.id, status: 'PENDING', selectedApproverUserId: userId }, transaction },
         );
         if (!changed) throw new LeaveError('This application has already been decided.', 409);
@@ -450,6 +457,47 @@ async function decideLeave(application, decision, userId, reason) {
     }
     return settleApproval(application, leaveType, employee, decision, userId, reason, transaction);
   });
+}
+
+// Closes every pending request whose approval window has passed. Safe to run on several
+// servers at once: each row is closed by a conditional update, so only one run wins it.
+async function expireOverdueLeaveApplications(now = new Date()) {
+  const overdue = await LeaveApplication.findAll({
+    where: { status: 'PENDING', approvalDueAt: { [Op.lte]: now } },
+    include: [{ model: Employee, attributes: ['id', 'organizationId'] }],
+    order: [['id', 'ASC']],
+    limit: 500, // shortcut: 500 per run every 15 minutes; batch larger backlogs if one org ever exceeds it
+  });
+  let expired = 0;
+  for (const application of overdue) {
+    await sequelize.transaction(async transaction => {
+      const [changed] = await LeaveApplication.update(
+        { status: 'REJECTED', decidedBy: null, decidedAt: now, decisionReason: TIMEOUT_REASON },
+        { where: { id: application.id, status: 'PENDING', approvalDueAt: { [Op.lte]: now } }, transaction },
+      );
+      if (!changed) return;
+      expired += 1;
+      const organizationId = application.Employee.organizationId;
+      await AuditLog.create({ organizationId, actorUserId: null, action: 'leave_application.timeout', targetType: 'leave_application', targetId: String(application.id), details: { selectedApproverUserId: application.selectedApproverUserId, approvalDueAt: application.approvalDueAt } }, { transaction });
+      await notifyEmployees({
+        organizationId,
+        employeeIds: [application.employeeId],
+        title: 'Leave request timed out',
+        message: `Your leave request for ${application.fromDate} to ${application.toDate} was not decided within 3 days and has been closed. Please apply again if you still need the leave.`,
+      }, transaction);
+    });
+  }
+  return { expired };
+}
+
+function scheduleLeaveTimeouts() {
+  const run = () => {
+    expireOverdueLeaveApplications()
+      .then(({ expired }) => { if (expired) console.log(`[leave] timed out ${expired} request(s) with no decision within 3 days.`); })
+      .catch(err => console.error(`[leave] timeout sweep failed: ${err.message}`));
+  };
+  run();
+  return setInterval(run, 15 * 60 * 1000);
 }
 
 async function cancelLeave(application, userId) {
@@ -663,7 +711,7 @@ module.exports = {
   LeaveError, DEFAULT_LEAVE_TYPES, seedDefaultLeaveTypes,
   createType, updateType, currentYearLabel,
   accrueForMonth, applyLeave, decideLeave, cancelLeave, balancesFor,
-  inclusiveDays, leaveApprovalChain,
+  inclusiveDays, leaveApprovalChain, expireOverdueLeaveApplications, scheduleLeaveTimeouts,
   getLeaveSettings, updateLeaveSettings, calculateLeaveBreakdown, isWeekendDay,
   previewLeaveYearEndRollover, executeLeaveYearEndRollover, listLeaveYearEndSnapshots,
 };

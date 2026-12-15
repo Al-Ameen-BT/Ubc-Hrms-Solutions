@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { leaveApi } from '../../api/extended';
 import { masterDataApi, fmt } from '../../api/client';
+import { leaveTimedOut } from '../../api/employee';
 import { useToast } from '../../components/ui/Toast';
 import { Card } from '../../components/ui/Card';
 import { Table } from '../../components/ui/Table';
@@ -226,7 +227,15 @@ export function LeavePage() {
     { field: 'fromDate', label: 'From', mono: true, render: (r) => fmt.date(r.fromDate) },
     { field: 'toDate', label: 'To', mono: true, render: (r) => fmt.date(r.toDate) },
     { field: 'days', label: 'Days Deducted', mono: true, align: 'right' },
-    { field: 'status', label: 'Status', render: (r) => <Badge variant={r.status === 'APPROVED' ? 'success' : r.status === 'REJECTED' ? 'danger' : 'warning'}>{r.status}</Badge> },
+    {
+      field: 'status', label: 'Status',
+      render: (r) => (
+        <>
+          <Badge variant={r.status === 'APPROVED' ? 'success' : r.status === 'REJECTED' ? 'danger' : 'warning'}>{leaveTimedOut(r) ? 'TIMED OUT' : r.status}</Badge>
+          {r.status === 'PENDING' && r.approvalDueAt && <small> · decide by {fmt.dateTime(r.approvalDueAt)}</small>}
+        </>
+      ),
+    },
     {
       field: 'actions', label: '', sortable: false,
       render: (r) => (r.status === 'PENDING' ? (

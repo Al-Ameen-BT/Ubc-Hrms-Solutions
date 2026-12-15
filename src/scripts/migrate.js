@@ -159,6 +159,7 @@ const COLUMN_STEPS = [
   ['arrears_case', 'plan_approved_at', ArrearsCase.rawAttributes.planApprovedAt],
   ['leave_application', 'selected_approver_user_id', LeaveApplication.rawAttributes.selectedApproverUserId],
   ['leave_application', 'approval_chain', LeaveApplication.rawAttributes.approvalChain],
+  ['leave_application', 'approval_due_at', LeaveApplication.rawAttributes.approvalDueAt],
   // Organisation access is opt-in; identifiers remain unmapped until explicitly resolved.
   ['organization', 'access_control_mode', Organization.rawAttributes.accessControlMode],
   ['organization', 'brand_palette', Organization.rawAttributes.brandPalette],

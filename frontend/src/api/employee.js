@@ -62,3 +62,6 @@ export const employeeAdminApi = {
   cyberSecurityCompliance: () => api.get('/org/cyber-security/compliance'),
   updateCyberSecuritySettings: (data) => api.put('/org/cyber-security/settings', data),
 };
+
+// The server closes undecided leave after 3 days as REJECTED with no decider and a "Timed out" reason.
+export const leaveTimedOut = row => row.status === 'REJECTED' && !row.decidedBy && /^Timed out/.test(row.decisionReason || '');

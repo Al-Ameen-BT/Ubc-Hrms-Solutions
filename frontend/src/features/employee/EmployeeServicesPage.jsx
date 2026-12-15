@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { employeeApi } from '../../api/employee';
+import { employeeApi, leaveTimedOut } from '../../api/employee';
 import { fmt } from '../../api/client';
 import { assertUploadable, readFileAsDataUrl, ACCEPTED_UPLOAD_TYPES } from '../../lib/files';
 import { Card } from '../../components/ui/Card';
@@ -21,7 +21,7 @@ const labels = { payslips: 'My Payslips', leave: 'My Leave', policies: 'Bank Pol
 const bankTime = value => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 const dateNow = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 function Notice({ error }) { return error ? <p className="auth-error" role="alert">{error}</p> : null; }
-function Status({ value }) { return <Badge variant={['APPROVED', 'PAID'].includes(value) ? 'success' : ['REJECTED', 'WITHDRAWN'].includes(value) ? 'danger' : 'warning'}>{value}</Badge>; }
+function Status({ value }) { return <Badge variant={['APPROVED', 'PAID'].includes(value) ? 'success' : ['REJECTED', 'WITHDRAWN', 'TIMED OUT'].includes(value) ? 'danger' : 'warning'}>{value}</Badge>; }
 
 function WorkplacePhoto({ path, name }) {
   const [url, setUrl] = useState('');
@@ -61,7 +61,7 @@ function Leave() {
   const cancel = useMutation({ mutationFn: employeeApi.cancelLeave, onSuccess: refresh, onError: e => setError(e.message) });
   return <><Notice error={error || balanceError?.message || appsError?.message} /><Card title="Request leave"><form onSubmit={e => { e.preventDefault(); apply.mutate(form); }} className="ess-form"><div className="field"><label className="field-label" htmlFor="my-leave-type">Leave type</label><select id="my-leave-type" className="input" required value={form.leaveTypeId} onChange={e => setForm({ ...form, leaveTypeId: e.target.value })}><option value="">Choose a type</option>{(types?.rows || []).map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></div><Input id="my-leave-from" label="From" type="date" required value={form.fromDate} onChange={e => setForm({ ...form, fromDate: e.target.value })} /><Input id="my-leave-to" label="To" type="date" required value={form.toDate} onChange={e => setForm({ ...form, toDate: e.target.value })} /><Input id="my-leave-reason" label="Reason" value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} /><Button type="submit" loading={apply.isPending}>Submit request</Button></form></Card>
     <Card title="Balances"><div className="ess-scroll"><table className="table"><thead><tr><th>Leave type</th><th>Closing balance</th></tr></thead><tbody>{(balances?.rows || []).map(row => <tr key={row.id}><td>{row.LeaveType?.name}</td><td>{Number(row.closingBalance)} days</td></tr>)}</tbody></table></div>{!(balances?.rows || []).length && <EmptyState title="No balances recorded" />}</Card>
-    <Card title="Requests"><div className="ess-scroll"><table className="table"><thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th></th></tr></thead><tbody>{(applications?.rows || []).map(row => <tr key={row.id}><td>{row.LeaveType?.name}</td><td>{fmt.date(row.fromDate)} – {fmt.date(row.toDate)}</td><td>{Number(row.days)}</td><td><Status value={row.status} /></td><td>{row.status === 'PENDING' && <Button size="sm" variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate(row.id)}>Withdraw</Button>}</td></tr>)}</tbody></table></div>{!(applications?.rows || []).length && <EmptyState title="No leave requests yet" />}</Card></>;
+    <Card title="Requests"><div className="ess-scroll"><table className="table"><thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th></th></tr></thead><tbody>{(applications?.rows || []).map(row => <tr key={row.id}><td>{row.LeaveType?.name}</td><td>{fmt.date(row.fromDate)} – {fmt.date(row.toDate)}</td><td>{Number(row.days)}</td><td><Status value={leaveTimedOut(row) ? 'TIMED OUT' : row.status} />{row.status === 'PENDING' && row.approvalDueAt && <small> · decision due by {fmt.dateTime(row.approvalDueAt)}</small>}{leaveTimedOut(row) && <small> · no decision within 3 days; apply again if needed</small>}</td><td>{row.status === 'PENDING' && <Button size="sm" variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate(row.id)}>Withdraw</Button>}</td></tr>)}</tbody></table></div>{!(applications?.rows || []).length && <EmptyState title="No leave requests yet" />}</Card></>;
 }
 
 function Policies() {

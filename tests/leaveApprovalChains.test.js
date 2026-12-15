@@ -21,6 +21,9 @@ const {
   OrganizationRolePermission,
   UserRoleAssignment,
   UserRoleBranch,
+  LeaveApplication,
+  UserNotification,
+  AuditLog,
 } = require('../src/models');
 const { signToken } = require('../src/services/authService');
 const { bootstrapOrganizationAccess } = require('../src/services/accessBootstrap');
@@ -219,4 +222,54 @@ test('preview shows the same chain an application would get, or why it cannot be
 
   assert.equal((await call(f.admin, '/org/approval-workflows/leave-preview', 'POST', { employeeCode: 'NOPE' })).status, 404);
   assert.equal((await call(f.admin, '/org/approval-workflows/leave-preview', 'POST', {})).status, 400);
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+test('each approver has 3 days: the deadline resets per step and late decisions are refused', async () => {
+  const f = await chainOrg();
+  await call(f.admin, '/org/approval-workflows/LEAVE', 'PUT', { chains: [{ levels: ['BRANCH_MANAGER', 'SENIOR_MANAGER'] }] });
+  const clerk = await f.staff(f.branch);
+  const applied = await f.apply(clerk, DAY.mon);
+  const due1 = new Date(applied.body.data.approvalDueAt).getTime();
+  assert.ok(Math.abs(due1 - (Date.now() + 3 * DAY_MS)) < 60 * 1000);
+
+  // Pretend the branch manager acted near the end of their window; step 2 gets a fresh 3 days.
+  await LeaveApplication.update({ approvalDueAt: new Date(Date.now() + 60 * 1000) }, { where: { id: applied.body.data.id } });
+  const step1 = await f.decide(f.bm, applied.body.data.id, 'APPROVED');
+  assert.equal(step1.status, 200);
+  assert.ok(new Date(step1.body.data.approvalDueAt).getTime() > Date.now() + 3 * DAY_MS - 60 * 1000);
+
+  // Window passed but the sweep has not run yet: the decision is still refused.
+  await LeaveApplication.update({ approvalDueAt: new Date(Date.now() - 1000) }, { where: { id: applied.body.data.id } });
+  const late = await f.decide(f.sm, applied.body.data.id, 'APPROVED');
+  assert.equal(late.status, 409);
+  assert.match(late.body.message, /timed out/);
+});
+
+test('the timeout sweep closes only overdue requests, once, and tells the employee', async () => {
+  const { expireOverdueLeaveApplications } = require('../src/services/leave');
+  const f = await chainOrg();
+  const clerk = await f.staff(f.branch);
+  await expireOverdueLeaveApplications(); // the sweep is global: close leftovers from earlier tests first
+  const id = (await f.apply(clerk, DAY.tue)).body.data.id;
+
+  assert.equal((await expireOverdueLeaveApplications(new Date(Date.now() + 2 * DAY_MS))).expired, 0);
+  const notesBefore = await UserNotification.count({ where: { userId: clerk.user.id } });
+  assert.equal((await LeaveApplication.findByPk(id)).status, 'PENDING');
+
+  // A second sweep over the same rows (another server, or a retry) must not close it again.
+  // In-memory SQLite cannot run two transactions at once, so the runs are sequential here;
+  // the guard is the conditional UPDATE ... WHERE status = 'PENDING'.
+  const later = new Date(Date.now() + 3 * DAY_MS + 60 * 1000);
+  assert.ok((await expireOverdueLeaveApplications(later)).expired >= 1); // global sweep: other tests' requests are due too
+  assert.equal((await expireOverdueLeaveApplications(later)).expired, 0);
+
+  const row = await LeaveApplication.findByPk(id);
+  assert.equal(row.status, 'REJECTED');
+  assert.equal(row.decidedBy, null);
+  assert.match(row.decisionReason, /Timed out/);
+  assert.equal(await UserNotification.count({ where: { userId: clerk.user.id } }), notesBefore + 1);
+  assert.equal(await AuditLog.count({ where: { action: 'leave_application.timeout', targetId: String(id) } }), 1);
+  assert.equal((await f.decide(f.bm, id, 'APPROVED')).status, 409);
 });
