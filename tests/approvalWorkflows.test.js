@@ -78,36 +78,36 @@ async function setupOrg() {
   return { n, org, branch, post, admin };
 }
 
-test('Custom multi-step approval chains can be saved, simulated, and reset', async () => {
-  const { admin, branch } = await setupOrg();
+test('Only enforced settings are configurable: unenforced chains, amounts and processes are rejected', async () => {
+  const { admin } = await setupOrg();
 
   const initial = await call(admin, '/org/approval-workflows');
   assert.equal(initial.status, 200);
-  assert.equal(initial.body.data.workflows.length, 6);
+  assert.deepEqual(initial.body.data.workflows.map(w => w.processType), ['LEAVE', 'TRANSFER']);
+  assert.equal(initial.body.data.workflows[0].steps, undefined);
 
-  const updated = await call(admin, '/org/approval-workflows/EXPENSE_CLAIM', 'PUT', {
-    name: 'High-Value Expense Chain',
-    isActive: true,
-    minAmount: 5000,
-    maxAmount: 100000,
-    steps: [
-      { label: 'Branch Manager Check', approverType: 'RESPONSIBILITY', approverValue: 'BRANCH_MANAGER', scopeType: 'BRANCH' },
-      { label: 'Approving Authority', approverType: 'PERMISSION', approverValue: 'expenses.approve', scopeType: 'ORGANISATION' },
-      { label: 'Accounts Payment', approverType: 'ROLE_TEMPLATE', approverValue: 'ACCOUNTS_OFFICER', scopeType: 'ORGANISATION' },
-    ],
+  // Saving a chain for a process no engine reads must fail loudly, not be silently ignored.
+  assert.equal((await call(admin, '/org/approval-workflows/EXPENSE_CLAIM', 'PUT', { name: 'Expense chain' })).status, 400);
+  assert.equal((await call(admin, '/org/approval-workflows/PAYROLL_RUN', 'DELETE')).status, 400);
+  const withSteps = await call(admin, '/org/approval-workflows/LEAVE', 'PUT', {
+    leaveRoutingMode: 'STRICT_SINGLE_HOLDER',
+    steps: [{ label: 'Branch Manager', approverType: 'RESPONSIBILITY', approverValue: 'BRANCH_MANAGER' }],
   });
-  assert.equal(updated.status, 200);
-  assert.equal(updated.body.data.isCustom, true);
-  assert.equal(updated.body.data.steps.length, 3);
+  assert.equal(withSteps.status, 400);
+  assert.match(withSteps.body.message, /not enforced/);
+  assert.equal((await call(admin, '/org/approval-workflows/TRANSFER', 'PUT', { minAmount: 5000 })).status, 400);
+  assert.equal((await call(admin, '/org/approval-workflows/LEAVE', 'PUT', { transferStrictSeparation: true })).status, 400);
+  assert.equal((await call(admin, '/org/approval-workflows/TRANSFER', 'PUT', { transferStrictSeparation: 'yes' })).status, 400);
+  assert.equal((await call(admin, '/org/approval-workflows/simulate', 'POST', { processType: 'LEAVE' })).status, 404);
 
-  const sim = await call(admin, '/org/approval-workflows/simulate', 'POST', { processType: 'EXPENSE_CLAIM', branchId: branch.id });
-  assert.equal(sim.status, 200);
-  assert.equal(sim.body.data.steps.length, 3);
-  assert.equal(sim.body.data.steps[1].resolvable, true);
+  const saved = await call(admin, '/org/approval-workflows/LEAVE', 'PUT', { leaveRoutingMode: 'ESCALATE_ON_VACANCY' });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.data.isCustom, true);
+  assert.equal(saved.body.data.leaveRoutingMode, 'ESCALATE_ON_VACANCY');
 
-  const reset = await call(admin, '/org/approval-workflows/EXPENSE_CLAIM', 'DELETE');
+  const reset = await call(admin, '/org/approval-workflows/LEAVE', 'DELETE');
   assert.equal(reset.status, 200);
-  assert.equal(reset.body.data.reset, true);
+  assert.equal((await call(admin, '/org/approval-workflows')).body.data.workflows[0].leaveRoutingMode, 'STRICT_SINGLE_HOLDER');
 });
 
 test('Strict single-holder leave routing audit and escalation/multi-holder modes work end-to-end', async () => {
@@ -233,4 +233,34 @@ test('Transfer permission coupling separates transfers.propose and transfers.app
   const aaApprove = await call(aaUser, `/org/transfers/${transferId}/approve`, 'POST', {});
   assert.equal(aaApprove.status, 200);
   assert.equal(aaApprove.body.data.status, 'APPROVED');
+});
+
+test('Enabling strict separation after approval does not block activation of an already approved transfer', async () => {
+  const { n, org, branch, post, admin } = await setupOrg();
+  const destBranch = await OrganizationBranch.create({ organizationId: org.id, code: `BX${n}`, name: 'Dest Branch', status: 'ACTIVE' });
+  const targetEmp = await Employee.create({ organizationId: org.id, empCode: `TX${n}`, name: 'Target', doj: '2021-01-01', postCadreId: post.id, branchId: branch.id });
+  await EmployeeOrganizationAssignment.create({ organizationId: org.id, employeeId: targetEmp.id, branchId: branch.id, effectiveFrom: '2021-01-01', status: 'ACTIVE' });
+
+  const staff = async (code, roleId) => {
+    const emp = await Employee.create({ organizationId: org.id, empCode: `${code}${n}`, name: code, doj: '2020-01-01', postCadreId: post.id, branchId: branch.id });
+    const user = await User.create({ organizationId: org.id, employeeId: emp.id, name: code, email: `${code.toLowerCase()}${n}@aw.invalid`, role: 'EMPLOYEE', passwordHash: 'x' });
+    await UserRoleAssignment.create({ organizationId: org.id, userId: user.id, roleId, scopeType: 'ORGANISATION', effectiveFrom: todayIST(), status: 'ACTIVE' });
+    return user;
+  };
+  const legacyRole = await OrganizationRole.create({ organizationId: org.id, code: `LEG_ACT_${n}`, name: 'Legacy Transfer', templateCode: 'ORGANISATION_ADMIN', isProtected: false, status: 'ACTIVE' });
+  await OrganizationRolePermission.bulkCreate(['transfers.view', 'transfers.manage'].map(permissionCode => ({ organizationId: org.id, roleId: legacyRole.id, permissionCode })));
+  const legUser = await staff('LGA', legacyRole.id);
+  const hrUser = await staff('HRA', (await OrganizationRole.findOne({ where: { organizationId: org.id, code: 'HR_ADMIN' } })).id);
+
+  // Compatible mode: HR proposes, the transfers.manage-only user approves.
+  const proposed = await call(hrUser, '/org/transfers', 'POST', { employeeId: targetEmp.id, branchId: destBranch.id, effectiveDate: '2026-12-28', reason: 'Rotation' });
+  assert.equal(proposed.status, 201);
+  assert.equal((await call(legUser, `/org/transfers/${proposed.body.data.id}/approve`, 'POST', {})).status, 200);
+
+  // Strict separation is switched on before the effective date.
+  assert.equal((await call(admin, '/org/approval-workflows/TRANSFER', 'PUT', { transferStrictSeparation: true })).status, 200);
+
+  const { activateApprovedTransfers } = require('../src/services/employeeTransfers');
+  const activated = await activateApprovedTransfers('2026-12-28');
+  assert.ok(activated.some(t => String(t.id) === String(proposed.body.data.id)));
 });

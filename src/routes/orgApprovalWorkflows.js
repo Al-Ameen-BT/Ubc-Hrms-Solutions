@@ -27,19 +27,6 @@ router.get('/leave-routing-audit', requireAnyPermission('roles.manage', 'setting
   }
 });
 
-router.post('/simulate', requireAnyPermission('roles.manage', 'settings.view'), async (req, res) => {
-  try {
-    const data = await service.simulateWorkflow({
-      organizationId: req.user.organizationId,
-      processType: req.body?.processType,
-      branchId: req.body?.branchId ? Number(req.body.branchId) : null,
-    });
-    res.json({ data });
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
 router.put('/:processType', requirePermission('roles.manage'), async (req, res) => {
   try {
     const data = await service.upsertWorkflow({

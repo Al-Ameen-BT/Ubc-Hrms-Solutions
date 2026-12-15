@@ -13,6 +13,7 @@ const { sameId } = require('./organizationAccessPolicy');
 const { effectiveAccess, can } = require('./accessControl');
 const { template, permission } = require('./permissionCatalog');
 const { invalidateUserAccess } = require('./userAdmin');
+const { isTransferStrictSeparation } = require('./approvalWorkflows');
 class TransferError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const fail = (message, status) => { throw new TransferError(message, status); };
 const before = date => new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10);
@@ -154,7 +155,6 @@ async function proposeTransfer(input, actor) {
   if (input.compensation) keys(input.compensation, ['catalogueId', 'postCode', 'stageNo']);
   return inTransaction(null, async transaction => {
     await organizationLock(input.organizationId, transaction);
-    const { isTransferStrictSeparation } = require('./approvalWorkflows');
     const strict = await isTransferStrictSeparation(input.organizationId, transaction);
     const preparer = await authorize(actor, input.organizationId, strict ? 'transfers.propose' : ['transfers.propose', 'transfers.manage'], transaction);
     const data = { ...input, employeeId: id(input.employeeId), roleChanges: rolePlan(input.roleChanges), preparedBy: preparer.id };
@@ -207,7 +207,6 @@ async function decide(idValue, actor, decision) {
     const transfer = await owned(Transfer, snapshot.id, snapshot.organizationId, transaction);
     if (transfer.status !== 'PENDING') fail('This transfer has already changed', 409);
     if (sameId(transfer.preparedBy, actor.id) || state.proposal && sameId(state.proposal.preparedBy, actor.id)) fail('A different approving authority must decide this transfer', 403);
-    const { isTransferStrictSeparation } = require('./approvalWorkflows');
     const strict = await isTransferStrictSeparation(transfer.organizationId, transaction);
     const approvePerms = state.proposal?.status === 'PENDING' ? 'compensation.approve' : (strict ? 'transfers.approve' : ['transfers.approve', 'transfers.manage']);
     const decider = await authorize(actor, transfer.organizationId, approvePerms, transaction);
@@ -233,9 +232,9 @@ async function activateApprovedTransfers(at = todayIST(), transaction) {
       const state = await lockedState(snapshot, transaction);
       const transfer = await owned(Transfer, snapshot.id, snapshot.organizationId, transaction);
       if (transfer.status !== 'APPROVED') continue;
-      const { isTransferStrictSeparation } = require('./approvalWorkflows');
-      const strict = await isTransferStrictSeparation(transfer.organizationId, transaction);
-      const approvePerms = state.proposal?.status === 'PENDING' ? 'compensation.approve' : (strict ? 'transfers.approve' : ['transfers.approve', 'transfers.manage']);
+      // Strict separation is checked once, at decision time. Re-checking it here would fail
+      // every transfer approved before the switch was turned on.
+      const approvePerms = state.proposal?.status === 'PENDING' ? 'compensation.approve' : ['transfers.approve', 'transfers.manage'];
       const actor = await authorize({ id: transfer.decidedBy }, transfer.organizationId, approvePerms, transaction);
       if (sameId(transfer.preparedBy, actor.id) || state.proposal && sameId(state.proposal.preparedBy, actor.id)) fail('A different approving authority is required', 403);
       activated.push(await activate(transfer, state, actor, at, transaction));

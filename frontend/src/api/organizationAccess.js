@@ -128,9 +128,7 @@ export const organizationAccessApi = {
   rejectPromotion: (id, body) => api.post(`/org/promotions/${id}/reject`, body),
   approvalWorkflows: () => api.get('/org/approval-workflows'),
   saveApprovalWorkflow: (processType, body) => api.put(`/org/approval-workflows/${processType}`, body),
-  resetApprovalWorkflow: processType => api.delete(`/org/approval-workflows/${processType}`),
   leaveRoutingAudit: () => api.get('/org/approval-workflows/leave-routing-audit'),
-  simulateApprovalWorkflow: body => api.post('/org/approval-workflows/simulate', body),
 };
 
 export const canManageCustomRoles = readiness => !!readiness?.ready && readiness.accessControlMode === 'PERMISSIONS';

@@ -24,6 +24,7 @@ const { Op } = require('sequelize');
 const { todayIST } = require('./orgAccess');
 const { effectiveAccess, can, scopedWhere } = require('./accessControl');
 const { getSettings } = require('./payrollSettings');
+const { getLeaveRoutingMode } = require('./approvalWorkflows');
 const { yearLabelFor, leaveYearLabelFor } = require('./dateUtils');
 
 class LeaveError extends Error {
@@ -295,7 +296,6 @@ function inclusiveDays(fromDate, toDate) {
 const currentResponsibility = date => ({ status: 'ACTIVE', effectiveFrom: { [Op.lte]: date }, [Op.or]: [{ effectiveTo: null }, { effectiveTo: { [Op.gte]: date } }] });
 async function selectedLeaveApprover(employee, submittedBy, transaction) {
   const date = todayIST(), organizationId = employee.organizationId;
-  const { getLeaveRoutingMode } = require('./approvalWorkflows');
   const routingMode = await getLeaveRoutingMode(organizationId, transaction);
   const placements = await EmployeeOrganizationAssignment.findAll({ where: { organizationId, employeeId: employee.id, ...currentResponsibility(date) }, transaction, lock: transaction.LOCK.UPDATE });
   if (placements.length !== 1 || !await OrganizationBranch.count({ where: { id: placements[0].branchId, organizationId, status: 'ACTIVE' }, transaction })) throw new LeaveError('A current branch assignment is required to select an approver.', 409);
