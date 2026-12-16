@@ -2,7 +2,7 @@ name: Production CI/CD Pipeline
 
 on:
   push:
-    branches: [ main, maintenance/production-1.x, maintenance/production-2.x, uat ]
+    branches: [ main, maintenance/production-1.x, maintenance/production-2.x, uat, UATApplication ]
     tags:
       - 'v*.*.*'
   pull_request:
@@ -185,7 +185,7 @@ jobs:
   deploy-uat:
     name: Deploy to UAT
     needs: container-build
-    if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && github.event.inputs.target_env == 'uat')
+    if: ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/UATApplication') && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && github.event.inputs.target_env == 'uat')
     runs-on: ubuntu-latest
     environment: uat
     steps:
