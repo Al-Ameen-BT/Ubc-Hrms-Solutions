@@ -44,7 +44,7 @@ function renderEmailLayout({
   const headerInk = isOrg ? '#173748' : '#12394a';
   const badgeText = isOrg ? 'HR & Employee Portal' : 'Platform Administration';
   const brandTitle = isOrg ? orgName : platformName;
-  const footerBrand = isOrg ? `${escapeHtml(orgName)} · Powered by ${escapeHtml(platformName)}` : `${escapeHtml(platformName)} · Banihal Technologies`;
+  const footerBrand = isOrg ? `${escapeHtml(orgName)} · Powered by ${escapeHtml(platformName)}, a product of Banihal Technologies` : `${escapeHtml(platformName)} · A product of Banihal Technologies`;
   const note = footerNote || 'This is an automated message. Please do not share passwords, verification codes, or reset links with anyone.';
 
   return (

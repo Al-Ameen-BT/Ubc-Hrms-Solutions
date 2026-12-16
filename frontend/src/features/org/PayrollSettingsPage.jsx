@@ -30,6 +30,8 @@ function Select({ id, label, value, onChange, options, hint, emptyLabel = 'Selec
 
 const FIELD_LABELS = {
   daPercent: 'Dearness Allowance (DA %)',
+  daProtectedBasicLimit: 'Full DA up to Basic (₹)',
+  leaveDeductsBasic: 'Deduct Basic for Leave',
   hraType: 'HRA Basis',
   hraPercent: 'HRA %',
   hraFixedAmount: 'Fixed HRA (₹)',

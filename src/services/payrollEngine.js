@@ -49,8 +49,12 @@ async function payrollInputFingerprint(organizationId, year, month, transaction)
   const deductionTypes = await models.DeductionType.findAll({ where: { organizationId }, order: [['id', 'ASC']], raw: true, transaction });
   const scales = await models.PayScale.findAll({ where: { organizationId }, order: [['id', 'ASC']], raw: true, transaction });
   const rows = [await models.Organization.findByPk(organizationId, { raw: true, transaction }), employees, allowanceTypes, deductionTypes, scales];
-  const collect = async (Model, where) => rows.push(await Model.findAll({ where, order: [['id', 'ASC']], raw: true, transaction }));
-  await collect(models.OrgPayrollSetting, { organizationId });
+  const collect = async (Model, where) => {
+    const found = await Model.findAll({ where, order: [['id', 'ASC']], raw: true, transaction });
+    rows.push(found);
+    return found;
+  };
+  const [setting] = await collect(models.OrgPayrollSetting, { organizationId });
   await collect(models.PostCadre, { organizationId });
   await collect(models.PayStage, { payScaleId: { [Op.in]: scales.map(row => row.id) } });
   await collect(models.AllowanceTypePost, { allowanceTypeId: { [Op.in]: allowanceTypes.map(row => row.id) } });
@@ -64,7 +68,12 @@ async function payrollInputFingerprint(organizationId, year, month, transaction)
   }
   await collect(models.EmployeeCompensationAssignment, { organizationId, status: 'APPROVED' });
   await collect(models.OrganizationCatalogueAdoption, { organizationId, status: 'APPROVED' });
-  await collect(models.FinancialChangeProposal, { organizationId, status: 'APPROVED' });
+  const changes = await collect(models.FinancialChangeProposal, { organizationId, status: 'APPROVED' });
+  if (setting?.leaveDeductsBasic || changes.some(row => JSON.stringify(row.patch).includes('leaveDeductsBasic'))) {
+    const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    await collect(models.LeaveType, { organizationId });
+    await collect(models.LeaveApplication, { employeeId: { [Op.in]: employeeIds }, status: 'APPROVED', fromDate: { [Op.lte]: monthEnd }, toDate: { [Op.gte]: `${monthKey(year, month)}-01` } });
+  }
   return createHash('sha256').update(JSON.stringify(rows)).digest('hex');
 }
 
@@ -131,6 +140,7 @@ async function processRun({ organizationId, year, month, userId }) {
   });
 
   const asOf = loans.asOfForMonth(month, year);
+  const attendanceFor = await require('./leave').payAttendance(organizationId, employees.map(row => row.id), year, month, settings);
 
   const lines = [];
   let totalGross = 0; let totalDeductions = 0; let totalNet = 0;
@@ -150,7 +160,7 @@ async function processRun({ organizationId, year, month, userId }) {
     const catalogueSegments = salarySegments.some(segment => segment.source === 'CATALOGUE' || segment.source === 'DIRECT_PAY') ? salarySegments : null;
     const effectiveSettings = catalogueSegments ? catalogueSegments.at(-1).settings : settings;
     const effectiveEmployee = catalogueSegments ? { ...employee.toJSON(), ...catalogueSegments.at(-1).employeeFields, CurrentPayScale: employee.CurrentPayScale } : employee;
-    const attendanceJson = attendanceRow ? attendanceRow.toJSON() : null;
+    const attendanceJson = attendanceFor(employee.id, attendanceRow);
     const basePayslip = computePayslip(effectiveEmployee, effectiveSettings, month, activeLoans, attendanceJson, [], catalogueSegments, year, []);
     const allowanceContext = {
       basicPaise: Math.round(Number(basePayslip.earnings.basic || 0) * 100),

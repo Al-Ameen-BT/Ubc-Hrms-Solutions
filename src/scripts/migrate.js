@@ -402,6 +402,10 @@ const COLUMN_STEPS = [
   ['org_payroll_setting', 'pf_eps_wage_ceiling', OrgPayrollSetting.rawAttributes.pfEpsWageCeiling],
   ['employee', 'pf_applicable', Employee.rawAttributes.pfApplicable],
   ['employee', 'eps_applicable', Employee.rawAttributes.epsApplicable],
+  // Slice: DA/leave pay rules and post promotion cycles
+  ['org_payroll_setting', 'da_protected_basic_limit', OrgPayrollSetting.rawAttributes.daProtectedBasicLimit],
+  ['org_payroll_setting', 'leave_deducts_basic', OrgPayrollSetting.rawAttributes.leaveDeductsBasic],
+  ['post_cadre', 'promotion_cycle_years', { type: DataTypes.JSON, allowNull: true }],
   ['users', 'platform_capabilities', User.rawAttributes.platformCapabilities],
 ];
 

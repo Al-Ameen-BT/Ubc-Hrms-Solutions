@@ -75,6 +75,11 @@ async function buildPayslipPdf({ organization, employee, payslip, year }) {
       doc.fillColor('#000').moveDown(0.5);
     }
 
+    if (payslip.attendance && Number(payslip.attendance.leaveDeductionDays) > 0) {
+      doc.fontSize(9).fillColor('#8a5300').text('Basic reduced by ' + payslip.attendance.leaveDeductionDays + ' day(s) for approved leave that is not fully paid.', { width: 515 });
+      doc.fillColor('#000').moveDown(0.5);
+    }
+
     function twoCol(title, rows) {
       doc.fontSize(11).text(title, { underline: true });
       doc.moveDown(0.3);

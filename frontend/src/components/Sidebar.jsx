@@ -165,6 +165,7 @@ const NAV = {
           { to: '/settings', label: 'Organisation Settings', icon: 'settings' },
           { to: '/approval-workflows', label: 'Approval Workflows', icon: 'governance' },
           { to: '/payroll-settings', label: 'Payroll Settings', icon: 'scales' },
+          { to: '/da-rules', label: 'DA & Leave Pay Rules', icon: 'scales' },
           { to: '/mandatory-fields', label: 'Mandatory Fields', icon: 'orders' },
         ],
       },
@@ -478,7 +479,7 @@ export function Sidebar({ collapsed }) {
       {!collapsed && (
         <div className="sidebar-footer">
           <span className="app-version">Version {version}</span>
-          <span className="sidebar-footer-powered">Powered By</span>
+          <span className="sidebar-footer-powered">Seva, a product of</span>
           <img src="/banihal-logo.png" alt="Banihal Technologies" className="sidebar-footer-logo" />
         </div>
       )}

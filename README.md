@@ -2,11 +2,11 @@
 
 ## Application version and releases
 
-The root `package.json` is the application version shown on the sign-in screen and in the sidebar. The mobile app shows its matching package version on the profile screen. The backend health response at `/healthz` reports the same version. Both frontend and mobile packages and their lockfiles must match; `npm run version:check` checks this in CI.
+The platform (server and web) and the mobile app are versioned separately. The root `package.json` is the platform version, shown on the sign-in screen, in the sidebar and by `/healthz`; `frontend/` must match it. `mobile/package.json` is the mobile version, shown on the app's profile screen; `mobile/app.json` must match it. `npm run version:check` checks both in CI. See [docs/VERSIONING_PLAN.md](docs/VERSIONING_PLAN.md).
 
 Use Semantic Versioning: patch for compatible fixes, minor for compatible features, and major for breaking changes. For each release:
 
-1. Choose the new version and update all three packages and lockfiles with `npm version <version> --no-git-tag-version` in the repository root, `frontend/`, and `mobile/`. Set `mobile/app.json`'s numeric version to the release's `major.minor.patch`.
+1. For a platform release, run `npm version <version> --no-git-tag-version` in the repository root and `frontend/`. For a mobile release, run it in `mobile/`, set the same version in `mobile/app.json` and raise `versionCode`.
 2. Move the relevant entries from `CHANGELOG.md`'s **Unreleased** section into a dated section for that version.
 3. Run `npm run version:check`, the frontend build, and the normal CI checks. Review database migration and deployment impact before releasing.
 4. Commit the release changes, then create an annotated `v<version>` tag on that commit. Deploy the tagged commit. Do not reuse a tag for later changes.

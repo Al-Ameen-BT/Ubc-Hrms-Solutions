@@ -43,7 +43,7 @@ export function AuthShell({ subtitle, children }) {
             {children}
             <div className="login-powered-wrap">
               <span className="app-version">Version {version}</span>
-              {isOrg && <p className="login-powered"><span>Powered by</span><img src="/banihal-logo.png" alt="Banihal Technologies" className="login-powered-logo" /></p>}
+              <p className="login-powered"><span>{platformName}, a product of</span><img src="/banihal-logo.png" alt="Banihal Technologies" className="login-powered-logo" /></p>
             </div>
           </div>
         </main>

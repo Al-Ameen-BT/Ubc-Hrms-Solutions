@@ -54,7 +54,7 @@ router.use('/organizations/:orgId/users', require('./orgUsers'));
 // except EMPLOYEE; write = ORG_ADMIN, HR_ADMIN (SUPER_ADMIN always).
 
 router.use('/post-cadres', crudRouter(PostCadre, {
-  fields: ['organizationId', 'code', 'name', 'cadre', 'cadreLevel', 'parentPostId', 'defaultPayScaleId', 'status'],
+  fields: ['organizationId', 'code', 'name', 'cadre', 'cadreLevel', 'parentPostId', 'defaultPayScaleId', 'promotionCycleYears', 'status'],
   softDeleteValue: 'INACTIVE',
   refs: { parentPostId: PostCadre, defaultPayScaleId: PayScale },
   readPermission: ['structure.view', 'positions.view', 'hr.view', 'compensation.view'],

@@ -21,6 +21,11 @@ const OrgPayrollSetting = sequelize.define('OrgPayrollSetting', {
   hraFixedAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: true, field: 'hra_fixed_amount' },
   hraMaxAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: true, field: 'hra_max_amount' },
 
+  // Basic pay up to this amount keeps full DA on unpaid/part-paid leave; above it DA follows the Basic paid. NULL/0 = no protection.
+  daProtectedBasicLimit: { type: DataTypes.DECIMAL(10, 2), allowNull: true, field: 'da_protected_basic_limit' },
+  // Deduct Basic for approved leave using each leave type's paidPercent.
+  leaveDeductsBasic: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'leave_deducts_basic' },
+
   // Provident Fund — contribution base is configurable: some banks compute
   // PF (and VPF) on Basic alone, others on Basic+DA (the more common
   // statutory convention). Defaults to BASIC, matching how this product has

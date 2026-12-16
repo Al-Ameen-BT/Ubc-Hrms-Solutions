@@ -11,7 +11,7 @@ import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmationModal } from '../../components/ui/ConfirmationModal';
 
-const BLANK_FORM = { code: '', name: '', cadre: '', cadreLevel: '', defaultPayScaleId: '', status: 'ACTIVE' };
+const BLANK_FORM = { code: '', name: '', cadre: '', cadreLevel: '', defaultPayScaleId: '', promotionCycleYears: '', status: 'ACTIVE' };
 
 export function PostsCadresPage() {
   const { user, canPermission } = useAuth();
@@ -64,6 +64,7 @@ export function PostsCadresPage() {
       const body = {
         ...payload,
         cadreLevel: payload.cadreLevel === '' ? null : Number(payload.cadreLevel),
+        promotionCycleYears: payload.promotionCycleYears.trim() ? (payload.promotionCycleYears.trim() === '0' ? [] : payload.promotionCycleYears.split(',').map(Number)) : null,
         defaultPayScaleId: payload.defaultPayScaleId ? Number(payload.defaultPayScaleId) : null,
       };
       return editing ? masterDataApi.updatePostCadre(editing.id, body) : masterDataApi.createPostCadre(body);
@@ -128,6 +129,7 @@ export function PostsCadresPage() {
                 cadre: row.cadre || '',
                 cadreLevel: row.cadreLevel ?? '',
                 defaultPayScaleId: row.defaultPayScaleId ? String(row.defaultPayScaleId) : '',
+                promotionCycleYears: row.promotionCycleYears ? row.promotionCycleYears.join(', ') || '0' : '',
                 status: row.status || 'ACTIVE',
               });
               setModalOpen(true);
@@ -208,6 +210,7 @@ export function PostsCadresPage() {
               ))}
             </select>
           </div>
+          <Input id="pc-cycle" label="Promotion Cycle (years of service)" value={form.promotionCycleYears} onChange={(e) => setForm({ ...form, promotionCycleYears: e.target.value })} placeholder="8, 16, 23, 28" mono hint="Total years of service at which each promotion falls due. Blank: standard cycle (8, 16, 23, 28 for Peon posts, none for others). 0: no cycle." />
         </form>
       </Modal>
 

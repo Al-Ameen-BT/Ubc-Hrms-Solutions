@@ -8,6 +8,7 @@ const {
   UserRoleAssignment: RoleAssignment, UserRoleBranch, UserRoleDepartment,
   EmployeePayHistory, EmployeeServiceHistory, AuditLog,
 } = require('../models');
+const { cycleStatusByEmployee } = require('./promotionCycle');
 const { calculatePayFixation, selectStage } = require('./payFixationEngine');
 const { todayIST } = require('./orgAccess');
 const { isDateOnly } = require('./dateUtils');
@@ -204,7 +205,7 @@ function yearsBetween(fromDate, toDate) {
   return Math.round((ms / (365.25 * 86400000)) * 100) / 100;
 }
 
-function evaluateEligibility(employee, position, targetPostCadre, empPostCadre, asOfDate) {
+function evaluateEligibility(employee, position, targetPostCadre, empPostCadre, asOfDate, cycle = null) {
   const serviceYears = yearsBetween(employee.doj, asOfDate);
   const unmetReasons = [];
 
@@ -224,6 +225,9 @@ function evaluateEligibility(employee, position, targetPostCadre, empPostCadre, 
   if (targetPostCadre?.cadreLevel != null && empPostCadre?.cadreLevel != null && Number(empPostCadre.cadreLevel) > Number(targetPostCadre.cadreLevel)) {
     unmetReasons.push('Current cadre level is higher than target post');
   }
+  if (cycle?.next?.state === 'UPCOMING') {
+    unmetReasons.push(`${cycle.postName} promotion cycle: next promotion is due at ${cycle.next.years} years of service (${cycle.next.date})`);
+  }
   if (sameId(employee.positionId, position.id)) {
     unmetReasons.push('Employee already holds this position');
   }
@@ -233,6 +237,11 @@ function evaluateEligibility(employee, position, targetPostCadre, empPostCadre, 
     serviceYears,
     unmetReasons,
   };
+}
+
+async function cycleOf(employee, asOf, transaction) {
+  const posts = await PostCadre.findAll({ where: { organizationId: employee.organizationId }, transaction });
+  return (await cycleStatusByEmployee([employee], new Map(posts.map(row => [row.id, row])), asOf, transaction)).get(employee.id);
 }
 
 /**
@@ -373,11 +382,13 @@ async function getEligibleEmployees({ organizationId, positionId, effectiveDate 
   const newScale = resolvedNewScaleId ? scaleById.get(Number(resolvedNewScaleId)) : null;
   const newScaleStages = newScale ? (stagesByScale.get(Number(newScale.id)) || []) : [];
 
+  const cycles = await cycleStatusByEmployee(employees, new Map(postCadres.map(c => [c.id, c])), asOf);
+
   const candidates = employees
     .filter(emp => !sameId(emp.positionId, position.id))
     .map((emp, idx) => {
       const empCadre = cadreById.get(Number(emp.postCadreId)) || null;
-      const eligibility = evaluateEligibility(emp, position, targetPostCadre, empCadre, asOf);
+      const eligibility = evaluateEligibility(emp, position, targetPostCadre, empCadre, asOf, cycles.get(emp.id));
       let payPreview = null;
 
       if (newScale && newScale.status === 'ACTIVE' && newScaleStages.length) {
@@ -501,7 +512,7 @@ async function previewPromotionFixation({ organizationId, employeeId, targetPosi
     PostCadre.findOne({ where: { id: position.postCadreId, organizationId } }),
     employee.postCadreId ? PostCadre.findOne({ where: { id: employee.postCadreId, organizationId } }) : null,
   ]);
-  const eligibility = evaluateEligibility(employee, position, targetPostCadre, empPostCadre, asOf);
+  const eligibility = evaluateEligibility(employee, position, targetPostCadre, empPostCadre, asOf, await cycleOf(employee, asOf));
   const payJump = await computePromotionPayJump({
     organizationId,
     employee,
@@ -599,7 +610,7 @@ async function proposePromotion(input, actor) {
       transaction,
     });
     const seniorityRank = activeEmployees.findIndex(e => sameId(e.id, employee.id)) + 1;
-    const eligibility = evaluateEligibility(employee, targetPosition, targetPostCadre, empPostCadre, data.effectiveDate);
+    const eligibility = evaluateEligibility(employee, targetPosition, targetPostCadre, empPostCadre, data.effectiveDate, await cycleOf(employee, data.effectiveDate, transaction));
 
     const promotion = await Promotion.create({
       organizationId: data.organizationId,
@@ -818,6 +829,7 @@ async function activateApprovedPromotions(at = todayIST(), transaction) {
 
 module.exports = {
   PromotionError,
+  evaluateEligibility,
   getEligibleEmployees,
   previewPromotionFixation,
   proposePromotion,

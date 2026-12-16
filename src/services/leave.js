@@ -445,6 +445,41 @@ async function cancelLeave(application, userId) {
   });
 }
 
+/**
+ * Days of Basic pay to deduct in a month for approved leave, per employee: each
+ * chargeable day counts for the unpaid part of its type (Half Pay Leave = 0.5).
+ * Loss-of-Pay types are left out because HR already records them in Attendance.
+ */
+async function payDeductionDays(organizationId, employeeIds, year, month) {
+  const start = new Date(Date.UTC(year, month - 1, 1)).toISOString().slice(0, 10);
+  const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+  const rows = await LeaveApplication.findAll({
+    where: { employeeId: { [Op.in]: employeeIds }, status: 'APPROVED', fromDate: { [Op.lte]: end }, toDate: { [Op.gte]: start } },
+    include: [{ model: LeaveType, where: { organizationId, isLop: false, paidPercent: { [Op.lt]: 100 } } }],
+  });
+  const result = new Map();
+  for (const row of rows) {
+    const from = row.fromDate < start ? start : row.fromDate;
+    const to = row.toDate > end ? end : row.toDate;
+    const days = from === row.fromDate && to === row.toDate ? Number(row.days)
+      // eslint-disable-next-line no-await-in-loop
+      : (await calculateLeaveBreakdown(organizationId, row.LeaveType, from, to)).days;
+    result.set(row.employeeId, (result.get(row.employeeId) || 0) + days * (100 - Number(row.LeaveType.paidPercent)) / 100);
+  }
+  return result;
+}
+
+/** Attendance input for a payslip, with the month's leave deduction when the bank has switched that rule on. */
+async function payAttendance(organizationId, employeeIds, year, month, bankSettings) {
+  const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+  const settings = await require('./financialChanges').settingsForDate(organizationId, end, bankSettings);
+  const days = settings.leaveDeductsBasic ? await payDeductionDays(organizationId, employeeIds, year, month) : new Map();
+  return (employeeId, attendanceRow) => {
+    const row = attendanceRow ? attendanceRow.toJSON() : null;
+    return days.has(employeeId) ? { ...row, leaveDeductionDays: days.get(employeeId) } : row;
+  };
+}
+
 async function balancesFor(employeeId, year) {
   return EmployeeLeaveBalance.findAll({
     where: { employeeId, year },
@@ -628,6 +663,8 @@ async function listLeaveYearEndSnapshots(organizationId) {
 }
 
 module.exports = {
+  payDeductionDays,
+  payAttendance,
   LeaveError, DEFAULT_LEAVE_TYPES, seedDefaultLeaveTypes,
   createType, updateType, currentYearLabel,
   accrueForMonth, applyLeave, decideLeave, cancelLeave, balancesFor,

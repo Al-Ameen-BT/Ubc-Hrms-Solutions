@@ -56,6 +56,7 @@ const CatalogueAdoptionPage = lazyNamed(() => import('./features/org/CatalogueAd
 const CompensationPage = lazyNamed(() => import('./features/employees/CompensationPage'), 'CompensationPage');
 const FinancialApprovalsPage = lazyNamed(() => import('./features/org/FinancialApprovalsPage'), 'FinancialApprovalsPage');
 const OrganisationStructurePage = lazyNamed(() => import('./features/org/OrganisationStructurePage'), 'OrganisationStructurePage');
+const DaRulesPage = lazyNamed(() => import('./features/org/DaRulesPage'), 'DaRulesPage');
 const PromotionsPage = lazyNamed(() => import('./features/org/PromotionsPage'), 'PromotionsPage');
 const ApprovalWorkflowsPage = lazyNamed(() => import('./features/org/ApprovalWorkflowsPage'), 'ApprovalWorkflowsPage');
 const BranchDashboardPage = lazyNamed(() => import('./features/org/BranchDashboardPage'), 'BranchDashboardPage');
@@ -166,6 +167,7 @@ function AppRoutes() {
         <Route path="organisation-explorer" element={<OrganisationExplorerPage />} />
         <Route path="branches/:branchId" element={<BranchDashboardPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="da-rules" element={<DaRulesPage />} />
         <Route path="payroll-settings" element={<PayrollSettingsPage />} />
         <Route path="catalogue-adoption" element={<CatalogueAdoptionPage />} />
         <Route path="financial-changes" element={<FinancialApprovalsPage />} />

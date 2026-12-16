@@ -513,7 +513,7 @@ CREATE TABLE IF NOT EXISTS employee_device_link (
 
 CREATE TABLE IF NOT EXISTS platform_settings (         -- exactly one row, id = 1
   id              INT UNSIGNED PRIMARY KEY DEFAULT 1,
-  platform_name   VARCHAR(128) NOT NULL DEFAULT 'UCB HRMS & Payroll',
+  platform_name   VARCHAR(128) NOT NULL DEFAULT 'Seva',
   company_name    VARCHAR(255) NOT NULL DEFAULT 'Banihal Technologies LLP',
   support_email   VARCHAR(255) NULL,
   support_phone   VARCHAR(64)  NULL,

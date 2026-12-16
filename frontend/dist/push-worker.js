@@ -1,7 +1,7 @@
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data?.json() || {}; } catch { payload = { body: event.data?.text() || 'You have a new notification.' }; }
-  event.waitUntil(self.registration.showNotification(payload.title || 'UCB-HRMS', {
+  event.waitUntil(self.registration.showNotification(payload.title || 'Seva', {
     body: payload.body || 'You have a new notification.',
     icon: '/favicon.ico',
     badge: '/favicon.ico',

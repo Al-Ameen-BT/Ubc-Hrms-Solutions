@@ -225,8 +225,9 @@ router.post('/login', async (req, res) => {
       if (hasTotp) methods.push('TOTP');
       if (smtpAvailable) methods.push('EMAIL');
 
-      if (!methods.length) {
-        await audit(req, 'auth.login.password_ok_mfa_setup_required', { actor: actorOf(user), organizationId: user.organizationId });
+      // No way to deliver a second factor: the user enrols an authenticator app instead.
+      const offerAuthenticatorSetup = async (details) => {
+        await audit(req, 'auth.login.password_ok_mfa_setup_required', { actor: actorOf(user), organizationId: user.organizationId, details });
         return res.json({
           mfaRequired: true,
           mfaSetupRequired: true,
@@ -238,14 +239,17 @@ router.post('/login', async (req, res) => {
           maskedEmail: maskEmail(user.email),
           user: { name: user.name, email: user.email },
         });
-      }
+      };
+
+      if (!methods.length) return offerAuthenticatorSetup({ reason: 'no_mail_server' });
 
       let defaultMethod = (user.mfaMethod === 'EMAIL' && smtpAvailable) ? 'EMAIL' : (hasTotp ? 'TOTP' : 'EMAIL');
       let emailSent = false;
       if (defaultMethod === 'EMAIL') {
         const mailResult = await sendMfaEmailCode(user);
         emailSent = Boolean(mailResult?.sent);
-        if (!emailSent && hasTotp) {
+        if (!emailSent) {
+          if (!hasTotp) return offerAuthenticatorSetup({ reason: 'email_delivery_failed', error: String(mailResult?.error || '').slice(0, 200) });
           defaultMethod = 'TOTP';
         }
       }

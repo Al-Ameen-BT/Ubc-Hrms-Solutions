@@ -18,6 +18,7 @@ import { EmployeeAttendanceTab } from './EmployeeAttendanceTab';
 import { EmployeeDocumentsTab } from './EmployeeDocumentsTab';
 import { EmployeePayslipTab } from './EmployeePayslipTab';
 import { EmployeeMasterInformationTab } from './EmployeeMasterInformationTab';
+import { ServiceBook } from './ServiceBook';
 import { ServiceBookPayslips } from './ServiceBookPayslips';
 import { organizationAccessApi } from '../../api/organizationAccess';
 import { compensationApi } from '../../api/compensation';
@@ -38,6 +39,7 @@ export function EmployeeDetailPage() {
   const orgId = currentUser?.organizationId;
   const { data: roleData } = useQuery({ queryKey: ['organization-roles'], queryFn: organizationAccessApi.roles, enabled: isOrgAdmin });
   const baselineRole = roleData?.rows?.find(role => role.isProtected && role.templateCode === 'EMPLOYEE');
+  const canViewLeave = canPermission('leave.view', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER', 'ACCOUNTS_OFFICER', 'PAYROLL_OFFICER', 'APPROVING_AUTHORITY']);
   const [tab, setTab] = useState('Service Book');
   const [eventOpen, setEventOpen] = useState(false);
   const [eventForm, setEventForm] = useState({ eventType: 'CONFIRMATION', eventDate: '', remarks: '' });
@@ -80,7 +82,12 @@ export function EmployeeDetailPage() {
   const { data: balances } = useQuery({
     queryKey: ['employee-leave-balances', id],
     queryFn: () => leaveApi.employeeBalances(id),
-    enabled: tab === 'Leave',
+    enabled: canViewLeave && (tab === 'Leave' || tab === 'Service Book'),
+  });
+  const { data: leaveApplications, error: leaveError } = useQuery({
+    queryKey: ['employee-leave-applications', id],
+    queryFn: () => leaveApi.employeeApplications(id),
+    enabled: canViewLeave && tab === 'Service Book',
   });
 
   const addEvent = useMutation({
@@ -549,33 +556,13 @@ export function EmployeeDetailPage() {
 
       {tab === 'Service Book' && (
         <>
-        <Card noPadding>
-          <div className="table-toolbar">
-            <span className="mono">{book?.timelineCount || 0} entries</span>
-            {canPermission('hr.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button onClick={() => { setError(''); setEventOpen(true); }}>Add Entry</Button>}
-          </div>
-          <div className="service-book-timeline">
-            {timeline.length ? timeline.map((entry) => (
-              <div key={entry.id} className="timeline-entry">
-                <div className="timeline-date mono">{fmt.date(entry.eventDate)}</div>
-                <div className="timeline-content">
-                  <div className="timeline-event">{entry.eventType?.replace(/_/g, ' ')}</div>
-                  {entry.PayHistoryEntry && (
-                    <div className="timeline-pay mono">
-                      Pay {fmt.money(entry.PayHistoryEntry.newBasicPay)}
-                      {entry.PayHistoryEntry.previousBasicPay != null && ` (from ${fmt.money(entry.PayHistoryEntry.previousBasicPay)})`}
-                    </div>
-                  )}
-                  {entry.GovernmentOrder && <div className="timeline-particulars">GO: {entry.GovernmentOrder.goNumber}</div>}
-                  {entry.RuleReference && <div className="timeline-particulars">Rule: {entry.RuleReference.ruleNumber || entry.RuleReference.title}</div>}
-                  {entry.orderRef && <div className="timeline-particulars">Ref: {entry.orderRef}</div>}
-                  {entry.remarks && <div className="timeline-particulars">{entry.remarks}</div>}
-                  {entry.document && <div className="timeline-stamp"><Badge stamp variant="info">Document</Badge></div>}
-                </div>
-              </div>
-            )) : <EmptyState title="No service book entries" description="Entries appear here as events are recorded." />}
-          </div>
-        </Card>
+        <ServiceBook
+          book={book}
+          applications={leaveApplications?.rows}
+          balances={balances?.rows}
+          leaveError={leaveError}
+          actions={canPermission('hr.manage', ['ORG_ADMIN', 'HR_ADMIN', 'HR_OFFICER']) && <Button onClick={() => { setError(''); setEventOpen(true); }}>Add Entry</Button>}
+        />
         <ServiceBookPayslips payslips={book?.payslips} />
         </>
       )}

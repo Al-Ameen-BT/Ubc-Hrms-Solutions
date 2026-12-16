@@ -8,6 +8,7 @@ import { Card } from '../../components/ui/Card';
 import { StatLedger } from '../../components/ui/StatLedger';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ServiceBook } from '../employees/ServiceBook';
 import { ServiceBookPayslips } from '../employees/ServiceBookPayslips';
 import {
   ArrowRightIcon,
@@ -49,6 +50,12 @@ export function EmployeePortalPage() {
     enabled: !!employeeId,
   });
 
+  const { data: applications, error: applicationsError } = useQuery({
+    queryKey: ['my-leave-applications', employeeId],
+    queryFn: () => employeeApi.leaveApplications(),
+    enabled: !!employeeId,
+  });
+
   const { data: book, error: bookError } = useQuery({
     queryKey: ['my-service-book', employeeId],
     queryFn: () => masterDataApi.serviceBook(employeeId),
@@ -74,7 +81,6 @@ export function EmployeePortalPage() {
   }
 
   const totalLeave = (balances?.rows || []).reduce((sum, b) => sum + Number(b.closingBalance || 0), 0);
-  const timeline = book?.timeline || [];
 
   return (
     <div className="page emp-portal">
@@ -102,8 +108,8 @@ export function EmployeePortalPage() {
         <StatLedger label="Retirement" value={fmt.date(book?.effectiveRetirementDate)} />
       </div>
 
-      {(balancesError || bookError) && (
-        <p className="auth-error" role="alert">{balancesError?.message || bookError?.message}</p>
+      {(balancesError || applicationsError || bookError) && (
+        <p className="auth-error" role="alert">{balancesError?.message || applicationsError?.message || bookError?.message}</p>
       )}
 
       <section className="emp-quick-section" aria-label="Employee self-service shortcuts">
@@ -122,61 +128,10 @@ export function EmployeePortalPage() {
         </div>
       </section>
 
-      <div className="emp-two-col">
-        <Card title="Leave Balances" noPadding>
-          <div className="org-table-scroll">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th className="table-th">Leave Type</th>
-                  <th className="table-th table-th-right">Opening</th>
-                  <th className="table-th table-th-right">Accrued</th>
-                  <th className="table-th table-th-right">Availed</th>
-                  <th className="table-th table-th-right">Closing</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(balances?.rows || []).length ? balances.rows.map((b) => (
-                  <tr key={b.id} className="table-row">
-                    <td className="table-td">{b.LeaveType?.name || '—'}</td>
-                    <td className="table-td table-td-right mono">{Number(b.openingBalance)}</td>
-                    <td className="table-td table-td-right mono">{Number(b.accrued)}</td>
-                    <td className="table-td table-td-right mono">{Number(b.availed)}</td>
-                    <td className="table-td table-td-right mono"><strong>{Number(b.closingBalance)}</strong></td>
-                  </tr>
-                )) : (
-                  <tr><td colSpan={5}><EmptyState title="No leave balances yet" /></td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-
-        <Card title="My Service Book" noPadding>
-          <div className="org-table-scroll">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th className="table-th">Date</th>
-                  <th className="table-th">Event</th>
-                  <th className="table-th table-th-right">Pay</th>
-                </tr>
-              </thead>
-              <tbody>
-                {timeline.length ? timeline.map((t) => (
-                  <tr key={t.id} className="table-row">
-                    <td className="table-td mono">{fmt.date(t.eventDate)}</td>
-                    <td className="table-td">{t.eventType?.replace(/_/g, ' ')}</td>
-                    <td className="table-td table-td-right mono">{t.PayHistoryEntry ? fmt.money(t.PayHistoryEntry.newBasicPay) : '—'}</td>
-                  </tr>
-                )) : (
-                  <tr><td colSpan={3}><EmptyState title="No entries yet" description="Your service events appear here as they are posted." /></td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </div>
+      <section aria-label="My service book">
+        <h2 className="emp-section-title">My Service Book</h2>
+        <ServiceBook book={book} applications={applications?.rows} balances={balances?.rows} />
+      </section>
 
       <ServiceBookPayslips payslips={book?.payslips} />
     </div>

@@ -31,6 +31,7 @@ const SCREENS = [
   { label: 'Audit Log', to: '/audit' },
   { label: 'Organisation Settings', to: '/settings' },
   { label: 'Payroll Settings', to: '/payroll-settings' },
+  { label: 'DA & Leave Pay Rules', to: '/da-rules' },
   { label: 'Mandatory Fields', to: '/mandatory-fields' },
   { label: 'Organisations (Platform)', to: '/organisations' },
   { label: 'Bank Classes & Rules', to: '/bank-rules' },

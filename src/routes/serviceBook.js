@@ -630,6 +630,7 @@ router.get('/:id/service-book', authenticate, requireFeaturePermission(['hr.view
         payslips,
         effectiveRetirementDate,
         effectiveCompensation,
+        career: await require('../services/careerPath').careerFor(employee, todayIST()),
       },
     });
   } catch (err) {
@@ -738,7 +739,7 @@ async function livePayslipFor(employee, year, month) {
   const catalogueSegments = segments.some(segment => segment.source === 'CATALOGUE' || segment.source === 'DIRECT_PAY') ? segments : null;
   const effectiveSettings = catalogueSegments ? currentSegment.settings : settings;
   const effectiveEmployee = catalogueSegments ? { ...employee.toJSON(), ...currentSegment.employeeFields, CurrentPayScale: employee.CurrentPayScale } : employee;
-  const attendanceJson = attendanceRow ? attendanceRow.toJSON() : null;
+  const attendanceJson = (await require('../services/leave').payAttendance(employee.organizationId, [employee.id], year, month, settings))(employee.id, attendanceRow);
   const compute = require('../services/payslip').computePayslip;
   const base = compute(effectiveEmployee, effectiveSettings, month, activeLoans, attendanceJson, [], catalogueSegments, year, []);
   const context = { employee: effectiveEmployee, basicPaise: Number(base.earnings.basic || 0) * 100, daPaise: Number(base.earnings.da || 0) * 100, grossPaise: Number(base.earnings.grossEarnings || 0) * 100 };

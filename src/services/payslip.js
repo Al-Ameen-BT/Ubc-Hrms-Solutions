@@ -37,9 +37,9 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
   const year = forYear || Number(compensationSegments?.[0]?.fromDate.slice(0, 4)) || new Date().getUTCFullYear();
   const asOf = asOfForMonth(month, year);
   const calendarDays = compensationSegments?.length ? new Date(Date.UTC(Number(compensationSegments[0].fromDate.slice(0, 4)), month, 0)).getUTCDate() : null;
+  const segmentDays = segment => Math.round((Date.parse(segment.toDate) - Date.parse(segment.fromDate)) / 86400000) + 1;
   const weightedPaise = fn => Math.round(compensationSegments.reduce((total, segment) => {
-    const days = Math.round((Date.parse(segment.toDate) - Date.parse(segment.fromDate)) / 86400000) + 1;
-    return total + fn(segment) * days / calendarDays;
+    return total + fn(segment) * segmentDays(segment) / calendarDays;
   }, 0));
   const basicFullPaise = compensationSegments?.length ? weightedPaise(segment => toPaise(segment.basicPay)) : toPaise(employee.currentBasicPay);
   const directPay = employee.directPay === true;
@@ -51,15 +51,22 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
     : employee.CurrentPayScale || null;
   const payableDays = payScale && Number(payScale.payableDays) > 0 ? Number(payScale.payableDays) : 30;
   const lopDays = Math.max(0, Math.min(payableDays, Number(attendance && attendance.lopDays) || 0));
-  const { num: attNum, den: attDen } = attendanceFraction(lopDays, payableDays);
-  function proRate(paise) { return toPaise(toRupees(proRatePaise(paise, attNum, attDen))); }
-  // capOf: optional full-month maximum, pro-rated by the segment's days but not by LOP.
-  const weightedPaidPaise = (fn, capOf = () => Infinity) => Math.round(compensationSegments.reduce((total, segment) => {
-    const days = Math.round((Date.parse(segment.toDate) - Date.parse(segment.fromDate)) / 86400000) + 1;
-    const basis = Number(segment.payableDays) > 0 ? Number(segment.payableDays) : 30;
-    const segmentLop = lopDays * days / calendarDays;
-    return total + Math.min(fn(segment) * days / calendarDays * Math.max(0, 1 - segmentLop / basis), capOf(segment) * days / calendarDays);
-  }, 0));
+  // Approved leave that is not fully paid reduces Basic (and DA above the protected limit), not other allowances.
+  const leaveDeductionDays = Math.max(0, Math.min(payableDays - lopDays, Number(attendance && attendance.leaveDeductionDays) || 0));
+  const unpaidDays = lopDays + leaveDeductionDays;
+  function proRate(paise, offDays = lopDays) {
+    const { num, den } = attendanceFraction(offDays, payableDays);
+    return toPaise(toRupees(proRatePaise(paise, num, den)));
+  }
+  // At or below the bank's limit DA stays constant; above it DA follows the Basic actually paid.
+  const daProtected = (fullBasicPaise, rule) => Number(rule?.daProtectedBasicLimit) > 0 && fullBasicPaise <= toPaise(rule.daProtectedBasicLimit);
+  const daOffDays = daProtected(basicFullPaise, settings) ? 0 : unpaidDays;
+  // shortcut: unpaid days are spread over the month's segments, date them once attendance stores LOP per day.
+  const segmentLopDays = segment => lopDays * segmentDays(segment) / calendarDays;
+  const segmentUnpaidDays = segment => segmentLopDays(segment) + leaveDeductionDays;
+  const segmentDaOffDays = segment => (daProtected(toPaise(segment.basicPay), segment.settings || settings) ? 0 : segmentUnpaidDays(segment));
+  const paidFactor = (segment, offDays) => Math.max(0, 1 - offDays / (Number(segment.payableDays) > 0 ? Number(segment.payableDays) : 30));
+  const weightedPaidPaise = (fn, offDaysOf = segmentLopDays) => weightedPaise(segment => fn(segment) * paidFactor(segment, offDaysOf(segment)));
 
   // ---- Earnings ----
   // DA: VARIABLE = org's daPercent x Basic; FIXED = employee's fixedDaAmount; BOTH = VARIABLE + FIXED
@@ -98,15 +105,15 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
 
   // "Actual Basic" — full sanctioned Basic before LOP
   const actualBasicPaise = basicFullPaise;
-  const basicPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => toPaise(segment.basicPay)))) : proRate(basicFullPaise);
-  const daVariablePaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => directPay ? 0 : percentOf(toPaise(segment.basicPay), segment.settings?.daPercent)))) : proRate(daVariableFullPaise);
-  const daFixedPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => directPay ? 0 : toPaise(segment.employeeFields?.fixedDaAmount)))) : proRate(daFixedFullPaise);
+  const basicPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => toPaise(segment.basicPay), segmentUnpaidDays))) : proRate(basicFullPaise, unpaidDays);
+  const daVariablePaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => directPay ? 0 : percentOf(toPaise(segment.basicPay), segment.settings?.daPercent), segmentDaOffDays))) : proRate(daVariableFullPaise, daOffDays);
+  const daFixedPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => directPay ? 0 : toPaise(segment.employeeFields?.fixedDaAmount), segmentDaOffDays))) : proRate(daFixedFullPaise, daOffDays);
   const daPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => {
     const worker = segment.employeeFields || employee;
     const variable = directPay ? 0 : percentOf(toPaise(segment.basicPay), segment.settings?.daPercent);
     const fixed = directPay ? 0 : toPaise(worker.fixedDaAmount);
     return worker.daType === 'FIXED' ? fixed : worker.daType === 'BOTH' ? add(variable, fixed) : variable;
-  }))) : proRate(daFullPaise);
+  }, segmentDaOffDays))) : proRate(daFullPaise, daOffDays);
   const hraPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => directPay ? 0 : hraFor(toPaise(segment.basicPay), segment.settings, segment.employeeFields)))) : proRate(hraFullPaise);
   const riskPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => directPay ? 0 : toPaise(segment.employeeFields?.riskAllowance)))) : proRate(riskFullPaise);
   const otherPaise = compensationSegments?.length ? toPaise(toRupees(weightedPaidPaise(segment => directPay ? 0 : toPaise(segment.employeeFields?.otherAllowance)))) : proRate(otherFullPaise);
@@ -139,6 +146,7 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
 
   // ---- Provident Fund ----
   const pfBasePaise = employee.pfApplicable === false ? 0 : settings.pfCalculationBase === 'BASIC_PLUS_DA' ? add(basicPaise, daPaise) : basicPaise;
+  // PF wages actually paid for the segment, as a full-month amount.
   function segmentPfBase(segment) {
     const rule = segment.settings || settings;
     const basic = toPaise(segment.basicPay);
@@ -147,28 +155,25 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
     if (worker.pfApplicable === false) return 0;
     const fixedDa = directPay ? 0 : toPaise(worker.fixedDaAmount);
     const da = worker.daType === 'FIXED' ? fixedDa : worker.daType === 'BOTH' ? add(variableDa, fixedDa) : variableDa;
-    return rule.pfCalculationBase === 'BASIC_PLUS_DA' ? add(basic, da) : basic;
+    const paidBasic = basic * paidFactor(segment, segmentUnpaidDays(segment));
+    return rule.pfCalculationBase === 'BASIC_PLUS_DA' ? paidBasic + da * paidFactor(segment, segmentDaOffDays(segment)) : paidBasic;
   }
   // Contribution at `rateKey` on PF wages up to `ceilingKey` (blank/0 = no ceiling).
   function pfSharePaise(rateKey, ceilingKey, applies = () => true) {
-    const ceiling = rule => (Number(rule[ceilingKey]) > 0 ? toPaise(rule[ceilingKey]) : null);
-    if (!compensationSegments?.length) {
-      const cap = ceiling(settings);
-      return applies(employee) ? percentOf(cap === null ? pfBasePaise : min(pfBasePaise, cap), settings[rateKey]) : 0;
-    }
-    return toPaise(toRupees(weightedPaidPaise(
-      segment => (applies(segment.employeeFields || employee) ? percentOf(segmentPfBase(segment), (segment.settings || settings)[rateKey]) : 0),
-      segment => {
-        const rule = segment.settings || settings;
-        const cap = ceiling(rule);
-        return cap === null ? Infinity : percentOf(cap, rule[rateKey]);
-      })));
+    const share = (wagePaise, rule, worker) => {
+      if (!applies(worker)) return 0;
+      const ceiling = Number(rule[ceilingKey]) > 0 ? toPaise(rule[ceilingKey]) : Infinity;
+      return percentOf(Math.min(wagePaise, ceiling), rule[rateKey]);
+    };
+    return compensationSegments?.length
+      ? toPaise(toRupees(weightedPaise(segment => share(segmentPfBase(segment), segment.settings || settings, segment.employeeFields || employee))))
+      : share(pfBasePaise, settings, employee);
   }
   const pfEmployeePaise = pfSharePaise('pfEmployeePercent', 'pfEmployeeWageCeiling');
   const pfEmployerPaise = pfSharePaise('pfEmployerPercent', 'pfEmployerWageCeiling'); // informational
   const pfEmployerEpsPaise = min(pfEmployerPaise, pfSharePaise('pfEpsPercent', 'pfEpsWageCeiling', worker => worker.epsApplicable !== false));
   const vpfPaise = compensationSegments?.length
-    ? toPaise(toRupees(weightedPaidPaise(segment => percentOf(segmentPfBase(segment), segment.employeeFields?.vpfPercent || 0))))
+    ? toPaise(toRupees(weightedPaise(segment => percentOf(segmentPfBase(segment), segment.employeeFields?.vpfPercent || 0))))
     : employee.vpfPercent ? percentOf(pfBasePaise, employee.vpfPercent) : 0;
 
   // ---- Welfare Fund ----
@@ -300,7 +305,7 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
     directPay,
     grade,
     compensationSegments: compensationSegments?.map(({ employeeFields, ...segment }) => segment) || null,
-    attendance: { payableDays, lopDays, paidDays: payableDays - lopDays },
+    attendance: { payableDays, lopDays, leaveDeductionDays, paidDays: payableDays - unpaidDays },
     earnings: {
       actualBasic: toRupees(actualBasicPaise),
       basic: basicRupees,
@@ -354,6 +359,8 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
       'Estimate for payroll purposes.',
       'New loan records use bank-entered total repayment and monthly payment; this application does not calculate their interest. Older loans retain their saved repayment formulas.',
       lopDays > 0 ? `Basic, DA and allowances are pro-rated for ${lopDays} Loss of Pay day(s) this month out of ${payableDays} payable days.` : null,
+      leaveDeductionDays > 0 ? `Basic is reduced by ${leaveDeductionDays} day(s) for approved leave that is not fully paid.` : null,
+      unpaidDays > 0 && daPaise > 0 && daProtected(lastSegment ? toPaise(lastSegment.basicPay) : basicFullPaise, lastSegment?.settings || settings) ? 'DA is paid in full because Basic is within the protected limit.' : null,
       bonusNote,
     ].filter(Boolean).join(' '),
   };
