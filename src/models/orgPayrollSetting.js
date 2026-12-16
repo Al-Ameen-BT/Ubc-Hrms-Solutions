@@ -29,6 +29,12 @@ const OrgPayrollSetting = sequelize.define('OrgPayrollSetting', {
   pfEmployeePercent: { type: DataTypes.DECIMAL(6, 3), allowNull: false, defaultValue: 12, field: 'pf_employee_percent' },
   pfEmployerPercent: { type: DataTypes.DECIMAL(6, 3), allowNull: false, defaultValue: 12, field: 'pf_employer_percent' },
   pfCalculationBase: { type: DataTypes.ENUM('BASIC', 'BASIC_PLUS_DA'), allowNull: false, defaultValue: 'BASIC', field: 'pf_calculation_base' },
+  // Monthly PF wage ceilings; NULL/0 = contribute on full wages.
+  pfEmployeeWageCeiling: { type: DataTypes.DECIMAL(10, 2), allowNull: true, field: 'pf_employee_wage_ceiling' },
+  pfEmployerWageCeiling: { type: DataTypes.DECIMAL(10, 2), allowNull: true, field: 'pf_employer_wage_ceiling' },
+  // Part of the employer share that goes to pension (EPS); the rest is EPF. NULL/0 = no split.
+  pfEpsPercent: { type: DataTypes.DECIMAL(6, 3), allowNull: true, field: 'pf_eps_percent' },
+  pfEpsWageCeiling: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 25000, field: 'pf_eps_wage_ceiling' },
 
   // Group Savings Linked Insurance — only employees who joined before the
   // cutoff date are eligible; the amount is a flat fee the bank can change.

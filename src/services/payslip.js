@@ -53,11 +53,12 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
   const lopDays = Math.max(0, Math.min(payableDays, Number(attendance && attendance.lopDays) || 0));
   const { num: attNum, den: attDen } = attendanceFraction(lopDays, payableDays);
   function proRate(paise) { return toPaise(toRupees(proRatePaise(paise, attNum, attDen))); }
-  const weightedPaidPaise = fn => Math.round(compensationSegments.reduce((total, segment) => {
+  // capOf: optional full-month maximum, pro-rated by the segment's days but not by LOP.
+  const weightedPaidPaise = (fn, capOf = () => Infinity) => Math.round(compensationSegments.reduce((total, segment) => {
     const days = Math.round((Date.parse(segment.toDate) - Date.parse(segment.fromDate)) / 86400000) + 1;
     const basis = Number(segment.payableDays) > 0 ? Number(segment.payableDays) : 30;
     const segmentLop = lopDays * days / calendarDays;
-    return total + fn(segment) * days / calendarDays * Math.max(0, 1 - segmentLop / basis);
+    return total + Math.min(fn(segment) * days / calendarDays * Math.max(0, 1 - segmentLop / basis), capOf(segment) * days / calendarDays);
   }, 0));
 
   // ---- Earnings ----
@@ -137,22 +138,35 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
   ].map(value => toPaise(toRupees(value))));
 
   // ---- Provident Fund ----
-  const pfBasePaise = settings.pfCalculationBase === 'BASIC_PLUS_DA' ? add(basicPaise, daPaise) : basicPaise;
+  const pfBasePaise = employee.pfApplicable === false ? 0 : settings.pfCalculationBase === 'BASIC_PLUS_DA' ? add(basicPaise, daPaise) : basicPaise;
   function segmentPfBase(segment) {
     const rule = segment.settings || settings;
     const basic = toPaise(segment.basicPay);
     const variableDa = directPay ? 0 : percentOf(basic, rule.daPercent);
     const worker = segment.employeeFields || employee;
+    if (worker.pfApplicable === false) return 0;
     const fixedDa = directPay ? 0 : toPaise(worker.fixedDaAmount);
     const da = worker.daType === 'FIXED' ? fixedDa : worker.daType === 'BOTH' ? add(variableDa, fixedDa) : variableDa;
     return rule.pfCalculationBase === 'BASIC_PLUS_DA' ? add(basic, da) : basic;
   }
-  const pfEmployeePaise = compensationSegments?.length
-    ? toPaise(toRupees(weightedPaidPaise(segment => percentOf(segmentPfBase(segment), (segment.settings || settings).pfEmployeePercent))))
-    : percentOf(pfBasePaise, settings.pfEmployeePercent);
-  const pfEmployerPaise = compensationSegments?.length
-    ? toPaise(toRupees(weightedPaidPaise(segment => percentOf(segmentPfBase(segment), (segment.settings || settings).pfEmployerPercent))))
-    : percentOf(pfBasePaise, settings.pfEmployerPercent); // informational
+  // Contribution at `rateKey` on PF wages up to `ceilingKey` (blank/0 = no ceiling).
+  function pfSharePaise(rateKey, ceilingKey, applies = () => true) {
+    const ceiling = rule => (Number(rule[ceilingKey]) > 0 ? toPaise(rule[ceilingKey]) : null);
+    if (!compensationSegments?.length) {
+      const cap = ceiling(settings);
+      return applies(employee) ? percentOf(cap === null ? pfBasePaise : min(pfBasePaise, cap), settings[rateKey]) : 0;
+    }
+    return toPaise(toRupees(weightedPaidPaise(
+      segment => (applies(segment.employeeFields || employee) ? percentOf(segmentPfBase(segment), (segment.settings || settings)[rateKey]) : 0),
+      segment => {
+        const rule = segment.settings || settings;
+        const cap = ceiling(rule);
+        return cap === null ? Infinity : percentOf(cap, rule[rateKey]);
+      })));
+  }
+  const pfEmployeePaise = pfSharePaise('pfEmployeePercent', 'pfEmployeeWageCeiling');
+  const pfEmployerPaise = pfSharePaise('pfEmployerPercent', 'pfEmployerWageCeiling'); // informational
+  const pfEmployerEpsPaise = min(pfEmployerPaise, pfSharePaise('pfEpsPercent', 'pfEpsWageCeiling', worker => worker.epsApplicable !== false));
   const vpfPaise = compensationSegments?.length
     ? toPaise(toRupees(weightedPaidPaise(segment => percentOf(segmentPfBase(segment), segment.employeeFields?.vpfPercent || 0))))
     : employee.vpfPercent ? percentOf(pfBasePaise, employee.vpfPercent) : 0;
@@ -254,6 +268,7 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
 
   const pfEmployeeRupees = toRupees(pfEmployeePaise);
   const pfEmployerRupees = toRupees(pfEmployerPaise);
+  const pfEmployerEpsRupees = toRupees(pfEmployerEpsPaise);
   const vpfRupees = toRupees(vpfPaise);
   const welfareRupees = toRupees(welfareEmployeePaise);
   const welfareEmployerRupees = toRupees(welfareEmployerPaise);
@@ -307,6 +322,8 @@ function computePayslip(employee, settings, forMonth, loans, attendance, customA
     deductions: {
       pfEmployee: pfEmployeeRupees,
       pfEmployer: pfEmployerRupees,
+      pfEmployerEps: pfEmployerEpsRupees,
+      pfEmployerEpf: pfEmployerRupees - pfEmployerEpsRupees,
       pfCalculationBase: settings.pfCalculationBase || 'BASIC',
       vpf: vpfRupees,
       welfareFund: welfareRupees,

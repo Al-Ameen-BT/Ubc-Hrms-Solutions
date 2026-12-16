@@ -49,6 +49,8 @@ const Employee = sequelize.define('Employee', {
   otherAllowance: { type: DataTypes.DECIMAL(10, 2), allowNull: true, field: 'other_allowance' },
 
   // ---- Deductions ----
+  pfApplicable: { type: DataTypes.BOOLEAN, allowNull: true, field: 'pf_applicable' }, // false = no PF (employee, employer or VPF); NULL = yes
+  epsApplicable: { type: DataTypes.BOOLEAN, allowNull: true, field: 'eps_applicable' }, // false = whole employer share goes to EPF; NULL = yes
   vpfPercent: { type: DataTypes.DECIMAL(6, 3), allowNull: true, field: 'vpf_percent' }, // Voluntary PF, employee's own choice
   welfareFundOptIn: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'welfare_fund_opt_in' },
   welfareFundAmount: { type: DataTypes.DECIMAL(10, 2), allowNull: true, field: 'welfare_fund_amount' }, // overrides org default when set

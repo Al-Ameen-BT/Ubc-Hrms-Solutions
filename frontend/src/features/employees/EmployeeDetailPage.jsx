@@ -103,7 +103,7 @@ export function EmployeeDetailPage() {
   const [positionForm, setPositionForm] = useState({ branchId: '', departmentId: '', positionId: '', effectiveFrom: '' });
   const [payForm, setPayForm] = useState({
     hraType: 'PERCENT', fixedHraAmount: '', riskAllowance: '', otherAllowance: '',
-    daType: 'PERCENT', fixedDaAmount: '', vpfPercent: '',
+    daType: 'PERCENT', fixedDaAmount: '', pfApplicable: true, epsApplicable: true, vpfPercent: '',
     welfareFundOptIn: false, welfareFundAmount: '', gsliOptIn: false, gsliAmount: '',
     taxRegime: 'NEW', ptAmount: '', taxOtherDeductions: '',
   });
@@ -318,6 +318,8 @@ export function EmployeeDetailPage() {
       otherAllowance: employee.otherAllowance ?? '',
       daType: employee.daType || 'PERCENT',
       fixedDaAmount: employee.fixedDaAmount ?? '',
+      pfApplicable: employee.pfApplicable !== false,
+      epsApplicable: employee.epsApplicable !== false,
       vpfPercent: employee.vpfPercent ?? '',
       welfareFundOptIn: Boolean(employee.welfareFundOptIn),
       welfareFundAmount: employee.welfareFundAmount ?? '',
@@ -673,6 +675,8 @@ export function EmployeeDetailPage() {
                     riskAllowance: payForm.riskAllowance === '' ? null : Number(payForm.riskAllowance),
                     otherAllowance: payForm.otherAllowance === '' ? null : Number(payForm.otherAllowance),
                   }),
+                  pfApplicable: payForm.pfApplicable,
+                  epsApplicable: payForm.epsApplicable,
                   vpfPercent: payForm.vpfPercent === '' ? 0 : Number(payForm.vpfPercent),
                   welfareFundOptIn: Boolean(payForm.welfareFundOptIn),
                   welfareFundAmount: payForm.welfareFundOptIn && payForm.welfareFundAmount !== '' ? Number(payForm.welfareFundAmount) : null,
@@ -720,6 +724,16 @@ export function EmployeeDetailPage() {
             </div>
           )}
           <div className="form-grid" style={{ marginTop: '0.75rem' }}>
+            <label className="checkbox-row">
+              <input type="checkbox" checked={payForm.pfApplicable} onChange={(e) => setPayForm({ ...payForm, pfApplicable: e.target.checked })} />
+              <span>Provident Fund applies</span>
+            </label>
+            {payForm.pfApplicable && (
+              <label className="checkbox-row">
+                <input type="checkbox" checked={payForm.epsApplicable} onChange={(e) => setPayForm({ ...payForm, epsApplicable: e.target.checked })} />
+                <span>Pension (EPS) member — untick to send the whole employer share to EPF</span>
+              </label>
+            )}
             <Input id="emp-vpf-percent" label="VPF (%)" type="number" step="0.5" min="0" max="100" value={payForm.vpfPercent} onChange={(e) => setPayForm({ ...payForm, vpfPercent: e.target.value })} mono />
             <div className="field">
               <label className="field-label" htmlFor="emp-tax-regime">Tax Regime</label>

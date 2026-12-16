@@ -280,6 +280,9 @@ const REGISTER_COLUMNS = [
   { key: 'vehicleLoan', label: 'Vehicle Loan (₹)', format: fmtAmount },
   { key: 'totalDeductions', label: 'TOTAL DEDUCTIONS (₹)', format: fmtAmount },
   { key: 'netPay', label: 'NET PAYABLE (₹)', format: fmtAmount },
+  { key: 'pfEmployer', label: 'PF Employer (₹)', format: fmtAmount },
+  { key: 'pfEmployerEps', label: 'Employer EPS (₹)', format: fmtAmount },
+  { key: 'pfEmployerEpf', label: 'Employer EPF (₹)', format: fmtAmount },
 ];
 
 router.get('/:id/register.csv', requireFeaturePermission('payroll.export', VIEWERS, resource('PayrollRun')), async (req, res) => {
@@ -306,7 +309,7 @@ router.get('/:id/register.csv', requireFeaturePermission('payroll.export', VIEWE
       'cca', 'conveyance', 'medicalAllowance', 'bonus', 'grossEarnings',
       'pfEmployee', 'vpf', 'welfareFund', 'gsli', 'professionalTax', 'incomeTax',
       'festivalAdvance', 'recurringDeposit', 'lic', 'housingLoan', 'vehicleLoan',
-      'totalDeductions', 'netPay',
+      'totalDeductions', 'netPay', 'pfEmployer', 'pfEmployerEps', 'pfEmployerEpf',
     ];
 
     const totals = {

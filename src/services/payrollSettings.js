@@ -4,6 +4,7 @@ const { OrgPayrollSetting } = require('../models');
 
 const FIELDS = [
   'daPercent', 'hraType', 'hraPercent', 'hraFixedAmount', 'hraMaxAmount', 'pfEmployeePercent', 'pfEmployerPercent', 'pfCalculationBase',
+  'pfEmployeeWageCeiling', 'pfEmployerWageCeiling', 'pfEpsPercent', 'pfEpsWageCeiling',
   'gsliAmount', 'gsliCutoffDate', 'ptSchedule', 'ptMonth1', 'ptMonth2',
   'welfareFundRule', 'welfareFundThreshold', 'welfareFundAboveEmployee', 'welfareFundAboveEmployer',
   'welfareFundBelowEmployee', 'welfareFundBelowEmployer', 'welfareFundBaseEmployee', 'welfareFundBaseEmployer',
@@ -46,6 +47,12 @@ async function updateSettings(organizationId, body) {
   }
   if (update.yearType != null && !['CALENDAR', 'FINANCIAL'].includes(update.yearType)) {
     throw new PayrollSettingsInputError('yearType must be CALENDAR or FINANCIAL.');
+  }
+  for (const key of Object.keys(update).filter(k => /^pf.*(Percent|Ceiling)$/.test(k))) {
+    if (update[key] === null && OrgPayrollSetting.rawAttributes[key].allowNull) continue;
+    const limit = key.endsWith('Percent') ? 100 : 99999999;
+    const value = update[key] === null ? NaN : Number(update[key]);
+    if (!(value >= 0 && value <= limit)) throw new PayrollSettingsInputError(`${key} must be a number from 0 to ${limit}.`);
   }
   Object.assign(row, update);
   await row.save();

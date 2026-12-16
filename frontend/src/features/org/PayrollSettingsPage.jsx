@@ -40,6 +40,10 @@ const FIELD_LABELS = {
   pfEmployeePercent: 'PF Employee %',
   pfEmployerPercent: 'PF Employer %',
   pfCalculationBase: 'PF Calculation Base',
+  pfEmployeeWageCeiling: 'PF Wage Ceiling: Employee (₹)',
+  pfEmployerWageCeiling: 'PF Wage Ceiling: Employer (₹)',
+  pfEpsPercent: 'EPS (Pension) %',
+  pfEpsWageCeiling: 'EPS Wage Ceiling (₹)',
   gsliAmount: 'GSLI Amount (₹)',
   gsliCutoffDate: 'GSLI Cutoff Date',
   ptSchedule: 'PT Schedule',
@@ -371,6 +375,10 @@ export function PayrollSettingsPage() {
               { value: 'BASIC_PLUS_DA', label: 'Basic + DA' },
             ]}
           />
+          <Input id="ps-pfec" label="Employee PF Wage Ceiling (₹)" type="number" min="0" step="1" disabled={!canEdit} value={form.pfEmployeeWageCeiling ?? ''} onChange={f('pfEmployeeWageCeiling')} mono hint="Employee PF is calculated on wages up to this amount. Blank or 0: full wages." />
+          <Input id="ps-pfrc" label="Employer PF Wage Ceiling (₹)" type="number" min="0" step="1" disabled={!canEdit} value={form.pfEmployerWageCeiling ?? ''} onChange={f('pfEmployerWageCeiling')} mono hint="Employer PF is calculated on wages up to this amount. Blank or 0: full wages." />
+          <Input id="ps-eps" label="EPS (Pension) %" type="number" min="0" max="100" step="0.001" disabled={!canEdit} value={form.pfEpsPercent ?? ''} onChange={f('pfEpsPercent')} mono hint="Part of the employer share paid to pension, usually 8.33. The rest goes to EPF. Blank or 0: no split." />
+          <Input id="ps-epsc" label="EPS Wage Ceiling (₹)" type="number" min="0" step="1" disabled={!canEdit} value={form.pfEpsWageCeiling ?? ''} onChange={f('pfEpsWageCeiling')} mono hint="Pension is calculated on wages up to this amount. 0: full wages." />
         </div>
       </Card>
 

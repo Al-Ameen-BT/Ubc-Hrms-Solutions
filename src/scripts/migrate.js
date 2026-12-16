@@ -23,7 +23,7 @@ const {
   LeaveApplication,
   Organization,
   OrganizationBranch,
-  Employee,
+  Employee, OrgPayrollSetting,
   User,
   EmployeeTransfer,
   PayStage,
@@ -395,6 +395,13 @@ const COLUMN_STEPS = [
   ['organization_position', 'required_qualification', OrganizationPosition.rawAttributes.requiredQualification],
   ['organization_position', 'eligible_from_post_cadre_id', OrganizationPosition.rawAttributes.eligibleFromPostCadreId],
   ['organization_position', 'target_pay_scale_id', OrganizationPosition.rawAttributes.targetPayScaleId],
+  // Slice: PF wage ceilings, EPS/EPF employer split and per-employee applicability
+  ['org_payroll_setting', 'pf_employee_wage_ceiling', OrgPayrollSetting.rawAttributes.pfEmployeeWageCeiling],
+  ['org_payroll_setting', 'pf_employer_wage_ceiling', OrgPayrollSetting.rawAttributes.pfEmployerWageCeiling],
+  ['org_payroll_setting', 'pf_eps_percent', OrgPayrollSetting.rawAttributes.pfEpsPercent],
+  ['org_payroll_setting', 'pf_eps_wage_ceiling', OrgPayrollSetting.rawAttributes.pfEpsWageCeiling],
+  ['employee', 'pf_applicable', Employee.rawAttributes.pfApplicable],
+  ['employee', 'eps_applicable', Employee.rawAttributes.epsApplicable],
   ['users', 'platform_capabilities', User.rawAttributes.platformCapabilities],
 ];
 

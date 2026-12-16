@@ -6,7 +6,7 @@ const { adoptionForDate } = require('./catalogueAdoption');
 const { hasProtectedConflict } = require('./accessControl');
 const { isDateOnly } = require('./dateUtils');
 
-const EMPLOYEE_FIELDS = ['riskAllowance', 'otherAllowance', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount', 'gsliOptIn', 'gsliAmount', 'ptAmount', 'taxRegime', 'taxOtherDeductions', 'daType', 'fixedDaAmount', 'hraType', 'fixedHraAmount', 'ccaOptIn', 'ccaAmount', 'conveyanceOptIn', 'conveyanceAmount'];
+const EMPLOYEE_FIELDS = ['riskAllowance', 'otherAllowance', 'pfApplicable', 'epsApplicable', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount', 'gsliOptIn', 'gsliAmount', 'ptAmount', 'taxRegime', 'taxOtherDeductions', 'daType', 'fixedDaAmount', 'hraType', 'fixedHraAmount', 'ccaOptIn', 'ccaAmount', 'conveyanceOptIn', 'conveyanceAmount'];
 class FinancialChangeError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 function cleanPatch(targetType, patch) {
   const attrs = targetType === 'ORG_SETTINGS' ? OrgPayrollSetting.rawAttributes : Employee.rawAttributes;

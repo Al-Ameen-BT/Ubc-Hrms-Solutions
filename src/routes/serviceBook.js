@@ -364,7 +364,7 @@ router.post('/bulk-import', authenticate, requireFeaturePermission('people.creat
 // Employee master. Creating (or reactivating) an employee record takes a
 // licence seat (Organization.maxEmployees). Every referenced post / scale /
 // stage / policy must belong to the same organisation.
-const FINANCIAL_EMPLOYEE_FIELDS = ['currentPayScaleId', 'currentStageId', 'currentBasicPay', 'incrementPolicyId', 'payFixationPolicyId', 'riskAllowance', 'otherAllowance', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount', 'gsliOptIn', 'gsliAmount', 'ptAmount', 'taxRegime', 'taxOtherDeductions', 'stagnationStagesGranted', 'daType', 'fixedDaAmount', 'hraType', 'fixedHraAmount', 'ccaOptIn', 'ccaAmount', 'conveyanceOptIn', 'conveyanceAmount', 'bankAccountNumber', 'bankIfsc', 'bankName'];
+const FINANCIAL_EMPLOYEE_FIELDS = ['pfApplicable', 'epsApplicable', 'currentPayScaleId', 'currentStageId', 'currentBasicPay', 'incrementPolicyId', 'payFixationPolicyId', 'riskAllowance', 'otherAllowance', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount', 'gsliOptIn', 'gsliAmount', 'ptAmount', 'taxRegime', 'taxOtherDeductions', 'stagnationStagesGranted', 'daType', 'fixedDaAmount', 'hraType', 'fixedHraAmount', 'ccaOptIn', 'ccaAmount', 'conveyanceOptIn', 'conveyanceAmount', 'bankAccountNumber', 'bankIfsc', 'bankName'];
 function requireFinancialFields(req, payload, existing) {
   if (req.access?.accessControlMode === 'PERMISSIONS' && FINANCIAL_EMPLOYEE_FIELDS.some(key => Object.hasOwn(payload, key) && (!existing || String(payload[key] ?? '') !== String(existing[key] ?? '')))) throw Object.assign(new Error('Use separately approved compensation and financial-change proposals for payroll fields.'), { status: 403 });
 }
@@ -386,7 +386,7 @@ const employeeCrud = crudRouter(Employee, {
       'currentPayScaleId', 'currentStageId', 'currentBasicPay', 'incrementPolicyId', 'payFixationPolicyId',
       'employeeSpecificIncrementDate', 'employmentStatus', 'employmentType', 'directPay', 'status',
       // Payroll: earnings, deductions, tax, stagnation tracking (see services/payslip.js)
-      'riskAllowance', 'otherAllowance', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount',
+      'riskAllowance', 'otherAllowance', 'pfApplicable', 'epsApplicable', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount',
       'gsliOptIn', 'gsliAmount', 'ptAmount', 'taxRegime', 'taxOtherDeductions',
       'lastPromotionDate', 'stagnationStagesGranted',
       // Personal details / identity / contact / bank / posting / service milestones
@@ -426,7 +426,7 @@ const employeeCrud = crudRouter(Employee, {
       const org = await Organization.findByPk(payload.organizationId);
       if (org?.requiresCatalogueAdoption) {
         const disallowed = ['currentPayScaleId', 'currentStageId', 'currentBasicPay', 'riskAllowance', 'otherAllowance', 'vpfPercent', 'welfareFundAmount', 'gsliAmount', 'ptAmount', 'taxOtherDeductions', 'fixedDaAmount', 'fixedHraAmount', 'ccaAmount', 'conveyanceAmount'];
-        if (disallowed.some(key => payload[key] !== undefined && payload[key] !== null && payload[key] !== '') || payload.welfareFundOptIn === true || payload.gsliOptIn != null || payload.taxRegime === 'OLD' || payload.daType === 'FIXED' || payload.daType === 'BOTH' || payload.hraType === 'FIXED' || payload.ccaOptIn === true || payload.conveyanceOptIn === true) throw Object.assign(new Error('Create the employee without pay, then propose a salary assignment for separate approval.'), { status: 409 });
+        if (disallowed.some(key => payload[key] !== undefined && payload[key] !== null && payload[key] !== '') || payload.welfareFundOptIn === true || payload.gsliOptIn != null || payload.pfApplicable != null || payload.epsApplicable != null || payload.taxRegime === 'OLD' || payload.daType === 'FIXED' || payload.daType === 'BOTH' || payload.hraType === 'FIXED' || payload.ccaOptIn === true || payload.conveyanceOptIn === true) throw Object.assign(new Error('Create the employee without pay, then propose a salary assignment for separate approval.'), { status: 409 });
       }
       if (payload.directPay) {
         if (payload.currentPayScaleId || payload.currentStageId) throw Object.assign(new Error('Direct-pay staff cannot be assigned a government pay scale or stage.'), { status: 400 });
@@ -439,7 +439,7 @@ const employeeCrud = crudRouter(Employee, {
     },
     beforeUpdate: async (req, row, payload) => {
       requireFinancialFields(req, payload, row);
-      const monetaryFields = ['currentPayScaleId', 'currentStageId', 'currentBasicPay', 'incrementPolicyId', 'payFixationPolicyId', 'riskAllowance', 'otherAllowance', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount', 'gsliOptIn', 'gsliAmount', 'ptAmount', 'taxRegime', 'taxOtherDeductions', 'stagnationStagesGranted', 'daType', 'fixedDaAmount', 'hraType', 'fixedHraAmount', 'ccaOptIn', 'ccaAmount', 'conveyanceOptIn', 'conveyanceAmount'];
+      const monetaryFields = ['pfApplicable', 'epsApplicable', 'currentPayScaleId', 'currentStageId', 'currentBasicPay', 'incrementPolicyId', 'payFixationPolicyId', 'riskAllowance', 'otherAllowance', 'vpfPercent', 'welfareFundOptIn', 'welfareFundAmount', 'gsliOptIn', 'gsliAmount', 'ptAmount', 'taxRegime', 'taxOtherDeductions', 'stagnationStagesGranted', 'daType', 'fixedDaAmount', 'hraType', 'fixedHraAmount', 'ccaOptIn', 'ccaAmount', 'conveyanceOptIn', 'conveyanceAmount'];
       const org = await Organization.findByPk(row.organizationId);
       if (monetaryFields.some(key => Object.hasOwn(payload, key) && String(payload[key] ?? '') !== String(row[key] ?? '')) &&
           (org?.requiresCatalogueAdoption || await require('../models').EmployeeCompensationAssignment.count({ where: { employeeId: row.id, status: 'APPROVED' } }))) {

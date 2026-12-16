@@ -96,6 +96,12 @@ export function EmployeePayslipTab({ employeeId, employeeName, directPay }) {
             <div className="stat-ledger"><div className="stat-ledger-label">LOP Days</div><div className="stat-ledger-value mono">{data.attendance?.lopDays ?? 0}</div></div>
             <div className="stat-ledger"><div className="stat-ledger-label">Paid Days</div><div className="stat-ledger-value mono">{data.attendance?.paidDays ?? '—'}</div></div>
             <div className="stat-ledger"><div className="stat-ledger-label">PF (Employer)</div><div className="stat-ledger-value mono">{fmt.money(data.deductions?.pfEmployer)}</div></div>
+            {data.deductions?.pfEmployerEps > 0 && (
+              <>
+                <div className="stat-ledger"><div className="stat-ledger-label">Employer share to EPS (pension)</div><div className="stat-ledger-value mono">{fmt.money(data.deductions.pfEmployerEps)}</div></div>
+                <div className="stat-ledger"><div className="stat-ledger-label">Employer share to EPF</div><div className="stat-ledger-value mono">{fmt.money(data.deductions.pfEmployerEpf)}</div></div>
+              </>
+            )}
           </div>
           {data.note && <p className="form-note">{data.note}</p>}
         </>
